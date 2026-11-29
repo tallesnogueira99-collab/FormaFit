@@ -143,6 +143,8 @@
  function refresh(){
   if(typeof state==='undefined')return;
   applyBackfill();addStyles();renderCalories();
+  if(typeof renderRecentSessions==='function')renderRecentSessions();
+  if(typeof renderWeekButtons==='function')renderWeekButtons();
  }
  // A completed strength session is persisted by the original handler; estimate it immediately after it finishes.
  document.addEventListener('click',function(event){
