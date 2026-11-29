@@ -3,7 +3,7 @@
 (function(){
  'use strict';
  if(window.__formaCaloriesEstimatesV2)return;
- window.__formaCaloriesEstimatesV1=true;
+ window.__formaCaloriesEstimatesV2=true;
  const $=id=>document.getElementById(id);
  const VERSION=1;
  const fmt=n=>Math.round(Number(n)||0).toLocaleString('pt-BR');
@@ -146,6 +146,11 @@
   if(typeof renderRecentSessions==='function')renderRecentSessions();
   if(typeof renderWeekButtons==='function')renderWeekButtons();
  }
+ // Estimate before rendering cardio progress so recent activities receive their kcal label on the same refresh.
+ const cardioRender=window.renderFormaCardioProgress;
+ if(typeof cardioRender==='function')window.renderFormaCardioProgress=function(){applyBackfill();const result=cardioRender.apply(this,arguments);addStyles();renderCalories();return result;};
+ const cardioHistory=window.renderCardioHistory;
+ if(typeof cardioHistory==='function')window.renderCardioHistory=function(){applyBackfill();const result=cardioHistory.apply(this,arguments);addStyles();renderCalories();return result;};
  // A completed strength session is persisted by the original handler; estimate it immediately after it finishes.
  document.addEventListener('click',function(event){
   if(event.target&&event.target.closest&&event.target.closest('#sessionFinish,#finishCardioSession'))setTimeout(refresh,0);
