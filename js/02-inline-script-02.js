@@ -2281,7 +2281,8 @@ function parseLibraryFileText(text, fileName){
  return lines.map(line=>Object.fromEntries(parseLine(line).map((v,i)=>[headers[i]||('campo_'+i),v])));
 }
 function importNumeric(v){if(v===undefined||v===null||v==='')return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)?n:null;}
-async function importLibraryFile(input, kind){const file=input.files&&input.files[0];if(!file)return;try{const rows=parseLibraryFileText(await readFormaImportPdfText(file),file.name);if(!rows.length)throw new Error('Não encontrei uma lista de registros. Use um PDF com tabela ou dados estruturados.');let added=0,updated=0,skipped=0,unclassified=[];
+function looksLikeWorkoutPlanDocument(source,fileName){const text=String(source||'');if(/^\\s*[\\[{]/.test(text)){try{const data=JSON.parse(text);const root=data&&data.plan&&typeof data.plan==='object'?data.plan:data;return !!(data&&(data.format==='FORMA_WORKOUT_PLAN'||Array.isArray(root.days)||Array.isArray(root.workouts)));}catch(_){}}const hasDays=/^##\\s+.+/m.test(text)||/^SESS[ÃA]O\\s+\\d+\\s*[—–-]\\s*ORGANIZAÇÃO/im.test(text)||/^.+\\s*[—–-]\\s*Membros superiores/im.test(text);const hasExercisePrescription=/(?:s[eé]ries\\s*:|repeti[cç][õo]es\\s*:|\\d{1,2}\\s*[x×]\\s*\\d{1,3})/i.test(text);return hasDays&&hasExercisePrescription;}
+async function importLibraryFile(input, kind){const file=input.files&&input.files[0];if(!file)return;try{const rawText=await readFormaImportPdfText(file);if(kind==='exercise'&&looksLikeWorkoutPlanDocument(rawText,file.name)){let plan=null;try{const payload=JSON.parse(rawText);if(payload&&(payload.format==='FORMA_WORKOUT_PLAN'||payload.days||payload.workouts||payload.plan&&(payload.plan.days||payload.plan.workouts)))plan=normalizeWorkoutImport(payload);}catch(_){}if(!plan)plan=parseWorkoutPdfText(rawText)||parseReadableWorkoutPlan(rawText);if(plan){showWorkoutImportPreview(plan,file.name);workoutImportInfo('Este arquivo contém um plano de treino completo. Confira a prévia e confirme para configurar Treinos → Musculação.');return;}}const rows=parseLibraryFileText(rawText,file.name);if(!rows.length)throw new Error('Não encontrei uma lista de registros. Use um PDF com tabela ou dados estruturados.');let added=0,updated=0,skipped=0,unclassified=[];
  if(kind==='food'){
   state.customFoods=state.customFoods&&typeof state.customFoods==='object'?state.customFoods:{};
 state.foodOverrides=state.foodOverrides&&typeof state.foodOverrides==='object'?state.foodOverrides:{};
@@ -2321,31 +2322,30 @@ $('importFoodsFile')?.addEventListener('change',e=>importLibraryFile(e.target,'f
 $('importExercisesFile')?.addEventListener('change',e=>importLibraryFile(e.target,'exercise'));
 $('importMealsFile')?.addEventListener('change',e=>importSavedMealsFile(e.target));
 
-/* FORMA WORKOUT IMPORT V3: normaliza variações comuns de fichas em texto antes do parser validado. */
+/* Normaliza formatos comuns de ficha antes de usar o parser validado. */
 function parseReadableWorkoutPlan(source){
- const original=String(source||'').replace(/^\\uFEFF/,'');
- const lines=original.split(/\\r?\\n/);
+ const original=String(source||'').replace(/^\uFEFF/,'');
+ const lines=original.split(/\r?\n/);
  const normalized=lines.map(function(raw){
   const line=String(raw||'').trim();
-  if(!/^(?:[-*]\\s+|\\d{1,2}[.)]\\s+)/.test(line))return raw;
-  const prefix='- ',body=line.replace(/^(?:[-*]\\s+|\\d{1,2}[.)]\\s+)/,'');
+  if(!/^(?:[-*]\s+|\d{1,2}[.)]\s+)/.test(line))return raw;
+  const prefix='- ',body=line.replace(/^(?:[-*]\s+|\d{1,2}[.)]\s+)/,'');
   if(body.indexOf('|')>=0){
    const parts=body.split('|').map(function(x){return x.trim();});
-   const hasSets=parts.some(function(x){return /^(?:s[eé]ries|series|sets)\\s*:/i.test(x);});
-   const hasReps=parts.some(function(x){return /^(?:repeti[cç][õo]es|reps?)\\s*:/i.test(x);});
-   const hasRest=parts.some(function(x){return /^(?:descanso|intervalo)\\s*:/i.test(x);});
+   const hasSets=parts.some(function(x){return /^(?:s[eé]ries|series|sets)\s*:/i.test(x);});
+   const hasReps=parts.some(function(x){return /^(?:repeti[cç][õo]es|reps?)\s*:/i.test(x);});
+   const hasRest=parts.some(function(x){return /^(?:descanso|intervalo)\s*:/i.test(x);});
    if(hasSets&&hasReps&&!hasRest)parts.push('descanso: 90 s');
    return prefix+parts.join(' | ');
   }
-  const match=body.match(/^(.+?)\\s*[—–-]\\s*(\\d{1,2})\\s*[x×]\\s*(\\d{1,3}(?:\\s*[-–—]\\s*\\d{1,3})?)(.*)$/i);
+  const match=body.match(/^(.+?)\s*[—–-]\s*(\d{1,2})\s*[x×]\s*(\d{1,3}(?:\s*[-–—]\s*\d{1,3})?)(.*)$/i);
   if(!match)return raw;
-  const tail=match[4]||'',rest=tail.match(/(?:descanso|intervalo)\\s*:?\\s*(\\d+(?:\\s*[-–—]\\s*\\d+)?\\s*(?:s|segundos?|min(?:utos?)?)?)/i);
-  const extra=tail.match(/(?:foco|focus)\\s*:\\s*([^|;]+)/i);
+  const tail=match[4]||'',rest=tail.match(/(?:descanso|intervalo)\s*:?\s*(\d+(?:\s*[-–—]\s*\d+)?\s*(?:s|segundos?|min(?:utos?)?)?)/i);
+  const extra=tail.match(/(?:foco|focus)\s*:\s*([^|;]+)/i);
   return prefix+match[1].trim()+' | séries: '+match[2]+' | repetições: '+match[3]+' | descanso: '+(rest?rest[1]:'90 s')+(extra?' | foco: '+extra[1].trim():'');
  });
- return parseReadableWorkoutPlanLegacy(normalized.join('\\n'));
+ return parseReadableWorkoutPlanLegacy(normalized.join('\n'));
 }
-
 /* Preserva metadados completos ao exportar e reimportar o plano. */
 function normalizeWorkoutImport(raw){
  const parsed=normalizeWorkoutImportLegacy(raw);
