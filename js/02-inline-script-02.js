@@ -2328,7 +2328,7 @@ function parseReadableWorkoutPlan(source){
  const normalized=lines.map(function(raw){
   const line=String(raw||'').trim();
   if(!/^(?:[-*]\\s+|\\d{1,2}[.)]\\s+)/.test(line))return raw;
-  const prefix=line.match(/^(?:[-*]\\s+|\\d{1,2}[.)]\\s+)/)[0],body=line.slice(prefix.length);
+  const prefix='- ',body=line.replace(/^(?:[-*]\\s+|\\d{1,2}[.)]\\s+)/,'');
   if(body.indexOf('|')>=0){
    const parts=body.split('|').map(function(x){return x.trim();});
    const hasSets=parts.some(function(x){return /^(?:s[eé]ries|series|sets)\\s*:/i.test(x);});
