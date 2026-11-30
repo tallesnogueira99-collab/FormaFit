@@ -1745,6 +1745,8 @@ $("signOutBtn").addEventListener("click",async()=>{
 });
 function collectFormaLocal(){const keys=["formaAppV1","formaProfilesV1","formaActiveProfileV1"];const data={};for(const k of keys){const v=localStorage.getItem(k);if(v===null||v==="")throw new Error("Dados locais incompletos ("+k+").");data[k]=v;}try{JSON.parse(data.formaAppV1);JSON.parse(data.formaProfilesV1);}catch(e){throw new Error("Os dados locais estão inválidos. Exporte um backup antes de continuar.");}if(typeof data.formaActiveProfileV1!=="string"||!data.formaActiveProfileV1.trim())throw new Error("O perfil local ativo não está definido.");return data;}
 function localPayloadEqualsCloud(local,cloud){return !!cloud&&["formaAppV1","formaProfilesV1","formaActiveProfileV1"].every(k=>JSON.stringify(cloud[k]??null)===JSON.stringify(local[k]??null));}
+function workoutPlanSignature(plan){try{return JSON.stringify((Array.isArray(plan)?plan:[]).map(day=>({day:day?.day,title:day?.title,ex:Array.isArray(day?.ex)?day.ex:[]})));}catch(_){return "";}}
+function readPendingWorkoutSync(){try{const marker=JSON.parse(localStorage.getItem("formaPendingWorkoutPlanSyncV1")||"null");return marker&&typeof marker.profileId==="string"&&typeof marker.signature==="string"?marker:null;}catch(_){return null;}}
 async function writeCloud(user,payload){
  if(!user?.id||localStorage.getItem(FORMA_ACCOUNT_OWNER_KEY)!==user.id)throw new Error("Envio bloqueado: os dados locais não estão vinculados à conta autenticada. Atualize a página e confirme a conta antes de sincronizar.");
  const {data:{user:verifiedUser},error:authError}=await formaSupabase.auth.getUser();if(authError)throw authError;if(!verifiedUser||verifiedUser.id!==user.id)throw new Error("Envio bloqueado porque a conta autenticada mudou durante a sincronização.");
@@ -1856,6 +1858,20 @@ async function syncWithCloud(reason="local-change"){
   if(!localPayloadEqualsCloud(local,latestLocal)||localRevision!==latestRevision){autoSyncPending=true;syncStatus("Há alterações recentes neste dispositivo. Vou sincronizar a versão mais atualizada.");return;}
   if(!row){syncStatus("Sincronizando os dados desta conta pela primeira vez…");if(!await writeCloud(user,latestLocal)){syncStatus("Há alterações recentes. A sincronização continuará com a versão mais atualizada.");return;}storeUserLocalCache(user.id,latestLocal);syncStatus("Sincronização automática ativa. Os dados desta conta estão na nuvem.");return;}
   if(!validFormaPayload(row.state_json))throw new Error("A cópia da nuvem está incompleta ou inválida. Nenhum dado foi substituído.");
+   const pendingWorkout=readPendingWorkoutSync();
+   if(pendingWorkout){
+    const currentSignature=workoutPlanSignature(state.generatedWorkoutPlan);
+    if(pendingWorkout.profileId===activeProfileId&&currentSignature&&pendingWorkout.signature===currentSignature){
+     if(localPayloadEqualsCloud(latestLocal,row.state_json)){localStorage.removeItem("formaPendingWorkoutPlanSyncV1");storeUserLocalCache(user.id,latestLocal);syncStatus("Plano de treino importado e sincronizado.");return;}
+     syncStatus("Protegendo o plano recém-importado e enviando a versão local para a nuvem…");
+     if(!await writeCloud(user,latestLocal)){syncStatus("O plano está salvo neste dispositivo. A sincronização será repetida sem substituir a ficha por uma cópia antiga.");return;}
+     const verify=await formaSupabase.from("user_app_state").select("state_json").eq("user_id",user.id).maybeSingle();
+     if(verify.error)throw verify.error;
+     if(!verify.data||!localPayloadEqualsCloud(latestLocal,verify.data.state_json))throw new Error("A nuvem não confirmou a mesma versão do plano importado. A cópia local foi preservada.");
+     localStorage.removeItem("formaPendingWorkoutPlanSyncV1");storeUserLocalCache(user.id,latestLocal);syncStatus("Plano de treino importado e sincronizado com segurança.");return;
+    }
+    if(pendingWorkout.profileId!==activeProfileId||!currentSignature||pendingWorkout.signature!==currentSignature)localStorage.removeItem("formaPendingWorkoutPlanSyncV1");
+   }
   if(localPayloadEqualsCloud(latestLocal,row.state_json)){if(row.updated_at)localStorage.setItem("formaLastLocalSaveV1",String(Date.parse(row.updated_at)||Date.now()));storeUserLocalCache(user.id,latestLocal);syncStatus("Tudo sincronizado.");return;}
   const localTime=latestRevision,cloudTime=Date.parse(row.updated_at||"")||0;
   if(localTime>cloudTime){syncStatus("Enviando as alterações mais recentes desta conta…");if(!await writeCloud(user,latestLocal)){syncStatus("Há alterações recentes. A sincronização continuará com a versão mais atualizada.");return;}storeUserLocalCache(user.id,latestLocal);syncStatus("Tudo sincronizado automaticamente.");return;}
@@ -1916,7 +1932,58 @@ function showWorkoutImportPreview(parsed,fileName,forceFallback=false){
  if(fallback){const status=$("workoutImportFallbackStatus");status.textContent="Arquivo lido e validado. Confira os cinco treinos antes de importar.";status.style.display="block";}
  else workoutImportInfo("Arquivo lido e validado. Confira a prévia antes de importar.");
 }
-function importWorkoutPlan(){if(!pendingWorkoutImport)return;if(state.sessionActive){alert("Finalize ou saia da sessão de treino em andamento antes de importar outro plano. Seus registros atuais não serão alterados.");return;}const plan=pendingWorkoutImport,previousState=JSON.parse(JSON.stringify(state));if(!confirm(`Importar “${plan.name}” e substituir o plano ativo deste perfil?\n\n${plan.days.length} dias · ${plan.totalExercises} exercícios.\n\nO histórico de sessões, cargas e progresso será preservado. As marcações de conclusão da semana serão reiniciadas.`))return;state.generatedWorkoutPlan=plan.days.map(day=>({day:day.day,short:day.short,title:day.title,sub:day.sub,ex:day.ex.map(ex=>ex.slice())}));state.workoutPlanMetadata=plan.metadata||null;const incomingLibrary=Array.isArray(plan.metadata?.exerciseLibrary)?plan.metadata.exerciseLibrary:[];state.customExercises=Array.isArray(state.customExercises)?state.customExercises:[];const existingCatalogNames=new Set((typeof window.getExerciseCatalog==='function'?window.getExerciseCatalog():[]).map(x=>normalizeText(x.name)));for(const raw of incomingLibrary){const name=String(raw.name||'').trim();if(!name)continue;const id='import_'+name.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');if(state.customExercises.some(x=>x.id===id||normalizeText(x.name)===normalizeText(name))||existingCatalogNames.has(normalizeText(name)))continue;const focus=String(raw.focus||'').trim()||inferMuscleFocus(name,raw);if(/pendente de confirmacao/i.test(normalizeMuscleText(focus)))continue;state.customExercises.push({id,name,muscle:String(raw.muscle||'Não especificado'),focus,secondary:Array.isArray(raw.secondary)?raw.secondary:String(raw.secondary||'').split(/[;,|]/).map(x=>x.trim()).filter(Boolean),equipment:String(raw.equipment||'Não especificado'),type:String(raw.type||'Isolado'),level:String(raw.level||'Não especificado'),pattern:String(raw.pattern||'Não especificado'),tips:Array.isArray(raw.tips)?raw.tips:String(raw.tips||'').split(/[\n;|]/).map(x=>x.trim()).filter(Boolean),errors:Array.isArray(raw.errors)?raw.errors:String(raw.errors||'').split(/[\n;|]/).map(x=>x.trim()).filter(Boolean),alternatives:Array.isArray(raw.alternatives)?raw.alternatives:String(raw.alternatives||'').split(/[;,|]/).map(x=>x.trim()).filter(Boolean),sets:String(raw.sets||'3'),reps:String(raw.reps||'8–12'),rest:String(raw.rest||'90 s'),notes:String(raw.notes||'')});}if(typeof window.applyImportedExercises==='function'){const customs=state.customExercises.map(x=>({...x,focus:String(x.focus||'').trim()||inferMuscleFocus(x.name,x),secondary:Array.isArray(x.secondary)?x.secondary:[],tips:Array.isArray(x.tips)?x.tips:[],errors:Array.isArray(x.errors)?x.errors:[],alternatives:Array.isArray(x.alternatives)?x.alternatives:[]}));window.applyImportedExercises(customs);}state.exerciseFocusOverrides={...(state.exerciseFocusOverrides||{}),...(plan.focusOverrides||{})};state.planTitle=plan.name;state.planObjective=plan.objective;state.customWorkouts={};state.workoutDefaults={};state.selected=0;state.completed={};state.sessionActive=false;state.sessionId=null;state.sessionStartedAt=null;state.sessionFinishedAt=null;state.sessionDay=0;state.sessionExercise=0;state.sessionSet=0;state.guidedMode=false;state.guidedExercise=0;applyProfileEdits();workouts.forEach((w,wi)=>{if(w.ex?.length)state.workoutDefaults[wi]={sets:String(w.ex[0][1]),reps:String(w.ex[0][2]),rest:String(w.ex[0][3])};});if(!save()){state=previousState;applyProfileEdits();renderWeekButtons();renderWorkout();renderWorkoutImportCurrent();return;}renderWeekButtons();renderWorkout();updateDashboard();renderProgress();renderWorkoutImportCurrent();closeWorkoutImportPreview();showTab("treino");if(typeof setWorkoutMode==="function")setWorkoutMode("musculacao");workoutImportInfo(`✓ Plano “${plan.name}” importado. ${plan.days.length} dias e ${plan.totalExercises} exercícios foram carregados.`);const importCard=$("workoutImportCard");if(importCard&&importCard.isConnected)importCard.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"});}
+function importWorkoutPlan(){
+ if(!pendingWorkoutImport)return;
+ if(state.sessionActive){alert("Finalize ou saia da sessão de treino em andamento antes de importar outro plano. Seus registros atuais não serão alterados.");return;}
+ const plan=pendingWorkoutImport,plannedDays=Array.isArray(plan.days)?plan.days.length:0;
+ const plannedExercises=(plan.days||[]).reduce((n,day)=>n+(Array.isArray(day.ex)?day.ex.length:0),0);
+ if(!plannedDays||plannedDays>7||plannedExercises!==Number(plan.totalExercises)||plan.days.some(day=>!Array.isArray(day.ex)||!day.ex.length)){workoutImportError("O plano não passou na verificação final. Nenhum dado foi alterado.");return;}
+ if(!confirm(`Importar “${plan.name}” e substituir o plano ativo deste perfil?\n\n${plannedDays} dias · ${plannedExercises} exercícios.\n\nO histórico de sessões, cargas e progresso será preservado. As marcações de conclusão da semana serão reiniciadas.`))return;
+ const previousState=JSON.parse(JSON.stringify(state)),previousProfileData=profiles[activeProfileId]?.data?JSON.parse(JSON.stringify(profiles[activeProfileId].data)):null;
+ const storageKeys=[STORE,PROFILE_STORE,ACTIVE_PROFILE_STORE,"formaLastLocalSaveV1","formaPendingWorkoutPlanSyncV1"],previousStorage={};
+ for(const key of storageKeys)previousStorage[key]=localStorage.getItem(key);
+ try{
+  if(!profiles[activeProfileId])throw new Error("Não foi possível identificar o perfil ativo.");
+  state.generatedWorkoutPlan=plan.days.map(day=>({day:String(day.day),short:String(day.short||day.day),title:String(day.title||day.day),sub:String(day.sub||""),ex:day.ex.map(ex=>ex.slice(0,4).map(value=>String(value??"")))}));
+  state.workoutPlanMetadata=plan.metadata||null;
+  const incomingLibrary=Array.isArray(plan.metadata?.exerciseLibrary)?plan.metadata.exerciseLibrary:[];
+  state.customExercises=Array.isArray(state.customExercises)?state.customExercises:[];
+  const existingCatalogNames=new Set((typeof window.getExerciseCatalog==="function"?window.getExerciseCatalog():[]).map(x=>normalizeText(x.name)));
+  for(const raw of incomingLibrary){
+   const name=String(raw.name||"").trim();if(!name)continue;
+   const id="import_"+name.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
+   if(state.customExercises.some(x=>x.id===id||normalizeText(x.name)===normalizeText(name))||existingCatalogNames.has(normalizeText(name)))continue;
+   const focus=String(raw.focus||"").trim()||inferMuscleFocus(name,raw);if(/pendente de confirmacao/i.test(normalizeMuscleText(focus)))continue;
+   state.customExercises.push({id,name,muscle:String(raw.muscle||"Não especificado"),focus,secondary:Array.isArray(raw.secondary)?raw.secondary:String(raw.secondary||"").split(/[;,|]/).map(x=>x.trim()).filter(Boolean),equipment:String(raw.equipment||"Não especificado"),type:String(raw.type||"Isolado"),level:String(raw.level||"Não especificado"),pattern:String(raw.pattern||"Não especificado"),tips:Array.isArray(raw.tips)?raw.tips:String(raw.tips||"").split(/[\n;|]/).map(x=>x.trim()).filter(Boolean),errors:Array.isArray(raw.errors)?raw.errors:String(raw.errors||"").split(/[\n;|]/).map(x=>x.trim()).filter(Boolean),alternatives:Array.isArray(raw.alternatives)?raw.alternatives:String(raw.alternatives||"").split(/[;,|]/).map(x=>x.trim()).filter(Boolean),sets:String(raw.sets||"3"),reps:String(raw.reps||"8–12"),rest:String(raw.rest||"90 s"),notes:String(raw.notes||"")});
+  }
+  if(typeof window.applyImportedExercises==="function"){const customs=state.customExercises.map(x=>({...x,focus:String(x.focus||"").trim()||inferMuscleFocus(x.name,x),secondary:Array.isArray(x.secondary)?x.secondary:[],tips:Array.isArray(x.tips)?x.tips:[],errors:Array.isArray(x.errors)?x.errors:[],alternatives:Array.isArray(x.alternatives)?x.alternatives:[]}));window.applyImportedExercises(customs);}
+  state.exerciseFocusOverrides={...(state.exerciseFocusOverrides||{}),...(plan.focusOverrides||{})};
+  state.planTitle=String(plan.name||"Plano personalizado");state.planObjective=String(plan.objective||"");
+  state.customWorkouts={};state.workoutDefaults={};state.selected=0;state.completed={};
+  state.sessionActive=false;state.sessionId=null;state.sessionStartedAt=null;state.sessionFinishedAt=null;state.sessionDay=0;state.sessionExercise=0;state.sessionSet=0;state.guidedMode=false;state.guidedExercise=0;
+  applyProfileEdits();
+  if(workouts.length!==plannedDays||workouts.reduce((n,day)=>n+day.ex.length,0)!==plannedExercises)throw new Error("A estrutura ativa não corresponde à prévia. Nenhum dado foi salvo.");
+  workouts.forEach((day,index)=>{if(day.ex.length)state.workoutDefaults[index]={sets:String(day.ex[0][1]),reps:String(day.ex[0][2]),rest:String(day.ex[0][3])};});
+  if(!save())throw new Error("O navegador não confirmou a gravação local do plano.");
+  const localApp=JSON.parse(localStorage.getItem(STORE)||"null"),localProfiles=JSON.parse(localStorage.getItem(PROFILE_STORE)||"null"),localActive=localStorage.getItem(ACTIVE_PROFILE_STORE);
+  const savedPlan=localApp?.generatedWorkoutPlan,profilePlan=localProfiles?.[activeProfileId]?.data?.generatedWorkoutPlan;
+  const count=arr=>Array.isArray(arr)?arr.reduce((n,day)=>n+(Array.isArray(day.ex)?day.ex.length:0),0):0;
+  if(localActive!==activeProfileId||!Array.isArray(savedPlan)||savedPlan.length!==plannedDays||count(savedPlan)!==plannedExercises||!Array.isArray(profilePlan)||profilePlan.length!==plannedDays||count(profilePlan)!==plannedExercises)throw new Error("A leitura de conferência não encontrou os cinco treinos completos no perfil ativo.");
+  localStorage.setItem("formaPendingWorkoutPlanSyncV1",JSON.stringify({profileId:activeProfileId,signature:workoutPlanSignature(savedPlan),createdAt:new Date().toISOString()}));
+  if(workouts.length!==plannedDays||workouts.reduce((n,day)=>n+day.ex.length,0)!==plannedExercises)throw new Error("A ficha não permaneceu ativa após a gravação.");
+  renderWeekButtons();renderWorkout();updateDashboard();renderProgress();renderWorkoutImportCurrent();showTab("treino");setWorkoutMode("musculacao");closeWorkoutImportPreview();
+  console.info("FORMA workout import verified",{profileId:activeProfileId,days:plannedDays,exercises:plannedExercises,signature:workoutPlanSignature(savedPlan)});
+  alert("Plano importado e verificado neste perfil: "+plannedDays+" dias e "+plannedExercises+" exercícios. A sincronização com a nuvem está protegida contra versões antigas.");
+  scheduleAutoSync();
+ }catch(error){
+  console.error("FORMA: falha ao confirmar plano de treino",error);state=previousState;
+  if(previousProfileData&&profiles[activeProfileId])profiles[activeProfileId].data=previousProfileData;
+  applyProfileEdits();
+  for(const key of storageKeys){try{if(previousStorage[key]===null)localStorage.removeItem(key);else localStorage.setItem(key,previousStorage[key]);}catch(rollbackError){console.error("FORMA: falha ao restaurar "+key,rollbackError);}}
+  renderWeekButtons();renderWorkout();renderWorkoutImportCurrent();
+  workoutImportError("Não foi possível concluir a gravação do plano: "+(error?.message||"erro inesperado")+". Seus dados anteriores foram preservados.");
+ }
+}
 function parseWorkoutTablePdfText(source){
  const raw=String(source||"").replace(/\u00a0/g," ").replace(/\r/g,"");
  if(!/^\s*SESS[ÃA]O\s+\d+\s*[—–-]\s*ORGANIZAÇÃO\b/im.test(raw))return null;
