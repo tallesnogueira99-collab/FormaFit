@@ -1966,13 +1966,15 @@ function ensureWorkoutImportPreviewUi(forceFallback=false){
 }
 function showWorkoutImportPreview(parsed,fileName,forceFallback=false){
  ensureWorkoutImportPreviewUi(forceFallback);pendingWorkoutImport=parsed;
- const fallback=!!forceFallback;
+ const fallback=!!forceFallback||!$("workoutImportPreview");
  const id=name=>"workoutImport"+(fallback?"Fallback":"")+name;
- $(id("FileName")).textContent=fileName;
- $(id("Summary")).innerHTML='<div class="workout-import-summary"><div class="workout-import-stat"><span>Plano</span><strong>'+esc(parsed.name)+'</strong></div><div class="workout-import-stat"><span>Dias de treino</span><strong>'+parsed.days.length+'</strong></div><div class="workout-import-stat"><span>Exercícios</span><strong>'+parsed.totalExercises+'</strong></div></div>'+(parsed.objective?'<p class="sub" style="margin:0 0 8px">Objetivo: '+esc(parsed.objective)+'</p>':"");
- $(id("Days")).innerHTML=parsed.days.map((day,index)=>'<div class="workout-import-day"><strong>'+ (index+1)+'. '+esc(day.day)+' — '+esc(day.title)+'</strong><p>'+day.ex.map(ex=>esc(ex[0])+' · '+esc(ex[1])+' · '+esc(ex[2])+' · descanso '+esc(ex[3])).slice(0,8).join("<br>")+(day.ex.length>8?'<br>+ '+(day.ex.length-8)+' exercício(s)':"")+'</p></div>').join("");
+ const fileNameEl=$(id("FileName")),summaryEl=$(id("Summary")),daysEl=$(id("Days"));
+ if(!fileNameEl||!summaryEl||!daysEl)throw new Error("A janela de prévia do plano não foi montada corretamente. Feche a janela e tente novamente.");
+ fileNameEl.textContent=fileName;
+ summaryEl.innerHTML='<div class="workout-import-summary"><div class="workout-import-stat"><span>Plano</span><strong>'+esc(parsed.name)+'</strong></div><div class="workout-import-stat"><span>Dias de treino</span><strong>'+parsed.days.length+'</strong></div><div class="workout-import-stat"><span>Exercícios</span><strong>'+parsed.totalExercises+'</strong></div></div>'+(parsed.objective?'<p class="sub" style="margin:0 0 8px">Objetivo: '+esc(parsed.objective)+'</p>':"");
+ daysEl.innerHTML=parsed.days.map((day,index)=>'<div class="workout-import-day"><strong>'+ (index+1)+'. '+esc(day.day)+' — '+esc(day.title)+'</strong><p>'+day.ex.map(ex=>esc(ex[0])+' · '+esc(ex[1])+' · '+esc(ex[2])+' · descanso '+esc(ex[3])).slice(0,8).join("<br>")+(day.ex.length>8?'<br>+ '+(day.ex.length-8)+' exercício(s)':"")+'</p></div>').join("");
  const preview=$(id("Preview"));if(preview)preview.hidden=false;
- if(fallback){const status=$("workoutImportFallbackStatus");status.textContent="Arquivo lido e validado. Confira os cinco treinos antes de importar.";status.style.display="block";}
+ if(fallback){const status=$("workoutImportFallbackStatus");if(status){status.textContent="Arquivo lido e validado. Confira a prévia antes de importar.";status.style.display="block";}}
  else workoutImportInfo("Arquivo lido e validado. Confira a prévia antes de importar.");
 }
 function importWorkoutPlan(){
