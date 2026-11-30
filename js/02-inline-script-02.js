@@ -2284,33 +2284,44 @@ function importNumeric(v){if(v===undefined||v===null||v==='')return null;const n
 function parseCondicionamentoWorkoutPdfText(source,fileName){
  const raw=String(source||"").replace(/\u00a0/g," ").replace(/\r/g,"");
  if(!/^Ficha de Treino\s*[—–-]\s*Condicionamento/im.test(raw)||!/^Treino\s+[A-E]\s{2,}.+/im.test(raw))return null;
- const lines=raw.split(/\n+/),days=[];let current=null,supersetSets=null,blockSets=null;
+ const lines=raw.split(/\n+/),days=[];let current=null,supersetSets=null,supersetRemaining=0,pendingName=null;
  const clean=x=>String(x||"").replace(/\s+/g," ").trim();
- const addExercise=(name,dose,setsOverride)=>{
-  name=clean(name).replace(/^[•·]\s*/,"");
-  if(!name||!current)return;
-  if(/^cardio$/i.test(name))return;
-  const d=clean(dose),m=d.match(/^(?:(\d+)\s*[x×]\s*)?(\d+)\s*(rep|reps|seg|s)$/i);
-  if(!m)return;
-  const sets=Number(setsOverride||m[1]||1),amount=Number(m[2]),unit=/^rep/i.test(m[3])?"reps":"seg";
-  const label=blockSets?name+" (Supersérie "+blockSets+"x)":name;
+ const doseRe=/^(?:(\d+)\s*[x×]\s*)?(\d+)\s*(rep|reps|seg|s)$/i;
+ const addExercise=(name,dose)=>{
+  name=clean(name).replace(/^[•·]\s*/,"");const m=clean(dose).match(doseRe);
+  if(!name||!m||!current||/^cardio$/i.test(name))return;
+  const sets=Number(supersetRemaining>0?supersetSets:(m[1]||1)),amount=Number(m[2]),unit=/^rep/i.test(m[3])?"reps":"seg";
+  const label=supersetRemaining>0?name+" (Supersérie "+supersetSets+"x)":name;
   current.ex.push([label,sets+" "+(sets===1?"série":"séries"),amount+" "+unit,"—"]);
+  if(supersetRemaining>0){supersetRemaining--;if(!supersetRemaining)supersetSets=null;}
  };
  for(const rawLine of lines){
   const line=String(rawLine||"").trim();if(!line)continue;
   const dayMatch=line.match(/^Treino\s+([A-E])\s{2,}(.+)$/i);
-  if(dayMatch){current={day:"Treino "+dayMatch[1].toUpperCase(),short:dayMatch[1].toUpperCase(),title:clean(dayMatch[2]),sub:"",ex:[]};days.push(current);supersetSets=null;blockSets=null;continue;}
+  if(dayMatch){current={day:"Treino "+dayMatch[1].toUpperCase(),short:dayMatch[1].toUpperCase(),title:clean(dayMatch[2]),sub:"",ex:[]};days.push(current);supersetSets=null;supersetRemaining=0;pendingName=null;continue;}
   if(!current)continue;
   const superMatch=line.match(/^SUPERSET\s*\((\d+)\s*[x×]\s*\)$/i);
-  if(superMatch){supersetSets=Number(superMatch[1]);blockSets=supersetSets;continue;}
-  const numbered=line.match(/^\s*(\d{1,2})\s+(.+?)\s{2,}(\d+\s*[x×]\s*\d+\s*(?:rep|reps|seg|s)|\d+\s*(?:rep|reps|seg|s))\b/i);
-  if(numbered){addExercise(numbered[2],numbered[3],supersetSets);supersetSets=null;continue;}
-  const continuation=line.match(/^\s*[•·]\s*(.+?)\s{2,}(\d+\s*(?:rep|reps|seg|s))\b/i);
-  if(continuation&&blockSets){addExercise(continuation[1],continuation[2],blockSets);blockSets=null;continue;}
-  const continuationWithSets=line.match(/^\s*[•·]\s*(.+?)\s{2,}(\d+\s*[x×]\s*\d+\s*(?:rep|reps|seg|s))\b/i);
-  if(continuationWithSets){addExercise(continuationWithSets[1],continuationWithSets[2]);continue;}
+  if(superMatch){supersetSets=Number(superMatch[1]);supersetRemaining=2;continue;}
+  const cells=line.split(/\s{2,}/).map(clean).filter(Boolean);
+  if(pendingName){
+   const doseCell=cells.find(x=>doseRe.test(x));
+   if(doseCell){addExercise(pendingName,doseCell);pendingName=null;continue;}
+   if(doseRe.test(line)){addExercise(pendingName,line);pendingName=null;continue;}
+  }
+  const first=cells[0]||"";
+  const numbered=first.match(/^(\d{1,2})\s+(.+)$/);
+  const bullet=first.match(/^[•·]\s*(.+)$/);
+  if(numbered||bullet){
+   const name=numbered?numbered[2]:bullet[1];
+   const doseCell=cells.slice(1).find(x=>doseRe.test(x));
+   if(doseCell)addExercise(name,doseCell);
+   else pendingName=name;
+   continue;
+  }
+  if(doseRe.test(line)&&pendingName){addExercise(pendingName,line);pendingName=null;}
  }
  if(!days.length)return null;
+ if(pendingName)throw new Error("A última linha da ficha não trouxe séries/repetições ou duração para o exercício "+pendingName+".");
  for(const day of days)if(!day.ex.length)throw new Error(day.day+": não encontrei exercícios na tabela.");
  const totalExercises=days.reduce((n,d)=>n+d.ex.length,0);
  for(const day of days){
