@@ -2310,10 +2310,11 @@ function parseCondicionamentoWorkoutPdfText(source,fileName){
   }
   const first=cells[0]||"";
   const numbered=first.match(/^(\d{1,2})\s+(.+)$/);
+  const numericOnly=first.match(/^\d{1,2}$/);
   const bullet=first.match(/^[•·]\s*(.+)$/);
-  if(numbered||bullet){
-   const name=numbered?numbered[2]:bullet[1];
-   const doseCell=cells.slice(1).find(x=>doseRe.test(x));
+  if(numbered||numericOnly||bullet){
+   const name=numbered?numbered[2]:numericOnly?(cells[1]||"").replace(/^[•·]\s*/,""):bullet[1];
+   const doseCell=cells.slice(numbered||bullet?1:2).find(x=>doseRe.test(x));
    if(doseCell)addExercise(name,doseCell);
    else pendingName=name;
    continue;
