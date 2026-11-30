@@ -2168,7 +2168,46 @@ function parseWorkoutPlainPdfText(source){
  const objective=(lines.find(x=>/^Objetivo\s*:/i.test(x))||"").replace(/^Objetivo\s*:\s*/i,"").trim();
  return normalizeWorkoutImport({format:"FORMA_WORKOUT_PLAN",version:1,name,objective,days:days.map(d=>({day:d.day,title:d.title,subtitle:d.subtitle,exercises:d.exercises})),exerciseLibrary:library});
 }
+function parseWorkoutAcroFormFields(source){
+ const raw=String(source||"");
+ if(!/\[FORM FIELD\]\s*workout_(?:name|day_\d+_day|ex_\d+_\d+_name)\s*:/i.test(raw))return null;
+ const fields={};
+ for(const match of raw.matchAll(/^\s*\[FORM FIELD\]\s*([a-z0-9_]+)\s*:\s*(.*)$/gim))fields[match[1]]=String(match[2]||"").trim();
+ const read=key=>String(fields[key]??"").trim();
+ const dayIndexes=[...new Set(Object.keys(fields).map(key=>{const m=key.match(/^workout_day_(\d+)_day$/);return m?Number(m[1]):null;}).filter(Number.isInteger))].sort((a,b)=>a-b);
+ if(!dayIndexes.length)throw new Error("O PDF contém campos do modelo FORMA, mas nenhum dia foi preenchido.");
+ if(dayIndexes.length>7)throw new Error("O modelo contém mais de sete sessões; o FORMA aceita até sete dias.");
+ const libraryIndexes=[...new Set(Object.keys(fields).map(key=>{const m=key.match(/^workout_lib_(\d+)_name$/);return m?Number(m[1]):null;}).filter(Number.isInteger))].sort((a,b)=>a-b);
+ const library=libraryIndexes.map(i=>({name:read("workout_lib_"+i+"_name"),muscle:read("workout_lib_"+i+"_muscle"),focus:read("workout_lib_"+i+"_focus"),secondary:read("workout_lib_"+i+"_secondary"),equipment:read("workout_lib_"+i+"_equipment"),type:read("workout_lib_"+i+"_type"),level:read("workout_lib_"+i+"_level"),pattern:read("workout_lib_"+i+"_pattern"),tips:read("workout_lib_"+i+"_tips"),errors:read("workout_lib_"+i+"_errors"),alternatives:read("workout_lib_"+i+"_alternatives"),notes:read("workout_lib_"+i+"_notes")})).filter(x=>x.name);
+ const focusByName=new Map(library.map(x=>[normalizeText(x.name),x.focus||x.muscle||""]));
+ const days=[];
+ for(const di of dayIndexes){
+  const prefix="workout_day_"+di+"_";
+  const dayName=read(prefix+"day");
+  if(!dayName)continue;
+  const exerciseIndexes=[...new Set(Object.keys(fields).map(key=>{const m=key.match(new RegExp("^workout_ex_"+di+"_(\\\\d+)_name$"));return m?Number(m[1]):null;}).filter(Number.isInteger))].sort((a,b)=>a-b);
+  const exercises=[];
+  for(const ei of exerciseIndexes){
+   const ep="workout_ex_"+di+"_"+ei+"_";
+   const name=read(ep+"name");if(!name)continue;
+   const sets=read(ep+"sets"),reps=read(ep+"reps"),rest=read(ep+"rest");
+   if(!/^\\d{1,2}$/.test(sets)||Number(sets)<1||Number(sets)>12)throw new Error(dayName+", "+name+": o campo de séries deve conter um número inteiro de 1 a 12.");
+   if(!reps)throw new Error(dayName+", "+name+": o campo de repetições está vazio.");
+   const focus=focusByName.get(normalizeText(name))||"";
+   exercises.push({name,sets:Number(sets),reps,rest:rest||"—",focus,load:read(ep+"load"),cadence:read(ep+"cadence"),rir:read(ep+"rir"),method:read(ep+"method"),unilateral:read(ep+"unilateral"),warmupSets:read(ep+"warmup"),progression:read(ep+"progression"),notes:read(ep+"notes"),setPrescription:read(ep+"set_prescription")});
+  }
+  if(!exercises.length)throw new Error(dayName+": nenhum exercício preenchido foi encontrado nos campos do modelo.");
+  days.push({day:dayName,short:dayName.replace(/-feira$/i,"").slice(0,3).toUpperCase(),title:read(prefix+"title")||dayName,sub:[read(prefix+"focus"),read(prefix+"duration"),read(prefix+"warmup"),read(prefix+"notes")].filter(Boolean).join(" · "),ex:exercises.map(ex=>[ex.name,ex.sets+" "+(ex.sets===1?"série":"séries"),ex.reps,ex.rest])});
+ }
+ if(!days.length)throw new Error("Não há sessões completas no modelo de plano de treino.");
+ const totalExercises=days.reduce((n,d)=>n+d.ex.length,0);
+ const metadata={format:"FORMA_WORKOUT_PLAN",version:1,description:read("workout_description"),level:read("workout_level"),frequency:read("workout_frequency"),duration:read("workout_duration"),split:read("workout_split"),methodology:read("workout_methodology"),warmup:read("workout_warmup"),progression:read("workout_progression"),recovery:read("workout_recovery"),notes:read("workout_notes"),exerciseLibrary:library,days:days.map((day,di)=>({day:day.day,title:day.title,exercises:day.ex.map((ex,ei)=>{const idx=dayIndexes[di];const src={};for(const [key,field] of Object.entries({load:"load",cadence:"cadence",rir:"rir",method:"method",unilateral:"unilateral",warmupSets:"warmup",progression:"progression",notes:"notes",setPrescription:"set_prescription"}))src[key]=fields["workout_ex_"+idx+"_"+ei+"_"+field]||"";return {name:ex[0],sets:ex[1],reps:ex[2],rest:ex[3],...src};})}))};
+ const focusOverrides={};for(const item of library)if(item.name&&item.focus)focusOverrides[normalizeMuscleText(item.name)]=item.focus;
+ return {name:read("workout_name")||"Plano personalizado",objective:read("workout_objective"),days,totalExercises,focusOverrides,metadata};
+}
 function parseWorkoutPdfText(source){
+ const acroFormParsed=parseWorkoutAcroFormFields(source);
+ if(acroFormParsed)return acroFormParsed;
  const formaTemplateParsed=parseFormaWorkoutTemplateTablePdfText(source);
  if(formaTemplateParsed)return formaTemplateParsed;
  const tableParsed=parseWorkoutTablePdfText(source);
@@ -2491,7 +2530,7 @@ function parseCondicionamentoWorkoutPdfText(source,fileName){
 function looksLikeWorkoutPlanDocument(source,fileName){
  const text=String(source||'');
  if(/^\s*[\[{]/.test(text)){try{const data=JSON.parse(text),root=data&&data.plan&&typeof data.plan==='object'?data.plan:data;return !!(data&&(data.format==='FORMA_WORKOUT_PLAN'||data.format==='FORMA_WORKOUT_PLAN_V1'||Array.isArray(root.days)||Array.isArray(root.workouts)));}catch(_){}}
- const hasDays=/^##\s+.+/m.test(text)||/^SESS[ÃA]O\s+\d+\s*[—–-]\s*ORGANIZAÇÃO/im.test(text)||/^SESS[ÃA]O\s+\d+\s*[·•]\s*(?:ORGANIZAÇÃO|EXERCÍCIO)/im.test(text)||/^.+\s*[—–-]\s*Membros superiores/im.test(text)||/^Ficha de Treino\s*[—–-]\s*Condicionamento/im.test(text)||/^(?:\d{1,2}[.)]\s*)?(?:Treino\s+[A-G]|Dia\s+\d+|Segunda(?:-feira)?|Terça(?:-feira)?|Quarta(?:-feira)?|Quinta(?:-feira)?|Sexta(?:-feira)?|Sábado|Domingo)\s*[—–-]/im.test(text);
+ const hasDays=/\[FORM FIELD\]\s*workout_(?:name|day_\d+_day)\s*:/im.test(text)||/^##\s+.+/m.test(text)||/^SESS[ÃA]O\s+\d+\s*[—–-]\s*ORGANIZAÇÃO/im.test(text)||/^SESS[ÃA]O\s+\d+\s*[·•]\s*(?:ORGANIZAÇÃO|EXERCÍCIO)/im.test(text)||/^.+\s*[—–-]\s*Membros superiores/im.test(text)||/^Ficha de Treino\s*[—–-]\s*Condicionamento/im.test(text)||/^(?:\d{1,2}[.)]\s*)?(?:Treino\s+[A-G]|Dia\s+\d+|Segunda(?:-feira)?|Terça(?:-feira)?|Quarta(?:-feira)?|Quinta(?:-feira)?|Sexta(?:-feira)?|Sábado|Domingo)\s*[—–-]/im.test(text);
  const hasTableHeader=/(?:#\s*)?Exerc[ií]cio[\s\S]{0,100}S[eé]ries[\s\S]{0,100}(?:Repeti[cç][õo]es|Reps?)/i.test(text);
  const hasExercisePrescription=/(?:s[eé]ries\s*:|n[uú]mero\s+de\s+s[eé]ries|repeti[cç][õo]es\s*(?:\/\s*faixa)?\s*:|descanso\s+entre\s+s[eé]ries|\d{1,2}\s*[x×]\s*\d{1,3})/i.test(text)||hasTableHeader;
  return hasDays&&hasExercisePrescription;
