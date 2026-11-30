@@ -2090,7 +2090,7 @@ function parseReadableWorkoutPlanLegacy(source){
    const sets=get(/^(?:s[eé]ries|series)\s*:\s*(\d+)$/i,"séries: número");
    const reps=get(/^(?:repeti[cç][õo]es|reps?)\s*:\s*(\d+(?:\s*[-–—]\s*\d+)?)$/i,"repetições: 8-12");
    const rest=get(/^descanso\s*:\s*(\d+(?:\s*[-–—]\s*\d+)?\s*(?:s|segundos?|min(?:utos?)?)?)$/i,"descanso: 90 s");const focusPiece=pieces.slice(1).map(x=>x.match(/^(?:foco|focus)\s*:\s*(.+)$/i)).find(Boolean);
-   currentDay.exercises.push({name:pieces[0],sets:Number(sets),reps:reps.replace(/\s+/g," "),rest:rest.replace(/\s+/g," "),focus:focusPiece?focusPiece[1].trim():""});
+   const importedExercise={name:pieces[0],sets:Number(sets),reps:reps.replace(/\s+/g," "),rest:rest.replace(/\s+/g," "),focus:focusPiece?focusPiece[1].trim():""};pieces.slice(1).forEach(function(piece){const field=piece.match(/^([^:]+)\s*:\s*(.*)$/);if(field){const key=field[1].trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"_");if(key&&!["series","repeticoes","reps","descanso","intervalo","foco","focus"].includes(key))importedExercise[key]=field[2].trim();}});currentDay.exercises.push(importedExercise);
   }
  }
  flushDay();
