@@ -1967,7 +1967,7 @@ function ensureWorkoutImportPreviewUi(forceFallback=false){
   modal.addEventListener("click",event=>{if(event.target===modal)closeWorkoutImportPreview();});
   $("workoutImportFallbackClose").addEventListener("click",closeWorkoutImportPreview);
   $("workoutImportFallbackCancel").addEventListener("click",closeWorkoutImportPreview);
-  $("workoutImportFallbackApply").addEventListener("click",event=>{event.preventDefault();importWorkoutPlan();});
+  $("workoutImportFallbackApply").addEventListener("click",event=>{event.preventDefault();event.stopPropagation();importWorkoutPlan();});
  }
  $("workoutImportFallbackModal").style.display="flex";
 }
@@ -1989,13 +1989,13 @@ function importWorkoutPlan(){
  if(state.sessionActive){alert("Finalize ou saia da sessão de treino em andamento antes de importar outro plano. Seus registros atuais não serão alterados.");return;}
  const plan=pendingWorkoutImport,plannedDays=Array.isArray(plan.days)?plan.days.length:0;
  const plannedExercises=(plan.days||[]).reduce((n,day)=>n+(Array.isArray(day.ex)?day.ex.length:0),0);
- if(!plannedDays||plannedDays>7||plannedExercises!==Number(plan.totalExercises)||plan.days.some(day=>!Array.isArray(day.ex)||!day.ex.length)){workoutImportError("O plano não passou na verificação final. Nenhum dado foi alterado.");return;}
- if(!confirm(`Importar “${plan.name}” e substituir o plano ativo deste perfil?\n\n${plannedDays} dias · ${plannedExercises} exercícios.\n\nO histórico de sessões, cargas e progresso será preservado. As marcações de conclusão da semana serão reiniciadas.`))return;
+ if(!plannedDays||plannedDays>7||plannedExercises!==Number(plan.totalExercises)||plan.days.some(day=>!Array.isArray(day.ex)||!day.ex.length)){const message="O plano não passou na verificação final. Nenhum dado foi alterado.";workoutImportError(message);alert(message);return;}
+ if(!confirm("Importar “"+plan.name+"” e substituir o plano ativo deste perfil?\n\n"+plannedDays+" dias · "+plannedExercises+" exercícios.\n\nO histórico de sessões, cargas e progresso será preservado. As marcações de conclusão da semana serão reiniciadas."))return;
  const previousState=JSON.parse(JSON.stringify(state)),previousProfileData=profiles[activeProfileId]?.data?JSON.parse(JSON.stringify(profiles[activeProfileId].data)):null;
  const storageKeys=[STORE,PROFILE_STORE,ACTIVE_PROFILE_STORE,"formaLastLocalSaveV1","formaPendingWorkoutPlanSyncV1"],previousStorage={};
  for(const key of storageKeys)previousStorage[key]=localStorage.getItem(key);
  try{
-  if(!profiles[activeProfileId])throw new Error("Não foi possível identificar o perfil ativo.");
+  if(!activeProfileId||!profiles[activeProfileId])throw new Error("Não foi possível identificar o perfil ativo.");
   state.generatedWorkoutPlan=plan.days.map(day=>({day:String(day.day),short:String(day.short||day.day),title:String(day.title||day.day),sub:String(day.sub||""),ex:day.ex.map(ex=>ex.slice(0,4).map(value=>String(value??"")))}));
   state.workoutPlanMetadata=plan.metadata||null;
   const incomingLibrary=Array.isArray(plan.metadata?.exerciseLibrary)?plan.metadata.exerciseLibrary:[];
@@ -2016,65 +2016,34 @@ function importWorkoutPlan(){
   applyProfileEdits();
   if(workouts.length!==plannedDays||workouts.reduce((n,day)=>n+day.ex.length,0)!==plannedExercises)throw new Error("A estrutura ativa não corresponde à prévia. Nenhum dado foi salvo.");
   workouts.forEach((day,index)=>{if(day.ex.length)state.workoutDefaults[index]={sets:String(day.ex[0][1]),reps:String(day.ex[0][2]),rest:String(day.ex[0][3])};});
+  const expectedSignature=workoutPlanSignature(state.generatedWorkoutPlan);
+  localStorage.setItem("formaPendingWorkoutPlanSyncV1",JSON.stringify({profileId:activeProfileId,signature:expectedSignature,createdAt:new Date().toISOString()}));
   if(!save())throw new Error("O navegador não confirmou a gravação local do plano.");
   const localApp=JSON.parse(localStorage.getItem(STORE)||"null"),localProfiles=JSON.parse(localStorage.getItem(PROFILE_STORE)||"null"),localActive=localStorage.getItem(ACTIVE_PROFILE_STORE);
   const savedPlan=localApp?.generatedWorkoutPlan,profilePlan=localProfiles?.[activeProfileId]?.data?.generatedWorkoutPlan;
   const count=arr=>Array.isArray(arr)?arr.reduce((n,day)=>n+(Array.isArray(day.ex)?day.ex.length:0),0):0;
-  if(localActive!==activeProfileId||!Array.isArray(savedPlan)||savedPlan.length!==plannedDays||count(savedPlan)!==plannedExercises||!Array.isArray(profilePlan)||profilePlan.length!==plannedDays||count(profilePlan)!==plannedExercises)throw new Error("A leitura de conferência não encontrou os cinco treinos completos no perfil ativo.");
-  localStorage.setItem("formaPendingWorkoutPlanSyncV1",JSON.stringify({profileId:activeProfileId,signature:workoutPlanSignature(savedPlan),createdAt:new Date().toISOString()}));
+  if(localActive!==activeProfileId||!Array.isArray(savedPlan)||savedPlan.length!==plannedDays||count(savedPlan)!==plannedExercises||!Array.isArray(profilePlan)||profilePlan.length!==plannedDays||count(profilePlan)!==plannedExercises||workoutPlanSignature(savedPlan)!==expectedSignature||workoutPlanSignature(profilePlan)!==expectedSignature)throw new Error("A conferência não encontrou o mesmo plano completo no aplicativo e no perfil ativo.");
   if(workouts.length!==plannedDays||workouts.reduce((n,day)=>n+day.ex.length,0)!==plannedExercises)throw new Error("A ficha não permaneceu ativa após a gravação.");
-  renderWeekButtons();renderWorkout();updateDashboard();renderProgress();renderWorkoutImportCurrent();closeWorkoutImportPreview();if(typeof window.formaCloseFilesModal==="function")window.formaCloseFilesModal();showTab("treino");setWorkoutMode("musculacao");
-  console.info("FORMA workout import verified",{profileId:activeProfileId,days:plannedDays,exercises:plannedExercises,signature:workoutPlanSignature(savedPlan)});
-  alert("Plano importado e verificado neste perfil: "+plannedDays+" dias e "+plannedExercises+" exercícios. A sincronização com a nuvem está protegida contra versões antigas.");
-  scheduleAutoSync();
  }catch(error){
-  console.error("FORMA: falha ao confirmar plano de treino",error);state=previousState;
+  console.error("FORMA: falha ao persistir plano de treino",error);
+  state=previousState;
   if(previousProfileData&&profiles[activeProfileId])profiles[activeProfileId].data=previousProfileData;
   applyProfileEdits();
   for(const key of storageKeys){try{if(previousStorage[key]===null)localStorage.removeItem(key);else localStorage.setItem(key,previousStorage[key]);}catch(rollbackError){console.error("FORMA: falha ao restaurar "+key,rollbackError);}}
   renderWeekButtons();renderWorkout();renderWorkoutImportCurrent();
-  workoutImportError("Não foi possível concluir a gravação do plano: "+(error?.message||"erro inesperado")+". Seus dados anteriores foram preservados.");
+  const message="Não foi possível salvar o plano: "+(error?.message||"erro inesperado")+". Seus dados anteriores foram preservados.";
+  workoutImportError(message);alert(message);return;
  }
-}
-function parseFormaWorkoutTemplateTablePdfText(source){
- const raw=String(source||"").replace(/\u00a0/g," ").replace(/\r/g,"");
- const lines=raw.split(/\n+/).map(x=>String(x||"").trim()).filter(Boolean);
- const clean=x=>String(x||"").replace(/\s+/g," ").trim();
- const dayHeading=/^(?:(\d{1,2})[.)]\s*)?(Treino\s+[A-G]|Dia\s+\d+|Segunda(?:-feira)?|Terça(?:-feira)?|Quarta(?:-feira)?|Quinta(?:-feira)?|Sexta(?:-feira)?|Sábado|Domingo)\s*[—–-]\s*(.+)$/i;
- const days=[];let current=null,inTable=false,tableHeaderSeen=false;
- const parseSets=value=>{const m=clean(value).match(/\d{1,2}/);return m?m[0]:"";};
- const validDose=value=>/\d{1,3}(?:\s*[-–—]\s*\d{1,3})?(?:\s*(?:reps?|repetições?|rep|s|seg(?:undos?)?))?/i.test(clean(value));
- const parseRow=line=>{
-  let cells=line.split(/\t+|\s{2,}|\s*\|\s*/).map(clean).filter(Boolean);
-  if(cells.length<4)return null;
-  if(/^\d{1,2}[.)]?$/.test(cells[0]))cells=cells.slice(1);
-  if(cells.length<4)return null;
-  const name=cells[0],sets=parseSets(cells[1]),reps=cells[2],rest=cells[3]||"—";
-  if(!name||!sets||!validDose(reps))return null;
-  return [name,sets+" "+(Number(sets)===1?"série":"séries"),reps,rest];
- };
- for(let i=0;i<lines.length;i++){
-  const line=lines[i];
-  const heading=line.match(dayHeading);
-  if(heading){
-   current={day:clean(heading[2]),short:clean(heading[2]).replace(/-feira$/i,"").slice(0,3).toUpperCase(),title:clean(heading[3]),sub:"",ex:[]};
-   days.push(current);inTable=false;tableHeaderSeen=false;continue;
-  }
-  if(!current)continue;
-  if(/(?:^|\s)(?:#\s*)?Exerc[ií]cio(?:\s|$)/i.test(line)&&/S[eé]ries/i.test(line)&&/(?:Repeti[cç][õo]es|Reps?)/i.test(line)){
-   inTable=true;tableHeaderSeen=true;continue;
-  }
-  if(/^Objetivo\s*:/i.test(line)||/^Foco\s*:/i.test(line)){current.sub=line.replace(/^[^:]+:\s*/,"");continue;}
-  if(!inTable&&!tableHeaderSeen)continue;
-  const row=parseRow(line);
-  if(row){current.ex.push(row);continue;}
-  if(/^Total\b/i.test(line)||/^Observa[cç][õo]es?\b/i.test(line))inTable=false;
- }
- const usable=days.filter(day=>day.ex.length);
- if(!tableHeaderSeen||!usable.length)return null;
- if(usable.length!==days.length)throw new Error("O modelo do FORMA contém um dia sem exercícios reconhecíveis. Confira as linhas da tabela antes de importar.");
- const totalExercises=usable.reduce((n,d)=>n+d.ex.length,0);
- return {name:(raw.match(/(?:Plano(?:\s+de\s+Treino)?|Ficha)\s*:\s*([^\n]+)/i)||[])[1]?.trim()||"Plano importado do modelo FORMA",objective:(raw.match(/Objetivo\s*:\s*([^\n]+)/i)||[])[1]?.trim()||"",days:usable,totalExercises,focusOverrides:{},metadata:{format:"FORMA_WORKOUT_TEMPLATE_TABLE",source:"PDF de modelo/exportação do FORMA",notes:"Dados importados das tabelas do modelo oficial."}};
+ // O plano já está gravado e conferido. Falhas visuais não podem desfazer a gravação.
+ let uiError=null;
+ try{
+  closeWorkoutImportPreview();
+  if(typeof window.formaCloseFilesModal==="function")window.formaCloseFilesModal();
+  showTab("treino");setWorkoutMode("musculacao");
+  renderWeekButtons();renderWorkout();updateDashboard();renderProgress();renderWorkoutImportCurrent();
+ }catch(error){uiError=error;console.error("FORMA: plano salvo, mas houve falha ao atualizar a interface",error);}
+ alert("Plano importado e salvo neste perfil: "+plannedDays+" dias e "+plannedExercises+" exercícios."+(uiError?" A ficha foi gravada; recarregue o aplicativo para atualizar a tela.":""));
+ if(!uiError)console.info("FORMA workout import verified",{profileId:activeProfileId,days:plannedDays,exercises:plannedExercises,signature:workoutPlanSignature(state.generatedWorkoutPlan)});
 }
 function parseWorkoutTablePdfText(source){
  const raw=String(source||"").replace(/\u00a0/g," ").replace(/\r/g,"");
@@ -2373,7 +2342,7 @@ function initNutritionImport(){
  renderNutritionImportedPlan();
 }
 
-function initWorkoutImport(){$("chooseWorkoutImport").addEventListener("click",()=>{if(state.sessionActive){alert("Finalize a sessão em andamento antes de importar outro plano.");return;}$("workoutImportFile").click();});$("workoutImportFile").addEventListener("change",async()=>{const file=$("workoutImportFile").files?.[0];if(!file)return;$("workoutImportPreview").hidden=true;pendingWorkoutImport=null;workoutImportInfo("Arquivo recebido: "+file.name+". Iniciando leitura…");try{if(file.size>15*1024*1024)throw new Error("O arquivo ultrapassa o limite de 15 MB.");const isPdf=/\.pdf$/i.test(file.name)||file.type==="application/pdf";const isJson=/\.json$/i.test(file.name)||file.type==="application/json";const content=isPdf?await readFormaImportPdfText(file):await file.text();workoutImportInfo("Arquivo lido. Validando estrutura do plano…");let parsed;if(isJson||/^\s*[\[{]/.test(content)){parsed=normalizeWorkoutImport(JSON.parse(content));}else{parsed=parseWorkoutPdfText(content)||parseReadableWorkoutPlan(content);}if(!parsed||!Array.isArray(parsed.days)||!parsed.days.length)throw new Error("O arquivo foi lido, mas não foi possível identificar dias e exercícios. Nenhum dado foi alterado.");showWorkoutImportPreview(parsed,file.name);$("workoutImportPreview").scrollIntoView({behavior:"smooth",block:"nearest"});}catch(error){console.error("FORMA: falha na importação do plano de treino",error);workoutImportError("Falha na importação: "+(error?.message||"não foi possível interpretar o arquivo")+". Seu plano atual não foi alterado.");$("workoutImportStatus").scrollIntoView({behavior:"smooth",block:"nearest"});}finally{$("workoutImportFile").value="";}});$("applyWorkoutImport").addEventListener("click",importWorkoutPlan);$("cancelWorkoutImport").addEventListener("click",()=>{closeWorkoutImportPreview();workoutImportInfo("Importação cancelada. O plano atual não foi alterado.");});$("downloadWorkoutTemplate").addEventListener("click",()=>{window.downloadPdfTemplate("workout");workoutImportInfo("Modelo PDF de plano de treino gerado. O documento contém campos editáveis, estrutura FORMA e instruções específicas para a IA. Revise a prévia ao importar.");return;
+function initWorkoutImport(){$("chooseWorkoutImport").addEventListener("click",()=>{if(state.sessionActive){alert("Finalize a sessão em andamento antes de importar outro plano.");return;}$("workoutImportFile").click();});$("workoutImportFile").addEventListener("change",async()=>{const file=$("workoutImportFile").files?.[0];if(!file)return;$("workoutImportPreview").hidden=true;pendingWorkoutImport=null;workoutImportInfo("Arquivo recebido: "+file.name+". Iniciando leitura…");try{if(file.size>15*1024*1024)throw new Error("O arquivo ultrapassa o limite de 15 MB.");const isPdf=/\.pdf$/i.test(file.name)||file.type==="application/pdf";const isJson=/\.json$/i.test(file.name)||file.type==="application/json";const content=isPdf?await readFormaImportPdfText(file):await file.text();workoutImportInfo("Arquivo lido. Validando estrutura do plano…");let parsed;if(isJson||/^\s*[\[{]/.test(content)){parsed=normalizeWorkoutImport(JSON.parse(content));}else{parsed=parseWorkoutPdfText(content)||parseReadableWorkoutPlan(content);}if(!parsed||!Array.isArray(parsed.days)||!parsed.days.length)throw new Error("O arquivo foi lido, mas não foi possível identificar dias e exercícios. Nenhum dado foi alterado.");showWorkoutImportPreview(parsed,file.name);$("workoutImportPreview").scrollIntoView({behavior:"smooth",block:"nearest"});}catch(error){console.error("FORMA: falha na importação do plano de treino",error);workoutImportError("Falha na importação: "+(error?.message||"não foi possível interpretar o arquivo")+". Seu plano atual não foi alterado.");$("workoutImportStatus").scrollIntoView({behavior:"smooth",block:"nearest"});}finally{$("workoutImportFile").value="";}});$("applyWorkoutImport").addEventListener("click",event=>{event.preventDefault();event.stopPropagation();importWorkoutPlan();});$("cancelWorkoutImport").addEventListener("click",()=>{closeWorkoutImportPreview();workoutImportInfo("Importação cancelada. O plano atual não foi alterado.");});$("downloadWorkoutTemplate").addEventListener("click",()=>{window.downloadPdfTemplate("workout");workoutImportInfo("Modelo PDF de plano de treino gerado. O documento contém campos editáveis, estrutura FORMA e instruções específicas para a IA. Revise a prévia ao importar.");return;
   const readable=`# Plano: Exemplo — plano personalizado
 Objetivo: Hipertrofia e condicionamento
 
