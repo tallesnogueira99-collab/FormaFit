@@ -16,8 +16,15 @@
  modal.innerHTML='<section class="forma-files-panel" role="dialog" aria-modal="true" aria-labelledby="formaFilesModalTitle"><header class="forma-files-modal-head"><span class="forma-files-modal-mark" id="formaFilesModalIcon" aria-hidden="true">⇧</span><div class="forma-files-modal-copy"><h3 id="formaFilesModalTitle">Importar PDF</h3><p id="formaFilesModalDescription"></p></div><button class="forma-files-close" type="button" aria-label="Fechar janela">×</button></header><div class="forma-files-modal-body" id="formaFilesModalBody"></div><footer class="forma-files-modal-foot" id="formaFilesModalFoot"></footer></section>';
  document.body.append(modal);
  const modalBody=$('formaFilesModalBody'),modalTitle=$('formaFilesModalTitle'),modalDesc=$('formaFilesModalDescription'),modalIcon=$('formaFilesModalIcon'),modalFoot=$('formaFilesModalFoot'),status=document.createElement('div');status.className='forma-files-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');modalBody.append(status);
+ let workoutCardMount=null;
  const pdfInput=document.createElement('input');pdfInput.type='file';pdfInput.accept='.pdf,application/pdf';pdfInput.hidden=true;pdfInput.id='formaUniversalPdfInput';page.append(pdfInput);
- const close=()=>{modal.classList.remove('open');modal.setAttribute('aria-hidden','true');};
+ const close=()=>{
+  if(workoutCardMount?.card?.parentNode===modalBody&&workoutCardMount.parent){
+   const {card,parent,next}=workoutCardMount;
+   parent.insertBefore(card,next&&next.parentNode===parent?next:null);
+  }
+  workoutCardMount=null;modal.classList.remove('open');modal.setAttribute('aria-hidden','true');
+ };
  modal.querySelector('.forma-files-close').addEventListener('click',close);
  modal.addEventListener('click',e=>{if(e.target===modal)close();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))close();});
@@ -553,6 +560,8 @@ function downloadPdfTemplate(kind){
   if(obj&&(Array.isArray(obj.meals)||Array.isArray(obj.refeicoes))&&(obj.plan||obj.objective||obj.totals))return 'nutrition';
   if(/(?:chave_alimento|quantidade_g_ou_ml|kcal_100g|proteina_100g)/i.test(t))return 'schedule';
   if(/(?:massa muscular|percentual de gordura|gordura corporal|bioimped[aâ]ncia|body fat|body water)/i.test(low)&&/(?:peso|weight|kg|%)/i.test(low))return 'bio';
+  if(/(?:plano|ficha)\s+de\s+treino/i.test(low)&&/(?:sess[aã]o\s+\d+|treino\s+[a-g]\b|workout_(?:day|ex)_\d+)/i.test(low)&&/(?:n[uú]mero\s+de\s+s[eé]ries|repeti[cç][oõ]es(?:\s*\/\s*faixa)?|descanso\s+entre\s+s[eé]ries|s[eé]ries\s*:)/i.test(low))return 'workout';
+  if(/(?:sess[aã]o\s+\d+\s*[·•—–-]\s*(?:organiza[cç][aã]o|exerc[ií]cio)|treino\s+[a-g]\b)/i.test(low)&&/(?:n[uú]mero\s+de\s+s[eé]ries|repeti[cç][oõ]es(?:\s*\/\s*faixa)?|descanso\s+entre\s+s[eé]ries)/i.test(low))return 'workout';
   if(/(?:s[eé]ries\s*:|repeti[cç][oõ]es\s*:|descanso\s*:)/i.test(low)&&/(?:##\s|plano de treino|treino)/i.test(low))return 'workout';
   if(/(?:quantidade\s*:|por[cç][aã]o\s*:)/i.test(low)&&/(?:kcal\s*:|prote[ií]na\s*:|carboidratos\s*:)/i.test(low)&&/(?:café da manhã|almoço|jantar|refeição)/i.test(low))return 'nutrition';
   if(/(?:focus|foco muscular|grupo muscular|equipment|equipamento)/i.test(low)&&/(?:exerc[ií]cio|exercise|nome)/i.test(low))return 'exercises';
@@ -584,8 +593,19 @@ function downloadPdfTemplate(kind){
      card=$(kind==='workout'?'workoutImportCard':'nutritionImportCard');
     }
     if(!card)throw new Error('Não foi possível localizar o painel de prévia. Abra Treinos e tente novamente; nenhum dado foi alterado.');
+    if(kind==='workout'){
+     if(typeof window.formaPrepareWorkoutImportFromContent!=='function')throw new Error('O importador de planos não está disponível nesta versão.');
+     if(workoutCardMount?.card&&workoutCardMount.card!==card)throw new Error('Outra prévia de treino já está aberta. Feche-a antes de iniciar uma nova importação.');
+     if(card.parentNode!==modalBody)workoutCardMount={card,parent:card.parentNode,next:card.nextSibling};
+    }
     modalBody.replaceChildren(status,card);modalTitle.textContent=kind==='workout'?'Prévia do plano de treino':'Prévia do plano nutricional';modalDesc.textContent='Confira os dados reconhecidos pelo FORMA. Nada será substituído até você confirmar a importação.';modal.classList.add('open');modal.setAttribute('aria-hidden','false');
-    dispatchFile(kind==='workout'?'workoutImportFile':'nutritionImportFile',file);showStatus('PDF identificado como '+labels[kind]+'. Aguarde a leitura e revise a prévia.',false);return;
+    if(kind==='workout'){
+     const parsed=window.formaPrepareWorkoutImportFromContent(text,file.name);
+     showStatus('PDF identificado como plano de treino. Confira a prévia e confirme para atualizar o perfil.',false);
+    }else{
+     dispatchFile('nutritionImportFile',file);showStatus('PDF identificado como '+labels[kind]+'. Aguarde a leitura e revise a prévia.',false);
+    }
+    return;
    }
    if(kind==='library'){
     const importStatus=$('settingsImportStatus'),preview=$('settingsImportPreview');
@@ -608,6 +628,7 @@ function downloadPdfTemplate(kind){
  function exportChoices(){openModal('exportar');}
  window.formaOpenUniversalImport=()=>openModal('importar');
  window.formaOpenFilesModal=exportChoices;
+ window.formaCloseFilesModal=()=>close();
  // O acesso antigo à importação de cardápio e aos laudos passa pela central única.
  document.addEventListener('click',e=>{
   const button=e.target.closest('#nutritionImportAction,#nutritionScheduleImportBtn');
