@@ -2283,7 +2283,7 @@ function parseLibraryFileText(text, fileName){
 function importNumeric(v){if(v===undefined||v===null||v==='')return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)?n:null;}
 function parseCondicionamentoWorkoutPdfText(source,fileName){
  const raw=String(source||"").replace(/\u00a0/g," ").replace(/\r/g,"");
- if(!/^Ficha de Treino\s*[—–-]\s*Condicionamento/im.test(raw)||!/^Treino\s+[A-E]\s{2,}.+/im.test(raw))return null;
+ if(!/^Ficha de Treino\s*[—–-]\s*Condicionamento/im.test(raw)||!/^Treino\s+[A-E](?:\t+|\s{2,}).+/im.test(raw))return null;
  const lines=raw.split(/\n+/),days=[];let current=null,pendingHeader=null,supersetSets=null,supersetRemaining=0,pendingName=null,started=false;
  const clean=x=>String(x||"").replace(/\s+/g," ").trim();
  const doseRe=/^(?:(\d+)\s*[x×]\s*)?(\d+)\s*(rep|reps|seg|s)$/i;
