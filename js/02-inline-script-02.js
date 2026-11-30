@@ -1507,8 +1507,23 @@ async function readFormaImportPdfText(file){
      if(Array.isArray(value)){value.forEach((item,index)=>scanSampleValues(item,path+"["+index+"]"));return;}
      if(value&&typeof value==="object")for(const [key,item] of Object.entries(value))scanSampleValues(item,path+"."+key);
     };
-    scanSampleValues(payload);
-    if(samplePaths.length)throw new Error("Este PDF ainda contém textos demonstrativos ou campos de preenchimento pendentes ("+samplePaths.slice(0,5).join(", ")+"). Substitua esses conteúdos por dados reais ou deixe os campos opcionais vazios e salve o PDF antes de importar. O FORMA bloqueou a importação para evitar cadastrar exemplos.");
+    if(payload?.format==="FORMA_WORKOUT_PLAN"){
+     const root=payload.plan&&typeof payload.plan==="object"?payload.plan:payload;
+     const inspect=(value,path)=>{if(typeof value==="string"&&samplePattern.test(value))samplePaths.push(path);};
+     inspect(root.name,"plan.name");
+     (root.days||root.workouts||[]).forEach((day,di)=>{
+      inspect(day?.day,"days["+di+"].day");
+      inspect(day?.title,"days["+di+"].title");
+      (day?.exercises||day?.ex||[]).forEach((ex,ei)=>{
+       inspect(ex?.name,"days["+di+"].exercises["+ei+"].name");
+       inspect(ex?.sets,"days["+di+"].exercises["+ei+"].sets");
+       inspect(ex?.reps,"days["+di+"].exercises["+ei+"].reps");
+       inspect(ex?.rest,"days["+di+"].exercises["+ei+"].rest");
+      });
+     });
+     (root.exerciseLibrary||[]).forEach((ex,ei)=>{inspect(ex?.name,"exerciseLibrary["+ei+"].name");inspect(ex?.focus,"exerciseLibrary["+ei+"].focus");});
+    }else scanSampleValues(payload);
+    if(samplePaths.length)throw new Error("Este PDF ainda contém campos essenciais com exemplos ou placeholders ("+samplePaths.slice(0,5).join(", ")+"). Revise os nomes do plano, dias e exercícios antes de importar. Observações e instruções gerais do modelo não bloqueiam a importação.");
     return JSON.stringify(payload);
    }catch(err){if(/PDF ainda contém textos demonstrativos ou campos de preenchimento pendentes/.test(String(err?.message||err)))throw err;console.warn("FORMA: não foi possível ler o anexo interno do PDF",err);}
   }
@@ -1522,6 +1537,21 @@ async function readFormaImportPdfText(file){
    for(const [fieldName,group] of Object.entries(fieldObjects)){
     const value=group?.[0]?.fieldValue;
     if(value!==undefined&&value!==null&&String(value).trim())values[fieldName]=String(value).trim();
+   }
+   const workoutDays=new Map(),workoutLibrary=new Map();
+   const ensureWorkoutDay=index=>{if(!workoutDays.has(index))workoutDays.set(index,{day:"Dia "+(index+1),short:"D"+(index+1),title:"Treino "+(index+1),subtitle:"",exercises:[]});return workoutDays.get(index);};
+   for(const [fieldName,value] of Object.entries(values)){
+    let match=fieldName.match(/^workout_day_(\d+)_(day|title|focus|duration|warmup|notes)$/);
+    if(match){const day=ensureWorkoutDay(Number(match[1])),field=match[2];if(field==="day")day.day=value;else if(field==="title")day.title=value;else if(field==="focus")day.subtitle=value;else day[field]=value;continue;}
+    match=fieldName.match(/^workout_ex_(\d+)_(\d+)_(name|sets|reps|load|rest|cadence|rir|method|unilateral|warmup|progression|notes|set_prescription)$/);
+    if(match){const day=ensureWorkoutDay(Number(match[1])),index=Number(match[2]);while(day.exercises.length<=index)day.exercises.push({});const ex=day.exercises[index],field=match[3],map={warmup:"warmupSets",set_prescription:"setPrescriptionText"};ex[map[field]||field]=field==="unilateral"?/^(sim|yes|true|1)$/i.test(String(value).trim()):field==="sets"?(Number(String(value).match(/\d+/)?.[0])||value):value;continue;}
+    match=fieldName.match(/^workout_lib_(\d+)_(name|muscle|focus|secondary|equipment|type|level|pattern|tips|errors|alternatives|notes)$/);
+    if(match){const index=Number(match[1]);if(!workoutLibrary.has(index))workoutLibrary.set(index,{});const ex=workoutLibrary.get(index),field=match[2];ex[field]=["secondary","tips","errors","alternatives"].includes(field)?String(value).split(/[\n;,|]+/).map(x=>x.trim()).filter(Boolean):value;}
+   }
+   if(workoutDays.size){
+    const days=[...workoutDays.entries()].sort((x,y)=>x[0]-y[0]).map(([index,day])=>({...day,day:String(day.day||"Dia "+(index+1)),title:String(day.title||day.day||"Treino "+(index+1)),exercises:day.exercises.filter(ex=>String(ex.name||"").trim())}));
+    const exerciseLibrary=[...workoutLibrary.entries()].sort((x,y)=>x[0]-y[0]).map(x=>x[1]).filter(ex=>String(ex.name||"").trim());
+    if(days.some(day=>day.exercises.length))return JSON.stringify({format:"FORMA_WORKOUT_PLAN",version:1,name:values.workout_name||"Plano personalizado",objective:values.workout_objective||"",days,exerciseLibrary});
    }
    const foodMap={food_name:"name",food_category:"category",food_description:"description",food_brand:"brand",food_barcode:"barcode",food_preparation:"preparation",food_portion:"basisAmount",food_unit:"unit",food_kcal:"k",food_protein:"p",food_carbs:"c",food_fat:"f",food_saturated:"saturated",food_trans:"trans",food_fiber:"fiber",food_sugars:"sugars",food_added_sugars:"addedSugars",food_sodium:"sodium",food_source:"source",food_source_ref:"sourceRef",food_source_type:"sourceType",food_notes:"notes"};const food={};for(const [field,target] of Object.entries(foodMap)){if(values[field]!==undefined)food[target]=values[field];}const microFields={food_calcium:"calcium",food_iron:"iron",food_magnesium:"magnesium",food_phosphorus:"phosphorus",food_potassium:"potassium",food_zinc:"zinc",food_copper:"copper",food_manganese:"manganese",food_selenium:"selenium",food_iodine:"iodine",food_vitamin_a:"vitaminA",food_vitamin_d:"vitaminD",food_vitamin_e:"vitaminE",food_vitamin_k:"vitaminK",food_vitamin_c:"vitaminC",food_b1:"b1",food_b2:"b2",food_b3:"b3",food_b5:"b5",food_b6:"b6",food_b7:"b7",food_b9:"b9",food_b12:"b12"};food.micronutrients={};for(const [field,key] of Object.entries(microFields))if(values[field]!==undefined)food.micronutrients[key]=Number(values[field])||0;if(food.name&&food.k!==undefined&&food.p!==undefined&&food.c!==undefined&&food.f!==undefined)return JSON.stringify({foods:[food]});const exerciseMap={exercise_name:"name",exercise_muscle:"muscle",exercise_focus:"focus",exercise_secondary:"secondary",exercise_equipment:"equipment",exercise_type:"type",exercise_level:"level",exercise_pattern:"pattern",exercise_tips:"tips",exercise_errors:"errors",exercise_alternatives:"alternatives",exercise_sets:"sets",exercise_reps:"reps",exercise_rest:"rest",exercise_notes:"notes"};
    const exercise={};
@@ -1889,6 +1919,17 @@ function scheduleAutoSync(){if(!formaSupabase||!formaAuthUser||autoSyncReloading
 initFormaAuth();
 // Importação/exportação de planos FORMA em JSON — valida antes de alterar qualquer dado.
 let pendingWorkoutImport=null;
+window.formaPrepareWorkoutImportFromContent=function(content,fileName){
+ const raw=String(content||"").trim();let parsed=null;
+ if(/^\s*[\[{]/.test(raw)){
+  const payload=JSON.parse(raw);
+  if(payload&&(payload.format==="FORMA_WORKOUT_PLAN"||payload.format==="FORMA_WORKOUT_PLAN_V1"||payload.days||payload.workouts||payload.plan&&(payload.plan.days||payload.plan.workouts)))parsed=normalizeWorkoutImport(payload);
+ }
+ if(!parsed)parsed=parseWorkoutPdfText(raw)||parseReadableWorkoutPlan(raw);
+ if(!parsed||!Array.isArray(parsed.days)||!parsed.days.length)throw new Error("O PDF foi reconhecido como plano de treino, mas não foi possível interpretar as sessões. Nenhum dado foi alterado.");
+ showWorkoutImportPreview(parsed,fileName,false);
+ return parsed;
+};
 function openFormaPrintDocument(title,subtitle,contentHtml,statusElement){
  let printWindow=null;try{printWindow=window.open('','_blank');}catch(error){printWindow=null;}
  if(!printWindow){if(statusElement){statusElement.hidden=false;statusElement.textContent='O navegador bloqueou a janela de impressão. Permita pop-ups para o FORMA e tente novamente.';statusElement.classList.add('error');}return false;}
@@ -1971,7 +2012,7 @@ function importWorkoutPlan(){
   if(localActive!==activeProfileId||!Array.isArray(savedPlan)||savedPlan.length!==plannedDays||count(savedPlan)!==plannedExercises||!Array.isArray(profilePlan)||profilePlan.length!==plannedDays||count(profilePlan)!==plannedExercises)throw new Error("A leitura de conferência não encontrou os cinco treinos completos no perfil ativo.");
   localStorage.setItem("formaPendingWorkoutPlanSyncV1",JSON.stringify({profileId:activeProfileId,signature:workoutPlanSignature(savedPlan),createdAt:new Date().toISOString()}));
   if(workouts.length!==plannedDays||workouts.reduce((n,day)=>n+day.ex.length,0)!==plannedExercises)throw new Error("A ficha não permaneceu ativa após a gravação.");
-  renderWeekButtons();renderWorkout();updateDashboard();renderProgress();renderWorkoutImportCurrent();showTab("treino");setWorkoutMode("musculacao");closeWorkoutImportPreview();
+  renderWeekButtons();renderWorkout();updateDashboard();renderProgress();renderWorkoutImportCurrent();closeWorkoutImportPreview();if(typeof window.formaCloseFilesModal==="function")window.formaCloseFilesModal();showTab("treino");setWorkoutMode("musculacao");
   console.info("FORMA workout import verified",{profileId:activeProfileId,days:plannedDays,exercises:plannedExercises,signature:workoutPlanSignature(savedPlan)});
   alert("Plano importado e verificado neste perfil: "+plannedDays+" dias e "+plannedExercises+" exercícios. A sincronização com a nuvem está protegida contra versões antigas.");
   scheduleAutoSync();
@@ -2428,11 +2469,17 @@ function parseCondicionamentoWorkoutPdfText(source,fileName){
 function looksLikeWorkoutPlanDocument(source,fileName){
  const text=String(source||'');
  if(/^\s*[\[{]/.test(text)){try{const data=JSON.parse(text),root=data&&data.plan&&typeof data.plan==='object'?data.plan:data;return !!(data&&(data.format==='FORMA_WORKOUT_PLAN'||Array.isArray(root.days)||Array.isArray(root.workouts)));}catch(_){}}
- const hasDays=/^##\s+.+/m.test(text)||/^SESS[ÃA]O\s+\d+\s*[—–-]\s*ORGANIZAÇÃO/im.test(text)||/^.+\s*[—–-]\s*Membros superiores/im.test(text)||/^Ficha de Treino\s*[—–-]\s*Condicionamento/im.test(text);
- const hasExercisePrescription=/(?:s[eé]ries\s*:|repeti[cç][õo]es\s*:|\d{1,2}\s*[x×]\s*\d{1,3})/i.test(text);
+ const hasDays=/^##\s+.+/m.test(text)||/^SESS[ÃA]O\s+\d+\s*[—–-]\s*ORGANIZAÇÃO/im.test(text)||/^SESS[ÃA]O\s+\d+\s*[·•]\s*(?:ORGANIZAÇÃO|EXERCÍCIO)/im.test(text)||/^.+\s*[—–-]\s*Membros superiores/im.test(text)||/^Ficha de Treino\s*[—–-]\s*Condicionamento/im.test(text)||/PLANO\s+DE\s+TREINO/i.test(text)&&/TREINO\s+[A-G]|SESS[ÃA]O\s+\d+/i.test(text);
+ const hasExercisePrescription=/(?:s[eé]ries\s*:|n[uú]mero\s+de\s+s[eé]ries|repeti[cç][õo]es\s*(?:\/\s*faixa)?\s*:|descanso\s+entre\s+s[eé]ries|\d{1,2}\s*[x×]\s*\d{1,3})/i.test(text);
  return hasDays&&hasExercisePrescription;
 }
-async function importLibraryFile(input, kind){const file=input.files&&input.files[0];if(!file)return;try{const rawText=await readFormaImportPdfText(file);if(kind==='exercise'&&looksLikeWorkoutPlanDocument(rawText,file.name)){let plan=parseCondicionamentoWorkoutPdfText(rawText,file.name);try{const payload=JSON.parse(rawText);if(payload&&(payload.format==='FORMA_WORKOUT_PLAN'||payload.days||payload.workouts||payload.plan&&(payload.plan.days||payload.plan.workouts)))plan=normalizeWorkoutImport(payload);}catch(_){}if(!plan)plan=parseWorkoutPdfText(rawText)||parseReadableWorkoutPlan(rawText);if(plan){showWorkoutImportPreview(plan,file.name,true);return;}}const rows=parseLibraryFileText(rawText,file.name);if(!rows.length)throw new Error('Não encontrei uma lista de registros. Use um PDF com tabela ou dados estruturados.');let added=0,updated=0,skipped=0,unclassified=[];
+async function importLibraryFile(input, kind){const file=input.files&&input.files[0];if(!file)return;try{const rawText=await readFormaImportPdfText(file);if(kind==='exercise'&&looksLikeWorkoutPlanDocument(rawText,file.name)){
+  let plan=null;
+  if(/^\s*[\[{]/.test(rawText)){const payload=JSON.parse(rawText);if(payload&&(payload.format==='FORMA_WORKOUT_PLAN'||payload.format==='FORMA_WORKOUT_PLAN_V1'||payload.days||payload.workouts||payload.plan&&(payload.plan.days||payload.plan.workouts)))plan=normalizeWorkoutImport(payload);}
+  if(!plan)plan=parseCondicionamentoWorkoutPdfText(rawText,file.name)||parseWorkoutPdfText(rawText)||parseReadableWorkoutPlan(rawText);
+  if(!plan)throw new Error('Este documento tem estrutura de plano de treino, mas suas sessões não puderam ser interpretadas. Ele não será cadastrado como exercício individual.');
+  showWorkoutImportPreview(plan,file.name,true);return;
+ }const rows=parseLibraryFileText(rawText,file.name);if(!rows.length)throw new Error('Não encontrei uma lista de registros. Use um PDF com tabela ou dados estruturados.');let added=0,updated=0,skipped=0,unclassified=[];
  if(kind==='food'){
   state.customFoods=state.customFoods&&typeof state.customFoods==='object'?state.customFoods:{};
 state.foodOverrides=state.foodOverrides&&typeof state.foodOverrides==='object'?state.foodOverrides:{};
