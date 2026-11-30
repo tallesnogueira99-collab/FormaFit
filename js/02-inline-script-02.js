@@ -2284,7 +2284,7 @@ function importNumeric(v){if(v===undefined||v===null||v==='')return null;const n
 function parseCondicionamentoWorkoutPdfText(source,fileName){
  const raw=String(source||"").replace(/\u00a0/g," ").replace(/\r/g,"");
  if(!/^Ficha de Treino\s*[—–-]\s*Condicionamento/im.test(raw)||!/^Treino\s+[A-E]\s{2,}.+/im.test(raw))return null;
- const lines=raw.split(/\n+/),days=[];let current=null,supersetSets=null,supersetRemaining=0,pendingName=null;
+ const lines=raw.split(/\n+/),days=[];let current=null,supersetSets=null,supersetRemaining=0,pendingName=null,started=false;
  const clean=x=>String(x||"").replace(/\s+/g," ").trim();
  const doseRe=/^(?:(\d+)\s*[x×]\s*)?(\d+)\s*(rep|reps|seg|s)$/i;
  const addExercise=(name,dose)=>{
@@ -2297,6 +2297,7 @@ function parseCondicionamentoWorkoutPdfText(source,fileName){
  };
  for(const rawLine of lines){
   const line=String(rawLine||"").trim();if(!line)continue;
+  if(!started){if(/^#\s+Exercício\b/i.test(line)||/^#\s+Exercício\s+Séries/i.test(line)||/^#\s+Exerc[ií]cio/i.test(line)){started=true;}continue;}
   const dayMatch=line.match(/^Treino\s+([A-E])\s{2,}(.+)$/i);
   if(dayMatch){current={day:"Treino "+dayMatch[1].toUpperCase(),short:dayMatch[1].toUpperCase(),title:clean(dayMatch[2]),sub:"",ex:[]};days.push(current);supersetSets=null;supersetRemaining=0;pendingName=null;continue;}
   if(!current)continue;
