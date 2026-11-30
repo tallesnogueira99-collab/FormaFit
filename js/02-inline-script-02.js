@@ -2185,7 +2185,7 @@ function parseWorkoutAcroFormFields(source){
   const prefix="workout_day_"+di+"_";
   const dayName=read(prefix+"day");
   if(!dayName)continue;
-  const exerciseIndexes=[...new Set(Object.keys(fields).map(key=>{const m=key.match(new RegExp("^workout_ex_"+di+"_(\\\\d+)_name$"));return m?Number(m[1]):null;}).filter(Number.isInteger))].sort((a,b)=>a-b);
+  const exerciseIndexes=[...new Set(Object.keys(fields).map(key=>{const m=key.match(new RegExp("^workout_ex_"+di+"_(\\d+)_name$"));return m?Number(m[1]):null;}).filter(Number.isInteger))].sort((a,b)=>a-b);
   const exercises=[];
   for(const ei of exerciseIndexes){
    const ep="workout_ex_"+di+"_"+ei+"_";
