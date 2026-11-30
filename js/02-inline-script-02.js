@@ -2069,7 +2069,7 @@ function parseWorkoutPdfText(source){
  return normalizeWorkoutImport({format:"FORMA_WORKOUT_PLAN",version:1,name:"Plano personalizado",objective:objectiveMatch?objectiveMatch[1].trim():"",days:days.map(d=>({day:d.day,title:d.title,subtitle:d.subtitle,exercises:d.exercises})),exerciseLibrary:library});
 }
 
-function parseReadableWorkoutPlan(source){
+function parseReadableWorkoutPlanLegacy(source){
  const lines=String(source||"").replace(/^\uFEFF/,"").split(/\r?\n/);
  let name="Plano personalizado",objective="",currentDay=null,days=[],currentExerciseCount=0;
  const flushDay=()=>{if(currentDay){if(!currentDay.exercises.length)throw new Error(`O dia “${currentDay.day}” não tem exercícios. Adicione ao menos um exercício ou remova esse dia.`);days.push(currentDay);currentDay=null;}};
@@ -2320,3 +2320,28 @@ async function importSavedMealsFile(input){
 $('importFoodsFile')?.addEventListener('change',e=>importLibraryFile(e.target,'food'));
 $('importExercisesFile')?.addEventListener('change',e=>importLibraryFile(e.target,'exercise'));
 $('importMealsFile')?.addEventListener('change',e=>importSavedMealsFile(e.target));
+
+/* FORMA WORKOUT IMPORT V3: normaliza variações comuns de fichas em texto antes do parser validado. */
+function parseReadableWorkoutPlan(source){
+ const original=String(source||'').replace(/^\\uFEFF/,'');
+ const lines=original.split(/\\r?\\n/);
+ const normalized=lines.map(function(raw){
+  const line=String(raw||'').trim();
+  if(!/^(?:[-*]\\s+|\\d{1,2}[.)]\\s+)/.test(line))return raw;
+  const prefix=line.match(/^(?:[-*]\\s+|\\d{1,2}[.)]\\s+)/)[0],body=line.slice(prefix.length);
+  if(body.indexOf('|')>=0){
+   const parts=body.split('|').map(function(x){return x.trim();});
+   const hasSets=parts.some(function(x){return /^(?:s[eé]ries|series|sets)\\s*:/i.test(x);});
+   const hasReps=parts.some(function(x){return /^(?:repeti[cç][õo]es|reps?)\\s*:/i.test(x);});
+   const hasRest=parts.some(function(x){return /^(?:descanso|intervalo)\\s*:/i.test(x);});
+   if(hasSets&&hasReps&&!hasRest)parts.push('descanso: 90 s');
+   return prefix+parts.join(' | ');
+  }
+  const match=body.match(/^(.+?)\\s*[—–-]\\s*(\\d{1,2})\\s*[x×]\\s*(\\d{1,3}(?:\\s*[-–—]\\s*\\d{1,3})?)(.*)$/i);
+  if(!match)return raw;
+  const tail=match[4]||'',rest=tail.match(/(?:descanso|intervalo)\\s*:?\\s*(\\d+(?:\\s*[-–—]\\s*\\d+)?\\s*(?:s|segundos?|min(?:utos?)?)?)/i);
+  const extra=tail.match(/(?:foco|focus)\\s*:\\s*([^|;]+)/i);
+  return prefix+match[1].trim()+' | séries: '+match[2]+' | repetições: '+match[3]+' | descanso: '+(rest?rest[1]:'90 s')+(extra?' | foco: '+extra[1].trim():'');
+ });
+ return parseReadableWorkoutPlanLegacy(normalized.join('\\n'));
+}
