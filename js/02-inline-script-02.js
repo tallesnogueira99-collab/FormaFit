@@ -2047,7 +2047,7 @@ function importWorkoutPlan(){
 }
 function parseWorkoutTablePdfText(source){
  const raw=String(source||"").replace(/\u00a0/g," ").replace(/\r/g,"");
- if(!/^\s*SESS[ÃA]O\s+\d+\s*[—–-]\s*ORGANIZAÇÃO\b/im.test(raw))return null;
+ if(!/^\s*SESS[ÃA]O\s+\d+\s*(?:[—–-]|[·•])\s*ORGANIZAÇÃO\b/im.test(raw))return null;
  const lines=raw.split(/\n+/).map(x=>x.replace(/\s+$/,"").trim()).filter(Boolean);
  const clean=x=>String(x||"").replace(/\s+/g," ").trim();
  const fieldValue=(block,label)=>{
@@ -2086,7 +2086,7 @@ function parseWorkoutTablePdfText(source){
  }
  const sessionStarts=[];
  for(let i=0;i<lines.length;i++){
-  const m=lines[i].match(/^SESS[ÃA]O\s+(\d+)\s*[—–-]\s*ORGANIZAÇÃO\s*\(([^)]+)\)/i);
+  const m=lines[i].match(/^SESS[ÃA]O\s+(\d+)\s*(?:[—–-]|[·•])\s*ORGANIZAÇÃO(?:\s*\(([^)]+)\))?/i);
   if(m)sessionStarts.push({index:i,number:Number(m[1]),day:clean(m[2]).replace(/\s*[—–-]\s*SESSÃO BÔNUS.*$/i,"").replace(/\s*\(.*$/,"")});
  }
  if(!sessionStarts.length)throw new Error("O PDF contém detalhes de treino, mas não encontrei cabeçalhos de sessão reconhecíveis.");
@@ -2126,7 +2126,7 @@ function parseWorkoutTablePdfText(source){
    const suppliedFocus=lib?.focus||lib?.muscle||"";
    exercises.push({name,sets,reps,rest:restText,focus:suppliedFocus});
   }
-  const dayName=session.day.replace(/\s+/g," ").trim();
+  const dayName=(session.day||fieldValue(block,"Dia da semana / identificação")||"Treino "+(si+1)).replace(/\s+/g," ").trim();
   days.push({day:dayName,short:dayName.replace(/-feira$/i,"").slice(0,3).toUpperCase(),title,subtitle:[focus,duration,warmup,notes].filter(Boolean).join(" · "),exercises});
  }
  const normalized=normalizeWorkoutImport({
