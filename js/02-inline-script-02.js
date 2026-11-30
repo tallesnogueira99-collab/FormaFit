@@ -2306,7 +2306,7 @@ function parseCondicionamentoWorkoutPdfText(source,fileName){
   const numbered=line.match(/^\s*(\d{1,2})\s+(.+?)\s{2,}(\d+\s*[x×]\s*\d+\s*(?:rep|reps|seg|s)|\d+\s*(?:rep|reps|seg|s))\b/i);
   if(numbered){addExercise(numbered[2],numbered[3],supersetSets);supersetSets=null;continue;}
   const continuation=line.match(/^\s*[•·]\s*(.+?)\s{2,}(\d+\s*(?:rep|reps|seg|s))\b/i);
-  if(continuation&&blockSets){addExercise(continuation[1],continuation[2],blockSets);continue;}
+  if(continuation&&blockSets){addExercise(continuation[1],continuation[2],blockSets);blockSets=null;continue;}
   const continuationWithSets=line.match(/^\s*[•·]\s*(.+?)\s{2,}(\d+\s*[x×]\s*\d+\s*(?:rep|reps|seg|s))\b/i);
   if(continuationWithSets){addExercise(continuationWithSets[1],continuationWithSets[2]);continue;}
  }
