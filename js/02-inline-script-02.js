@@ -1923,14 +1923,21 @@ initFormaAuth();
 let pendingWorkoutImport=null;
 window.formaPrepareWorkoutImportFromContent=function(content,fileName){
  const raw=String(content||"").trim();let parsed=null;
- if(/^\s*[\[{]/.test(raw)){
-  const payload=JSON.parse(raw);
-  if(payload&&(payload.format==="FORMA_WORKOUT_PLAN"||payload.format==="FORMA_WORKOUT_PLAN_V1"||payload.days||payload.workouts||payload.plan&&(payload.plan.days||payload.plan.workouts)))parsed=normalizeWorkoutImport(payload);
+ try{
+  if(/^\s*[\[{]/.test(raw)){
+   const payload=JSON.parse(raw);
+   if(payload&&(payload.format==="FORMA_WORKOUT_PLAN"||payload.format==="FORMA_WORKOUT_PLAN_V1"||payload.days||payload.workouts||payload.plan&&(payload.plan.days||payload.plan.workouts)))parsed=normalizeWorkoutImport(payload);
+  }
+  if(!parsed)parsed=parseWorkoutPdfText(raw)||parseReadableWorkoutPlan(raw);
+  if(!parsed||!Array.isArray(parsed.days)||!parsed.days.length)throw new Error("O arquivo não corresponde a um plano reconhecível no modelo do FORMA. Nenhum dado foi alterado.");
+  showWorkoutImportPreview(parsed,fileName,false);
+  return parsed;
+ }catch(error){
+  console.error("FORMA: falha ao interpretar o arquivo de plano",error);
+  workoutImportError("Não foi possível abrir a prévia do plano: "+(error?.message||"formato não reconhecido")+". Nenhum dado foi alterado.");
+  alert("Não foi possível importar o plano de treino.\n\n"+(error?.message||"Formato não reconhecido")+".\n\nNenhum dado foi alterado.");
+  throw error;
  }
- if(!parsed)parsed=parseWorkoutPdfText(raw)||parseReadableWorkoutPlan(raw);
- if(!parsed||!Array.isArray(parsed.days)||!parsed.days.length)throw new Error("O PDF foi reconhecido como plano de treino, mas não foi possível interpretar as sessões. Nenhum dado foi alterado.");
- showWorkoutImportPreview(parsed,fileName,false);
- return parsed;
 };
 function openFormaPrintDocument(title,subtitle,contentHtml,statusElement){
  let printWindow=null;try{printWindow=window.open('','_blank');}catch(error){printWindow=null;}
@@ -2028,6 +2035,46 @@ function importWorkoutPlan(){
   renderWeekButtons();renderWorkout();renderWorkoutImportCurrent();
   workoutImportError("Não foi possível concluir a gravação do plano: "+(error?.message||"erro inesperado")+". Seus dados anteriores foram preservados.");
  }
+}
+function parseFormaWorkoutTemplateTablePdfText(source){
+ const raw=String(source||"").replace(/\u00a0/g," ").replace(/\r/g,"");
+ const lines=raw.split(/\n+/).map(x=>String(x||"").trim()).filter(Boolean);
+ const clean=x=>String(x||"").replace(/\s+/g," ").trim();
+ const dayHeading=/^(?:(\d{1,2})[.)]\s*)?(Treino\s+[A-G]|Dia\s+\d+|Segunda(?:-feira)?|Terça(?:-feira)?|Quarta(?:-feira)?|Quinta(?:-feira)?|Sexta(?:-feira)?|Sábado|Domingo)\s*[—–-]\s*(.+)$/i;
+ const days=[];let current=null,inTable=false,tableHeaderSeen=false;
+ const parseSets=value=>{const m=clean(value).match(/\d{1,2}/);return m?m[0]:"";};
+ const validDose=value=>/\d{1,3}(?:\s*[-–—]\s*\d{1,3})?(?:\s*(?:reps?|repetições?|rep|s|seg(?:undos?)?))?/i.test(clean(value));
+ const parseRow=line=>{
+  let cells=line.split(/\t+|\s{2,}|\s*\|\s*/).map(clean).filter(Boolean);
+  if(cells.length<4)return null;
+  if(/^\d{1,2}[.)]?$/.test(cells[0]))cells=cells.slice(1);
+  if(cells.length<4)return null;
+  const name=cells[0],sets=parseSets(cells[1]),reps=cells[2],rest=cells[3]||"—";
+  if(!name||!sets||!validDose(reps))return null;
+  return [name,sets+" "+(Number(sets)===1?"série":"séries"),reps,rest];
+ };
+ for(let i=0;i<lines.length;i++){
+  const line=lines[i];
+  const heading=line.match(dayHeading);
+  if(heading){
+   current={day:clean(heading[2]),short:clean(heading[2]).replace(/-feira$/i,"").slice(0,3).toUpperCase(),title:clean(heading[3]),sub:"",ex:[]};
+   days.push(current);inTable=false;tableHeaderSeen=false;continue;
+  }
+  if(!current)continue;
+  if(/(?:^|\s)(?:#\s*)?Exerc[ií]cio(?:\s|$)/i.test(line)&&/S[eé]ries/i.test(line)&&/(?:Repeti[cç][õo]es|Reps?)/i.test(line)){
+   inTable=true;tableHeaderSeen=true;continue;
+  }
+  if(/^Objetivo\s*:/i.test(line)||/^Foco\s*:/i.test(line)){current.sub=line.replace(/^[^:]+:\s*/,"");continue;}
+  if(!inTable&&!tableHeaderSeen)continue;
+  const row=parseRow(line);
+  if(row){current.ex.push(row);continue;}
+  if(/^Total\b/i.test(line)||/^Observa[cç][õo]es?\b/i.test(line))inTable=false;
+ }
+ const usable=days.filter(day=>day.ex.length);
+ if(!tableHeaderSeen||!usable.length)return null;
+ if(usable.length!==days.length)throw new Error("O modelo do FORMA contém um dia sem exercícios reconhecíveis. Confira as linhas da tabela antes de importar.");
+ const totalExercises=usable.reduce((n,d)=>n+d.ex.length,0);
+ return {name:(raw.match(/(?:Plano(?:\s+de\s+Treino)?|Ficha)\s*:\s*([^\n]+)/i)||[])[1]?.trim()||"Plano importado do modelo FORMA",objective:(raw.match(/Objetivo\s*:\s*([^\n]+)/i)||[])[1]?.trim()||"",days:usable,totalExercises,focusOverrides:{},metadata:{format:"FORMA_WORKOUT_TEMPLATE_TABLE",source:"PDF de modelo/exportação do FORMA",notes:"Dados importados das tabelas do modelo oficial."}};
 }
 function parseWorkoutTablePdfText(source){
  const raw=String(source||"").replace(/\u00a0/g," ").replace(/\r/g,"");
@@ -2153,6 +2200,8 @@ function parseWorkoutPlainPdfText(source){
  return normalizeWorkoutImport({format:"FORMA_WORKOUT_PLAN",version:1,name,objective,days:days.map(d=>({day:d.day,title:d.title,subtitle:d.subtitle,exercises:d.exercises})),exerciseLibrary:library});
 }
 function parseWorkoutPdfText(source){
+ const formaTemplateParsed=parseFormaWorkoutTemplateTablePdfText(source);
+ if(formaTemplateParsed)return formaTemplateParsed;
  const tableParsed=parseWorkoutTablePdfText(source);
  if(tableParsed)return tableParsed;
  const plainParsed=parseWorkoutPlainPdfText(source);
@@ -2472,9 +2521,10 @@ function parseCondicionamentoWorkoutPdfText(source,fileName){
 }
 function looksLikeWorkoutPlanDocument(source,fileName){
  const text=String(source||'');
- if(/^\s*[\[{]/.test(text)){try{const data=JSON.parse(text),root=data&&data.plan&&typeof data.plan==='object'?data.plan:data;return !!(data&&(data.format==='FORMA_WORKOUT_PLAN'||Array.isArray(root.days)||Array.isArray(root.workouts)));}catch(_){}}
- const hasDays=/^##\s+.+/m.test(text)||/^SESS[ÃA]O\s+\d+\s*[—–-]\s*ORGANIZAÇÃO/im.test(text)||/^SESS[ÃA]O\s+\d+\s*[·•]\s*(?:ORGANIZAÇÃO|EXERCÍCIO)/im.test(text)||/^.+\s*[—–-]\s*Membros superiores/im.test(text)||/^Ficha de Treino\s*[—–-]\s*Condicionamento/im.test(text)||/PLANO\s+DE\s+TREINO/i.test(text)&&/TREINO\s+[A-G]|SESS[ÃA]O\s+\d+/i.test(text);
- const hasExercisePrescription=/(?:s[eé]ries\s*:|n[uú]mero\s+de\s+s[eé]ries|repeti[cç][õo]es\s*(?:\/\s*faixa)?\s*:|descanso\s+entre\s+s[eé]ries|\d{1,2}\s*[x×]\s*\d{1,3})/i.test(text);
+ if(/^\s*[\[{]/.test(text)){try{const data=JSON.parse(text),root=data&&data.plan&&typeof data.plan==='object'?data.plan:data;return !!(data&&(data.format==='FORMA_WORKOUT_PLAN'||data.format==='FORMA_WORKOUT_PLAN_V1'||Array.isArray(root.days)||Array.isArray(root.workouts)));}catch(_){}}
+ const hasDays=/^##\s+.+/m.test(text)||/^SESS[ÃA]O\s+\d+\s*[—–-]\s*ORGANIZAÇÃO/im.test(text)||/^SESS[ÃA]O\s+\d+\s*[·•]\s*(?:ORGANIZAÇÃO|EXERCÍCIO)/im.test(text)||/^.+\s*[—–-]\s*Membros superiores/im.test(text)||/^Ficha de Treino\s*[—–-]\s*Condicionamento/im.test(text)||/^(?:\d{1,2}[.)]\s*)?(?:Treino\s+[A-G]|Dia\s+\d+|Segunda(?:-feira)?|Terça(?:-feira)?|Quarta(?:-feira)?|Quinta(?:-feira)?|Sexta(?:-feira)?|Sábado|Domingo)\s*[—–-]/im.test(text);
+ const hasTableHeader=/(?:#\s*)?Exerc[ií]cio[\s\S]{0,100}S[eé]ries[\s\S]{0,100}(?:Repeti[cç][õo]es|Reps?)/i.test(text);
+ const hasExercisePrescription=/(?:s[eé]ries\s*:|n[uú]mero\s+de\s+s[eé]ries|repeti[cç][õo]es\s*(?:\/\s*faixa)?\s*:|descanso\s+entre\s+s[eé]ries|\d{1,2}\s*[x×]\s*\d{1,3})/i.test(text)||hasTableHeader;
  return hasDays&&hasExercisePrescription;
 }
 async function importLibraryFile(input, kind){const file=input.files&&input.files[0];if(!file)return;try{const rawText=await readFormaImportPdfText(file);if(kind==='exercise'&&looksLikeWorkoutPlanDocument(rawText,file.name)){
