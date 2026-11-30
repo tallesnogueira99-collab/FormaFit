@@ -1460,7 +1460,7 @@ async function readFormaImportPdfText(file){
     if(container.format!=="FORMA_PDF_CONTAINER"||!container.payload)continue;
     const fields=await pdf.getFieldObjects?.(),values={};
     if(fields)for(const [name,group] of Object.entries(fields)){const value=group?.[0]?.fieldValue;if(value!==undefined&&value!==null&&(String(value).trim()||name.startsWith("food_")||name.startsWith("meal_item_")))values[name]=String(value);}
-    const payload=container.payload;
+    const payload=container.payload,workoutRoot=payload.plan&&typeof payload.plan==="object"?payload.plan:payload;
     for(const [key,value] of Object.entries(values)){
      if(key.startsWith("food_")&&payload.foods?.[0]){
       const map={food_name:"name",food_category:"category",food_description:"description",food_brand:"brand",food_barcode:"barcode",food_preparation:"preparation",food_portion:"basisAmount",food_unit:"unit",food_kcal:"k",food_protein:"p",food_carbs:"c",food_fat:"f",food_saturated:"saturated",food_trans:"trans",food_fiber:"fiber",food_sugars:"sugars",food_added_sugars:"addedSugars",food_sodium:"sodium",food_source:"source",food_source_ref:"sourceRef",food_source_type:"sourceType",food_notes:"notes"};const microMap={food_calcium:"calcium",food_iron:"iron",food_magnesium:"magnesium",food_phosphorus:"phosphorus",food_potassium:"potassium",food_zinc:"zinc",food_copper:"copper",food_manganese:"manganese",food_selenium:"selenium",food_iodine:"iodine",food_vitamin_a:"vitaminA",food_vitamin_d:"vitaminD",food_vitamin_e:"vitaminE",food_vitamin_k:"vitaminK",food_vitamin_c:"vitaminC",food_b1:"b1",food_b2:"b2",food_b3:"b3",food_b5:"b5",food_b6:"b6",food_b7:"b7",food_b9:"b9",food_b12:"b12"};const target=map[key];if(target)payload.foods[0][target]=["food_portion","food_kcal","food_protein","food_carbs","food_fat","food_saturated","food_trans","food_fiber","food_sugars","food_added_sugars","food_sodium"].includes(key)?(String(value).trim()===''?null:(Number(value)||0)):value;if(microMap[key]){payload.foods[0].micronutrients=payload.foods[0].micronutrients||{};payload.foods[0].micronutrients[microMap[key]]=String(value).trim()===''?null:(Number(value)||0);}
@@ -1476,11 +1476,11 @@ async function readFormaImportPdfText(file){
       else if(key==="meal_items")payload.meals[0].items=String(value).split(/\n+/).map(line=>{const m=line.match(/^\s*(.+?)\s*:\s*(\d+(?:[.,]\d+)?)\s*(g|ml|un)?\s*$/i);return m?{name:m[1].trim(),amount:Number(m[2].replace(",",".")),unit:(m[3]||"g").toLowerCase()}:null;}).filter(Boolean);
      }else if(key.startsWith("exercise_")&&payload.exercises?.[0]){
       const map={exercise_name:"name",exercise_muscle:"muscle",exercise_focus:"focus",exercise_secondary:"secondary",exercise_equipment:"equipment",exercise_type:"type",exercise_level:"level",exercise_pattern:"pattern",exercise_tips:"tips",exercise_errors:"errors",exercise_alternatives:"alternatives",exercise_sets:"sets",exercise_reps:"reps",exercise_rest:"rest",exercise_notes:"notes"};const target=map[key];if(target){const listFields=["exercise_secondary","exercise_tips","exercise_errors","exercise_alternatives"];payload.exercises[0][target]=listFields.includes(key)?String(value).split(/\\n|\r?\n|[;,|]+/).map(x=>x.trim()).filter(Boolean):value;}
-     }else if(key.startsWith("workout_day_")&&payload.days){const m=key.match(/^workout_day_(\d+)_(day|title|focus|duration|warmup|notes)$/);if(m&&payload.days[Number(m[1])]){const d=payload.days[Number(m[1])],field=m[2];if(field==="day")d.day=value;else if(field==="title")d.title=value;else if(field==="focus")d.focus=value;else if(field==="duration")d.duration=value;else if(field==="warmup")d.warmup=value;else d.notes=value;}}
-     else if(key.startsWith("workout_ex_")&&payload.days){const m=key.match(/^workout_ex_(\d+)_(\d+)_(name|sets|reps|load|rest|cadence|rir|method|unilateral|warmup|progression|notes|set_prescription)$/);if(m){const ex=payload.days[Number(m[1])]?.exercises?.[Number(m[2])];if(ex){const field=m[3],map={name:"name",sets:"sets",reps:"reps",load:"load",rest:"rest",cadence:"cadence",rir:"rir",method:"method",unilateral:"unilateral",warmup:"warmupSets",progression:"progression",notes:"notes"};if(field==="set_prescription")ex.setPrescriptionText=value;else if(field==="unilateral")ex.unilateral=/^(sim|yes|true|1)$/i.test(String(value).trim());else if(field==="sets")ex.sets=Number(String(value).match(/\d+/)?.[0])||ex.sets;else ex[map[field]]=value;}}}
-     else if(key.startsWith("workout_lib_")&&payload.exerciseLibrary){const m=key.match(/^workout_lib_(\d+)_(name|muscle|focus|secondary|equipment|type|level|pattern|tips|errors|alternatives|notes)$/);if(m){const ex=payload.exerciseLibrary[Number(m[1])];if(ex){const field=m[2];if(["secondary","tips","errors","alternatives"].includes(field))ex[field]=String(value).split(/\\n|\r?\n|[;,|]+/).map(x=>x.trim()).filter(Boolean);else ex[field]=value;}}}
-     else if(key==="workout_name")payload.name=value;
-     else if(key==="workout_objective")payload.objective=value;
+     }else if(key.startsWith("workout_day_")&&workoutRoot.days){const m=key.match(/^workout_day_(\d+)_(day|title|focus|duration|warmup|notes)$/);if(m&&payload.days[Number(m[1])]){const d=workoutRoot.days[Number(m[1])],field=m[2];if(field==="day")d.day=value;else if(field==="title")d.title=value;else if(field==="focus")d.focus=value;else if(field==="duration")d.duration=value;else if(field==="warmup")d.warmup=value;else d.notes=value;}}
+     else if(key.startsWith("workout_ex_")&&workoutRoot.days){const m=key.match(/^workout_ex_(\d+)_(\d+)_(name|sets|reps|load|rest|cadence|rir|method|unilateral|warmup|progression|notes|set_prescription)$/);if(m){const ex=workoutRoot.days[Number(m[1])]?.exercises?.[Number(m[2])];if(ex){const field=m[3],map={name:"name",sets:"sets",reps:"reps",load:"load",rest:"rest",cadence:"cadence",rir:"rir",method:"method",unilateral:"unilateral",warmup:"warmupSets",progression:"progression",notes:"notes"};if(field==="set_prescription")ex.setPrescriptionText=value;else if(field==="unilateral")ex.unilateral=/^(sim|yes|true|1)$/i.test(String(value).trim());else if(field==="sets")ex.sets=Number(String(value).match(/\d+/)?.[0])||ex.sets;else ex[map[field]]=value;}}}
+     else if(key.startsWith("workout_lib_")&&workoutRoot.exerciseLibrary){const m=key.match(/^workout_lib_(\d+)_(name|muscle|focus|secondary|equipment|type|level|pattern|tips|errors|alternatives|notes)$/);if(m){const ex=workoutRoot.exerciseLibrary[Number(m[1])];if(ex){const field=m[2];if(["secondary","tips","errors","alternatives"].includes(field))ex[field]=String(value).split(/\\n|\r?\n|[;,|]+/).map(x=>x.trim()).filter(Boolean);else ex[field]=value;}}}
+     else if(key==="workout_name")workoutRoot.name=value;
+     else if(key==="workout_objective")workoutRoot.objective=value;
      else if(key==="schedule_name"&&payload.schedule)payload.schedule.name=value;
      else if(key==="schedule_objective"&&payload.schedule)payload.schedule.objective=value;
      else if(key.startsWith("schedule_")&&payload.schedule?.target){const map={schedule_kcal:"kcal",schedule_protein:"protein",schedule_carbs:"carbs",schedule_fat:"fat"};const target=map[key];if(target)payload.schedule.target[target]=Number(value)||0;}
@@ -1507,8 +1507,23 @@ async function readFormaImportPdfText(file){
      if(Array.isArray(value)){value.forEach((item,index)=>scanSampleValues(item,path+"["+index+"]"));return;}
      if(value&&typeof value==="object")for(const [key,item] of Object.entries(value))scanSampleValues(item,path+"."+key);
     };
-    scanSampleValues(payload);
-    if(samplePaths.length)throw new Error("Este PDF ainda contém textos demonstrativos ou campos de preenchimento pendentes ("+samplePaths.slice(0,5).join(", ")+"). Substitua esses conteúdos por dados reais ou deixe os campos opcionais vazios e salve o PDF antes de importar. O FORMA bloqueou a importação para evitar cadastrar exemplos.");
+    if(payload?.format==="FORMA_WORKOUT_PLAN"){
+     const root=payload.plan&&typeof payload.plan==="object"?payload.plan:payload;
+     const inspect=(value,path)=>{if(typeof value==="string"&&samplePattern.test(value))samplePaths.push(path);};
+     inspect(root.name,"plan.name");
+     (root.days||root.workouts||[]).forEach((day,di)=>{
+      inspect(day?.day,"days["+di+"].day");
+      inspect(day?.title,"days["+di+"].title");
+      (day?.exercises||day?.ex||[]).forEach((ex,ei)=>{
+       inspect(ex?.name,"days["+di+"].exercises["+ei+"].name");
+       inspect(ex?.sets,"days["+di+"].exercises["+ei+"].sets");
+       inspect(ex?.reps,"days["+di+"].exercises["+ei+"].reps");
+       inspect(ex?.rest,"days["+di+"].exercises["+ei+"].rest");
+      });
+     });
+     (root.exerciseLibrary||[]).forEach((ex,ei)=>{inspect(ex?.name,"exerciseLibrary["+ei+"].name");inspect(ex?.focus,"exerciseLibrary["+ei+"].focus");});
+    }else scanSampleValues(payload);
+    if(samplePaths.length)throw new Error("Este PDF ainda contém campos essenciais com exemplos ou placeholders ("+samplePaths.slice(0,5).join(", ")+"). Revise os nomes do plano, dias e exercícios antes de importar. Observações e instruções gerais do modelo não bloqueiam a importação.");
     return JSON.stringify(payload);
    }catch(err){if(/PDF ainda contém textos demonstrativos ou campos de preenchimento pendentes/.test(String(err?.message||err)))throw err;console.warn("FORMA: não foi possível ler o anexo interno do PDF",err);}
   }
@@ -1522,6 +1537,23 @@ async function readFormaImportPdfText(file){
    for(const [fieldName,group] of Object.entries(fieldObjects)){
     const value=group?.[0]?.fieldValue;
     if(value!==undefined&&value!==null&&String(value).trim())values[fieldName]=String(value).trim();
+   }
+   const workoutDays=new Map(),workoutLibrary=new Map();
+   const ensureWorkoutDay=index=>{if(!workoutDays.has(index))workoutDays.set(index,{day:"Dia "+(index+1),short:"D"+(index+1),title:"Treino "+(index+1),subtitle:"",exercises:[]});return workoutDays.get(index);};
+   for(const [fieldName,value] of Object.entries(values)){
+    let match=fieldName.match(/^workout_day_(\d+)_(day|title|focus|duration|warmup|notes)$/);
+    if(match){const day=ensureWorkoutDay(Number(match[1])),field=match[2];if(field==="day")day.day=value;else if(field==="title")day.title=value;else if(field==="focus")day.subtitle=value;else day[field]=value;continue;}
+    match=fieldName.match(/^workout_ex_(\d+)_(\d+)_(name|sets|reps|load|rest|cadence|rir|method|unilateral|warmup|progression|notes|set_prescription)$/);
+    if(match){const day=ensureWorkoutDay(Number(match[1])),index=Number(match[2]);while(day.exercises.length<=index)day.exercises.push({});const ex=day.exercises[index],field=match[3],map={warmup:"warmupSets",set_prescription:"setPrescriptionText"};ex[map[field]||field]=field==="unilateral"?/^(sim|yes|true|1)$/i.test(String(value).trim()):field==="sets"?(Number(String(value).match(/\d+/)?.[0])||value):value;continue;}
+    match=fieldName.match(/^workout_lib_(\d+)_(name|muscle|focus|secondary|equipment|type|level|pattern|tips|errors|alternatives|notes)$/);
+    if(match){const index=Number(match[1]);if(!workoutLibrary.has(index))workoutLibrary.set(index,{});const ex=workoutLibrary.get(index),field=match[2];ex[field]=["secondary","tips","errors","alternatives"].includes(field)?String(value).split(/[\n;,|]+/).map(x=>x.trim()).filter(Boolean):value;}
+   }
+   if(workoutDays.size){
+    const days=[...workoutDays.entries()].sort((x,y)=>x[0]-y[0]).map(([index,day])=>({...day,day:String(day.day||"Dia "+(index+1)),title:String(day.title||day.day||"Treino "+(index+1)),exercises:day.exercises.filter(ex=>String(ex.name||"").trim())}));
+    const exerciseLibrary=[...workoutLibrary.entries()].sort((x,y)=>x[0]-y[0]).map(x=>x[1]).filter(ex=>String(ex.name||"").trim());
+    const libraryByName=new Map(exerciseLibrary.map(ex=>[normalizeText(ex.name),ex]));
+    days.forEach(day=>day.exercises.forEach(ex=>{const item=libraryByName.get(normalizeText(ex.name));if(item?.focus)ex.focus=item.focus;else if(item?.muscle)ex.focus=item.muscle;}));
+    if(days.some(day=>day.exercises.length))return JSON.stringify({format:"FORMA_WORKOUT_PLAN",version:1,name:values.workout_name||"Plano personalizado",objective:values.workout_objective||"",days,exerciseLibrary});
    }
    const foodMap={food_name:"name",food_category:"category",food_description:"description",food_brand:"brand",food_barcode:"barcode",food_preparation:"preparation",food_portion:"basisAmount",food_unit:"unit",food_kcal:"k",food_protein:"p",food_carbs:"c",food_fat:"f",food_saturated:"saturated",food_trans:"trans",food_fiber:"fiber",food_sugars:"sugars",food_added_sugars:"addedSugars",food_sodium:"sodium",food_source:"source",food_source_ref:"sourceRef",food_source_type:"sourceType",food_notes:"notes"};const food={};for(const [field,target] of Object.entries(foodMap)){if(values[field]!==undefined)food[target]=values[field];}const microFields={food_calcium:"calcium",food_iron:"iron",food_magnesium:"magnesium",food_phosphorus:"phosphorus",food_potassium:"potassium",food_zinc:"zinc",food_copper:"copper",food_manganese:"manganese",food_selenium:"selenium",food_iodine:"iodine",food_vitamin_a:"vitaminA",food_vitamin_d:"vitaminD",food_vitamin_e:"vitaminE",food_vitamin_k:"vitaminK",food_vitamin_c:"vitaminC",food_b1:"b1",food_b2:"b2",food_b3:"b3",food_b5:"b5",food_b6:"b6",food_b7:"b7",food_b9:"b9",food_b12:"b12"};food.micronutrients={};for(const [field,key] of Object.entries(microFields))if(values[field]!==undefined)food.micronutrients[key]=Number(values[field])||0;if(food.name&&food.k!==undefined&&food.p!==undefined&&food.c!==undefined&&food.f!==undefined)return JSON.stringify({foods:[food]});const exerciseMap={exercise_name:"name",exercise_muscle:"muscle",exercise_focus:"focus",exercise_secondary:"secondary",exercise_equipment:"equipment",exercise_type:"type",exercise_level:"level",exercise_pattern:"pattern",exercise_tips:"tips",exercise_errors:"errors",exercise_alternatives:"alternatives",exercise_sets:"sets",exercise_reps:"reps",exercise_rest:"rest",exercise_notes:"notes"};
    const exercise={};
@@ -1745,6 +1777,8 @@ $("signOutBtn").addEventListener("click",async()=>{
 });
 function collectFormaLocal(){const keys=["formaAppV1","formaProfilesV1","formaActiveProfileV1"];const data={};for(const k of keys){const v=localStorage.getItem(k);if(v===null||v==="")throw new Error("Dados locais incompletos ("+k+").");data[k]=v;}try{JSON.parse(data.formaAppV1);JSON.parse(data.formaProfilesV1);}catch(e){throw new Error("Os dados locais estão inválidos. Exporte um backup antes de continuar.");}if(typeof data.formaActiveProfileV1!=="string"||!data.formaActiveProfileV1.trim())throw new Error("O perfil local ativo não está definido.");return data;}
 function localPayloadEqualsCloud(local,cloud){return !!cloud&&["formaAppV1","formaProfilesV1","formaActiveProfileV1"].every(k=>JSON.stringify(cloud[k]??null)===JSON.stringify(local[k]??null));}
+function workoutPlanSignature(plan){try{return JSON.stringify((Array.isArray(plan)?plan:[]).map(day=>({day:day?.day,title:day?.title,ex:Array.isArray(day?.ex)?day.ex:[]})));}catch(_){return "";}}
+function readPendingWorkoutSync(){try{const marker=JSON.parse(localStorage.getItem("formaPendingWorkoutPlanSyncV1")||"null");return marker&&typeof marker.profileId==="string"&&typeof marker.signature==="string"?marker:null;}catch(_){return null;}}
 async function writeCloud(user,payload){
  if(!user?.id||localStorage.getItem(FORMA_ACCOUNT_OWNER_KEY)!==user.id)throw new Error("Envio bloqueado: os dados locais não estão vinculados à conta autenticada. Atualize a página e confirme a conta antes de sincronizar.");
  const {data:{user:verifiedUser},error:authError}=await formaSupabase.auth.getUser();if(authError)throw authError;if(!verifiedUser||verifiedUser.id!==user.id)throw new Error("Envio bloqueado porque a conta autenticada mudou durante a sincronização.");
@@ -1854,8 +1888,22 @@ async function syncWithCloud(reason="local-change"){
   // Não tome decisões usando um snapshot anterior a uma edição feita enquanto a consulta estava em andamento.
   const latestLocal=collectFormaLocal(),latestRevision=Number(localStorage.getItem("formaLastLocalSaveV1")||0);
   if(!localPayloadEqualsCloud(local,latestLocal)||localRevision!==latestRevision){autoSyncPending=true;syncStatus("Há alterações recentes neste dispositivo. Vou sincronizar a versão mais atualizada.");return;}
-  if(!row){syncStatus("Sincronizando os dados desta conta pela primeira vez…");if(!await writeCloud(user,latestLocal)){syncStatus("Há alterações recentes. A sincronização continuará com a versão mais atualizada.");return;}storeUserLocalCache(user.id,latestLocal);syncStatus("Sincronização automática ativa. Os dados desta conta estão na nuvem.");return;}
+  if(!row){syncStatus("Sincronizando os dados desta conta pela primeira vez…");if(!await writeCloud(user,latestLocal)){syncStatus("Há alterações recentes. A sincronização continuará com a versão mais atualizada.");return;}const pending=readPendingWorkoutSync();if(pending&&pending.profileId===activeProfileId&&pending.signature===workoutPlanSignature(state.generatedWorkoutPlan))localStorage.removeItem("formaPendingWorkoutPlanSyncV1");storeUserLocalCache(user.id,latestLocal);syncStatus("Sincronização automática ativa. Os dados desta conta estão na nuvem.");return;}
   if(!validFormaPayload(row.state_json))throw new Error("A cópia da nuvem está incompleta ou inválida. Nenhum dado foi substituído.");
+   const pendingWorkout=readPendingWorkoutSync();
+   if(pendingWorkout){
+    const currentSignature=workoutPlanSignature(state.generatedWorkoutPlan);
+    if(pendingWorkout.profileId===activeProfileId&&currentSignature&&pendingWorkout.signature===currentSignature){
+     if(localPayloadEqualsCloud(latestLocal,row.state_json)){localStorage.removeItem("formaPendingWorkoutPlanSyncV1");storeUserLocalCache(user.id,latestLocal);syncStatus("Plano de treino importado e sincronizado.");return;}
+     syncStatus("Protegendo o plano recém-importado e enviando a versão local para a nuvem…");
+     if(!await writeCloud(user,latestLocal)){syncStatus("O plano está salvo neste dispositivo. A sincronização será repetida sem substituir a ficha por uma cópia antiga.");return;}
+     const verify=await formaSupabase.from("user_app_state").select("state_json").eq("user_id",user.id).maybeSingle();
+     if(verify.error)throw verify.error;
+     if(!verify.data||!localPayloadEqualsCloud(latestLocal,verify.data.state_json))throw new Error("A nuvem não confirmou a mesma versão do plano importado. A cópia local foi preservada.");
+     localStorage.removeItem("formaPendingWorkoutPlanSyncV1");storeUserLocalCache(user.id,latestLocal);syncStatus("Plano de treino importado e sincronizado com segurança.");return;
+    }
+    if(pendingWorkout.profileId!==activeProfileId||!currentSignature||pendingWorkout.signature!==currentSignature)localStorage.removeItem("formaPendingWorkoutPlanSyncV1");
+   }
   if(localPayloadEqualsCloud(latestLocal,row.state_json)){if(row.updated_at)localStorage.setItem("formaLastLocalSaveV1",String(Date.parse(row.updated_at)||Date.now()));storeUserLocalCache(user.id,latestLocal);syncStatus("Tudo sincronizado.");return;}
   const localTime=latestRevision,cloudTime=Date.parse(row.updated_at||"")||0;
   if(localTime>cloudTime){syncStatus("Enviando as alterações mais recentes desta conta…");if(!await writeCloud(user,latestLocal)){syncStatus("Há alterações recentes. A sincronização continuará com a versão mais atualizada.");return;}storeUserLocalCache(user.id,latestLocal);syncStatus("Tudo sincronizado automaticamente.");return;}
@@ -1873,6 +1921,24 @@ function scheduleAutoSync(){if(!formaSupabase||!formaAuthUser||autoSyncReloading
 initFormaAuth();
 // Importação/exportação de planos FORMA em JSON — valida antes de alterar qualquer dado.
 let pendingWorkoutImport=null;
+window.formaPrepareWorkoutImportFromContent=function(content,fileName){
+ const raw=String(content||"").trim();let parsed=null;
+ try{
+  if(/^\s*[\[{]/.test(raw)){
+   const payload=JSON.parse(raw);
+   if(payload&&(payload.format==="FORMA_WORKOUT_PLAN"||payload.format==="FORMA_WORKOUT_PLAN_V1"||payload.days||payload.workouts||payload.plan&&(payload.plan.days||payload.plan.workouts)))parsed=normalizeWorkoutImport(payload);
+  }
+  if(!parsed)parsed=parseWorkoutPdfText(raw)||parseReadableWorkoutPlan(raw);
+  if(!parsed||!Array.isArray(parsed.days)||!parsed.days.length)throw new Error("O arquivo não corresponde a um plano reconhecível no modelo do FORMA. Nenhum dado foi alterado.");
+  showWorkoutImportPreview(parsed,fileName,false);
+  return parsed;
+ }catch(error){
+  console.error("FORMA: falha ao interpretar o arquivo de plano",error);
+  workoutImportError("Não foi possível abrir a prévia do plano: "+(error?.message||"formato não reconhecido")+". Nenhum dado foi alterado.");
+  alert("Não foi possível importar o plano de treino.\n\n"+(error?.message||"Formato não reconhecido")+".\n\nNenhum dado foi alterado.");
+  throw error;
+ }
+};
 function openFormaPrintDocument(title,subtitle,contentHtml,statusElement){
  let printWindow=null;try{printWindow=window.open('','_blank');}catch(error){printWindow=null;}
  if(!printWindow){if(statusElement){statusElement.hidden=false;statusElement.textContent='O navegador bloqueou a janela de impressão. Permita pop-ups para o FORMA e tente novamente.';statusElement.classList.add('error');}return false;}
@@ -1881,21 +1947,107 @@ function openFormaPrintDocument(title,subtitle,contentHtml,statusElement){
  try{printWindow.opener=null;printWindow.document.open();printWindow.document.write(html);printWindow.document.close();if(statusElement){statusElement.hidden=false;statusElement.classList.remove('error');statusElement.textContent='Documento aberto para impressão. Na tela de impressão, escolha “Salvar como PDF” para guardar uma cópia.';}return true;}catch(error){try{printWindow.close();}catch(_){}if(statusElement){statusElement.hidden=false;statusElement.classList.add('error');statusElement.textContent='Não foi possível preparar o documento para impressão neste navegador.';}return false;}
 }
 function exportWorkoutPlanPdf(){const plan=workoutPlanFileObject(),fmt=v=>esc(String(v??'—'));const days=plan.days.map((day,index)=>{const rows=day.exercises.map((ex,i)=>`<tr><td>${i+1}</td><td><strong>${fmt(ex.name)}</strong></td><td>${fmt(ex.sets)}</td><td>${fmt(ex.reps)}</td><td>${fmt(ex.rest)}</td></tr>`).join('');return `<section class="section"><h2>${index+1}. ${fmt(day.day)} — ${fmt(day.title)}</h2>${day.subtitle?`<p class="muted">${fmt(day.subtitle)}</p>`:''}<table class="table"><thead><tr><th>#</th><th>Exercício</th><th>Séries</th><th>Repetições</th><th>Descanso</th></tr></thead><tbody>${rows||'<tr><td colspan="5">Nenhum exercício cadastrado.</td></tr>'}</tbody></table></section>`;}).join('');const content=`<div class="stats"><div class="stat"><span>Dias planejados</span><strong>${plan.days.length}</strong></div><div class="stat"><span>Total de exercícios</span><strong>${plan.days.reduce((n,d)=>n+d.exercises.length,0)}</strong></div><div class="stat"><span>Objetivo</span><strong style="font-size:11px">${fmt(plan.objective||'Não informado')}</strong></div><div class="stat"><span>Formato de origem</span><strong style="font-size:11px">Plano ativo</strong></div></div>${days}`;return openFormaPrintDocument(plan.name,'Ficha de musculação · '+(plan.objective||'Plano atual'),content,$('workoutImportStatus'));}
-function workoutPlanFileObject(){return {format:"FORMA_WORKOUT_PLAN",version:1,name:String(state.planTitle||"").trim()||"Plano atual do FORMA",objective:String(state.planObjective||state.profileData?.goal||"").trim(),days:workouts.map(w=>({day:String(w.day||"Treino"),short:String(w.short||String(w.day||"TRE").slice(0,3).toUpperCase()),title:String(w.title||"Treino personalizado"),subtitle:String(w.sub||""),exercises:(w.ex||[]).map(ex=>({name:String(ex[0]||""),sets:Math.max(1,Math.min(12,parseInt(String(ex[1]||"3").match(/\d+/)?.[0]||"3",10))),reps:String(ex[2]||"8–12 reps"),rest:String(ex[3]||"90 s")}))}))};}
+function workoutPlanFileObjectLegacy(){return {format:"FORMA_WORKOUT_PLAN",version:1,name:String(state.planTitle||"").trim()||"Plano atual do FORMA",objective:String(state.planObjective||state.profileData?.goal||"").trim(),days:workouts.map(w=>({day:String(w.day||"Treino"),short:String(w.short||String(w.day||"TRE").slice(0,3).toUpperCase()),title:String(w.title||"Treino personalizado"),subtitle:String(w.sub||""),exercises:(w.ex||[]).map(ex=>({name:String(ex[0]||""),sets:Math.max(1,Math.min(12,parseInt(String(ex[1]||"3").match(/\d+/)?.[0]||"3",10))),reps:String(ex[2]||"8–12 reps"),rest:String(ex[3]||"90 s")}))}))};}
 function downloadWorkoutJson(obj,filename){const blob=new Blob([JSON.stringify(obj,null,2)],{type:"application/json;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=filename;a.style.display="none";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
-function workoutImportError(message){const s=$("workoutImportStatus");s.hidden=false;s.classList.add("error");s.textContent=message;}
-function workoutImportInfo(message){const s=$("workoutImportStatus");s.hidden=false;s.classList.remove("error");s.textContent=message;}
+function workoutImportError(message){const el=$("workoutImportStatus")||$("workoutImportFallbackStatus");if(!el){console.error("FORMA: área de status da importação de treinos não está montada.",message);return;}el.hidden=false;el.style.display="block";el.classList.add("error");el.textContent=message;}
+function workoutImportInfo(message){const el=$("workoutImportStatus")||$("workoutImportFallbackStatus");if(!el){console.info("FORMA:",message);return;}el.hidden=false;el.style.display="block";el.classList.remove("error");el.textContent=message;}
 function parseWorkoutReps(value){if(value&&typeof value==="object"){const min=Number(value.min??value.minimum),max=Number(value.max??value.maximum??min);return {min,max};}if(typeof value==="number")return {min:value,max:value};const nums=String(value??"").match(/\d+/g)||[];if(!nums.length)throw new Error("Informe as repetições como número ou faixa, por exemplo 8–12 reps.");return {min:Number(nums[0]),max:Number(nums[1]??nums[0])};}
 function parseWorkoutRest(value,secondsValue){if(secondsValue!==undefined){if(secondsValue&&typeof secondsValue==="object")return {min:Number(secondsValue.min??secondsValue.minimum),max:Number(secondsValue.max??secondsValue.maximum??secondsValue.min??secondsValue.minimum)};return {min:Number(secondsValue),max:Number(secondsValue)};}if(value&&typeof value==="object")return {min:Number(value.min??value.minimum),max:Number(value.max??value.maximum??value.min??value.minimum)};if(typeof value==="number")return {min:value,max:value};const raw=String(value??"").trim(),nums=raw.match(/\d+(?:[.,]\d+)?/g)||[];if(!nums.length)throw new Error("Informe o descanso em segundos, por exemplo 90 s ou 120–180 s.");const factor=/\bmin(?:uto)?s?\b/i.test(raw)?60:1;return {min:Math.round(Number(nums[0].replace(",","."))*factor),max:Math.round(Number((nums[1]??nums[0]).replace(",","."))*factor)};}
 function formatImportedRange(min,max,suffix){return min===max?`${min} ${suffix}`:`${min}–${max} ${suffix}`;}
-function normalizeWorkoutImport(raw){if(!raw||typeof raw!=="object"||Array.isArray(raw))throw new Error("O PDF precisa conter um plano de treino estruturado ou legível.");if(raw.format!==undefined&&! ["FORMA_WORKOUT_PLAN","FORMA_WORKOUT_PLAN_V1"].includes(String(raw.format)))throw new Error("O campo “format” não corresponde a um plano de treino FORMA.");if(raw.version!==undefined&&Number(raw.version)!==1)throw new Error("Esta versão do FORMA importa arquivos de plano na versão 1.");const source=raw.plan&&typeof raw.plan==="object"&&!Array.isArray(raw.plan)?raw.plan:raw,rawDays=source.days||source.workouts;if(!Array.isArray(rawDays)||rawDays.length<1||rawDays.length>7)throw new Error("O plano precisa conter de 1 a 7 dias de treino.");const name=String(source.name||source.title||raw.name||raw.title||"Plano personalizado").trim().slice(0,100),objective=String(source.objective||source.goal||raw.objective||raw.goal||"").trim().slice(0,180),seenDays=new Set(),days=[],focusOverrides={};let totalExercises=0;rawDays.forEach((day,index)=>{if(!day||typeof day!=="object"||Array.isArray(day))throw new Error(`O dia ${index+1} precisa ser um objeto com nome e exercícios.`);const dayName=String(day.day||day.dayName||day.label||day.name||`Dia ${index+1}`).trim().slice(0,50);if(!dayName)throw new Error(`Informe o nome do dia ${index+1}.`);const dayKey=dayName.toLocaleLowerCase("pt-BR");if(seenDays.has(dayKey))throw new Error(`O dia “${dayName}” está duplicado. Cada dia precisa ter um nome diferente.`);seenDays.add(dayKey);const title=String(day.title||day.focus||day.name||`Treino ${index+1}`).trim().slice(0,90)||`Treino ${index+1}`,subtitle=String(day.subtitle||day.sub||day.notes||"").trim().slice(0,180),rawExercises=day.exercises||day.ex;if(!Array.isArray(rawExercises)||rawExercises.length<1||rawExercises.length>25)throw new Error(`${dayName}: inclua de 1 a 25 exercícios.`);const exercises=rawExercises.map((exercise,ei)=>{if(!exercise||typeof exercise!=="object"||Array.isArray(exercise))throw new Error(`${dayName}, exercício ${ei+1}: formato inválido.`);const exerciseName=String(exercise.name||exercise.exercise||exercise.exerciseName||"").trim().slice(0,90);if(!exerciseName)throw new Error(`${dayName}, exercício ${ei+1}: falta o nome.`);const setsRaw=exercise.sets??exercise.series??3,sets=typeof setsRaw==="number"?setsRaw:Number(String(setsRaw).match(/\d+/)?.[0]);if(!Number.isInteger(sets)||sets<1||sets>12)throw new Error(`${dayName}, ${exerciseName}: séries devem ser um número inteiro de 1 a 12.`);const reps=parseWorkoutReps(exercise.reps??exercise.repetitions);if(!Number.isInteger(reps.min)||!Number.isInteger(reps.max)||reps.min<1||reps.max>100||reps.min>reps.max)throw new Error(`${dayName}, ${exerciseName}: repetições devem estar entre 1 e 100 e em ordem crescente.`);const rest=parseWorkoutRest(exercise.rest,exercise.restSeconds??exercise.rest_seconds);if(!Number.isInteger(rest.min)||!Number.isInteger(rest.max)||rest.min<0||rest.max>900||rest.min>rest.max)throw new Error(`${dayName}, ${exerciseName}: descanso deve estar entre 0 e 900 segundos e em ordem crescente.`);totalExercises++;const suppliedFocus=String(exercise.focus??exercise.foco??exercise.muscleFocus??exercise.foco_muscular??"").trim();const inferredFocus=suppliedFocus||(typeof window.getExerciseFocus==="function"?window.getExerciseFocus(exerciseName,typeof window.inferExercise==="function"?window.inferExercise(exerciseName):null):"");if(!suppliedFocus&&/pendente de confirmacao/i.test(normalizeMuscleText(inferredFocus)))throw new Error(`${dayName}, ${exerciseName}: o foco muscular não pôde ser inferido com segurança. Informe o campo focus/foco no objeto do exercício.`);if(inferredFocus)focusOverrides[normalizeMuscleText(exerciseName)]=inferredFocus;return [exerciseName,`${sets} ${sets===1?"série":"séries"}`,formatImportedRange(reps.min,reps.max,"reps"),formatImportedRange(rest.min,rest.max,"s")];});const short=String(day.short||day.dayShort||dayName.replace(/-feira$/i,"").slice(0,3).toUpperCase()).trim().slice(0,8)||`D${index+1}`;days.push({day:dayName,short,title,sub:subtitle||`Plano personalizado · ${title}`,ex:exercises});});return {name,objective,days,totalExercises,focusOverrides,metadata:{description:String(source.description||''),level:String(source.level||''),frequency:source.frequency??'',duration:String(source.duration||''),split:String(source.split||''),methodology:String(source.methodology||''),warmup:String(source.warmup||''),progression:String(source.progression||''),recovery:String(source.recovery||''),notes:String(source.notes||''),days:(source.days||source.workouts||[]).map(d=>({...d,exercises:(d.exercises||d.ex||[]).map(ex=>({...ex}))})),exerciseLibrary:Array.isArray(source.exerciseLibrary)?source.exerciseLibrary.map(x=>({...x})):[]}};}
-function closeWorkoutImportPreview(){pendingWorkoutImport=null;$("workoutImportPreview").hidden=true;$("workoutImportFile").value="";}
+function normalizeWorkoutImportLegacy(raw){if(!raw||typeof raw!=="object"||Array.isArray(raw))throw new Error("O PDF precisa conter um plano de treino estruturado ou legível.");if(raw.format!==undefined&&! ["FORMA_WORKOUT_PLAN","FORMA_WORKOUT_PLAN_V1"].includes(String(raw.format)))throw new Error("O campo “format” não corresponde a um plano de treino FORMA.");if(raw.version!==undefined&&Number(raw.version)!==1)throw new Error("Esta versão do FORMA importa arquivos de plano na versão 1.");const source=raw.plan&&typeof raw.plan==="object"&&!Array.isArray(raw.plan)?raw.plan:raw,rawDays=source.days||source.workouts;if(!Array.isArray(rawDays)||rawDays.length<1||rawDays.length>7)throw new Error("O plano precisa conter de 1 a 7 dias de treino.");const name=String(source.name||source.title||raw.name||raw.title||"Plano personalizado").trim().slice(0,100),objective=String(source.objective||source.goal||raw.objective||raw.goal||"").trim().slice(0,180),seenDays=new Set(),days=[],focusOverrides={};let totalExercises=0;rawDays.forEach((day,index)=>{if(!day||typeof day!=="object"||Array.isArray(day))throw new Error(`O dia ${index+1} precisa ser um objeto com nome e exercícios.`);const dayName=String(day.day||day.dayName||day.label||day.name||`Dia ${index+1}`).trim().slice(0,50);if(!dayName)throw new Error(`Informe o nome do dia ${index+1}.`);const dayKey=dayName.toLocaleLowerCase("pt-BR");if(seenDays.has(dayKey))throw new Error(`O dia “${dayName}” está duplicado. Cada dia precisa ter um nome diferente.`);seenDays.add(dayKey);const title=String(day.title||day.focus||day.name||`Treino ${index+1}`).trim().slice(0,90)||`Treino ${index+1}`,subtitle=String(day.subtitle||day.sub||day.notes||"").trim().slice(0,180),rawExercises=day.exercises||day.ex;if(!Array.isArray(rawExercises)||rawExercises.length<1||rawExercises.length>25)throw new Error(`${dayName}: inclua de 1 a 25 exercícios.`);const exercises=rawExercises.map((exercise,ei)=>{if(!exercise||typeof exercise!=="object"||Array.isArray(exercise))throw new Error(`${dayName}, exercício ${ei+1}: formato inválido.`);const exerciseName=String(exercise.name||exercise.exercise||exercise.exerciseName||"").trim().slice(0,90);if(!exerciseName)throw new Error(`${dayName}, exercício ${ei+1}: falta o nome.`);const setsRaw=exercise.sets??exercise.series??3,sets=typeof setsRaw==="number"?setsRaw:Number(String(setsRaw).match(/\d+/)?.[0]);if(!Number.isInteger(sets)||sets<1||sets>12)throw new Error(`${dayName}, ${exerciseName}: séries devem ser um número inteiro de 1 a 12.`);const reps=parseWorkoutReps(exercise.reps??exercise.repetitions);if(!Number.isInteger(reps.min)||!Number.isInteger(reps.max)||reps.min<1||reps.max>100||reps.min>reps.max)throw new Error(`${dayName}, ${exerciseName}: repetições devem estar entre 1 e 100 e em ordem crescente.`);const rest=parseWorkoutRest(exercise.rest,exercise.restSeconds??exercise.rest_seconds);if(!Number.isInteger(rest.min)||!Number.isInteger(rest.max)||rest.min<0||rest.max>900||rest.min>rest.max)throw new Error(`${dayName}, ${exerciseName}: descanso deve estar entre 0 e 900 segundos e em ordem crescente.`);totalExercises++;const suppliedFocus=String(exercise.focus??exercise.foco??exercise.muscleFocus??exercise.foco_muscular??"").trim();const inferredFocus=suppliedFocus||(typeof window.getExerciseFocus==="function"?window.getExerciseFocus(exerciseName,typeof window.inferExercise==="function"?window.inferExercise(exerciseName):null):"");if(!suppliedFocus&&/pendente de confirmacao/i.test(normalizeMuscleText(inferredFocus)))throw new Error(`${dayName}, ${exerciseName}: o foco muscular não pôde ser inferido com segurança. Informe o campo focus/foco no objeto do exercício.`);if(inferredFocus)focusOverrides[normalizeMuscleText(exerciseName)]=inferredFocus;return [exerciseName,`${sets} ${sets===1?"série":"séries"}`,formatImportedRange(reps.min,reps.max,"reps"),formatImportedRange(rest.min,rest.max,"s")];});const short=String(day.short||day.dayShort||dayName.replace(/-feira$/i,"").slice(0,3).toUpperCase()).trim().slice(0,8)||`D${index+1}`;days.push({day:dayName,short,title,sub:subtitle||`Plano personalizado · ${title}`,ex:exercises});});return {name,objective,days,totalExercises,focusOverrides,metadata:{description:String(source.description||''),level:String(source.level||''),frequency:source.frequency??'',duration:String(source.duration||''),split:String(source.split||''),methodology:String(source.methodology||''),warmup:String(source.warmup||''),progression:String(source.progression||''),recovery:String(source.recovery||''),notes:String(source.notes||''),days:(source.days||source.workouts||[]).map(d=>({...d,exercises:(d.exercises||d.ex||[]).map(ex=>({...ex}))})),exerciseLibrary:Array.isArray(source.exerciseLibrary)?source.exerciseLibrary.map(x=>({...x})):[]}};}
+function closeWorkoutImportPreview(){pendingWorkoutImport=null;const preview=$("workoutImportPreview");if(preview)preview.hidden=true;const input=$("workoutImportFile");if(input)input.value="";const fallback=$("workoutImportFallbackModal");if(fallback)fallback.style.display="none";}
 function renderWorkoutImportCurrent(){if($("workoutImportCurrentPlan"))$("workoutImportCurrentPlan").textContent="Plano ativo: "+(String(state.planTitle||"").trim()||"Plano padrão do FORMA");if($("weekPlanCount"))$("weekPlanCount").textContent=`${workouts.length} dia${workouts.length===1?"":"s"}`;}
-function showWorkoutImportPreview(parsed,fileName){pendingWorkoutImport=parsed;$("workoutImportFileName").textContent=fileName;$("workoutImportSummary").innerHTML=`<div class="workout-import-summary"><div class="workout-import-stat"><span>Plano</span><strong>${esc(parsed.name)}</strong></div><div class="workout-import-stat"><span>Dias de treino</span><strong>${parsed.days.length}</strong></div><div class="workout-import-stat"><span>Exercícios</span><strong>${parsed.totalExercises}</strong></div></div>${parsed.objective?`<p class="sub" style="margin:0 0 8px">Objetivo: ${esc(parsed.objective)}</p>`:""}`;$("workoutImportDays").innerHTML=parsed.days.map((day,index)=>`<div class="workout-import-day"><strong>${index+1}. ${esc(day.day)} — ${esc(day.title)}</strong><p>${day.ex.map(ex=>`${esc(ex[0])} · ${esc(ex[1])} · ${esc(ex[2])} · descanso ${esc(ex[3])}`).slice(0,8).join("<br>")}${day.ex.length>8?`<br>+ ${day.ex.length-8} exercício(s)`:""}</p></div>`).join("");$("workoutImportPreview").hidden=false;workoutImportInfo("Arquivo lido e validado. Confira a prévia antes de importar.");}
-function importWorkoutPlan(){if(!pendingWorkoutImport)return;if(state.sessionActive){alert("Finalize ou saia da sessão de treino em andamento antes de importar outro plano. Seus registros atuais não serão alterados.");return;}const plan=pendingWorkoutImport,previousState=JSON.parse(JSON.stringify(state));if(!confirm(`Importar “${plan.name}” e substituir o plano ativo deste perfil?\n\n${plan.days.length} dias · ${plan.totalExercises} exercícios.\n\nO histórico de sessões, cargas e progresso será preservado. As marcações de conclusão da semana serão reiniciadas.`))return;state.generatedWorkoutPlan=plan.days.map(day=>({day:day.day,short:day.short,title:day.title,sub:day.sub,ex:day.ex.map(ex=>ex.slice())}));state.workoutPlanMetadata=plan.metadata||null;const incomingLibrary=Array.isArray(plan.metadata?.exerciseLibrary)?plan.metadata.exerciseLibrary:[];state.customExercises=Array.isArray(state.customExercises)?state.customExercises:[];const existingCatalogNames=new Set((typeof window.getExerciseCatalog==='function'?window.getExerciseCatalog():[]).map(x=>normalizeText(x.name)));for(const raw of incomingLibrary){const name=String(raw.name||'').trim();if(!name)continue;const id='import_'+name.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');if(state.customExercises.some(x=>x.id===id||normalizeText(x.name)===normalizeText(name))||existingCatalogNames.has(normalizeText(name)))continue;const focus=String(raw.focus||'').trim()||inferMuscleFocus(name,raw);if(/pendente de confirmacao/i.test(normalizeMuscleText(focus)))continue;state.customExercises.push({id,name,muscle:String(raw.muscle||'Não especificado'),focus,secondary:Array.isArray(raw.secondary)?raw.secondary:String(raw.secondary||'').split(/[;,|]/).map(x=>x.trim()).filter(Boolean),equipment:String(raw.equipment||'Não especificado'),type:String(raw.type||'Isolado'),level:String(raw.level||'Não especificado'),pattern:String(raw.pattern||'Não especificado'),tips:Array.isArray(raw.tips)?raw.tips:String(raw.tips||'').split(/[\n;|]/).map(x=>x.trim()).filter(Boolean),errors:Array.isArray(raw.errors)?raw.errors:String(raw.errors||'').split(/[\n;|]/).map(x=>x.trim()).filter(Boolean),alternatives:Array.isArray(raw.alternatives)?raw.alternatives:String(raw.alternatives||'').split(/[;,|]/).map(x=>x.trim()).filter(Boolean),sets:String(raw.sets||'3'),reps:String(raw.reps||'8–12'),rest:String(raw.rest||'90 s'),notes:String(raw.notes||'')});}if(typeof window.applyImportedExercises==='function'){const customs=state.customExercises.map(x=>({...x,focus:String(x.focus||'').trim()||inferMuscleFocus(x.name,x),secondary:Array.isArray(x.secondary)?x.secondary:[],tips:Array.isArray(x.tips)?x.tips:[],errors:Array.isArray(x.errors)?x.errors:[],alternatives:Array.isArray(x.alternatives)?x.alternatives:[]}));window.applyImportedExercises(customs);}state.exerciseFocusOverrides={...(state.exerciseFocusOverrides||{}),...(plan.focusOverrides||{})};state.planTitle=plan.name;state.planObjective=plan.objective;state.customWorkouts={};state.workoutDefaults={};state.selected=0;state.completed={};state.sessionActive=false;state.sessionId=null;state.sessionStartedAt=null;state.sessionFinishedAt=null;state.sessionDay=0;state.sessionExercise=0;state.sessionSet=0;state.guidedMode=false;state.guidedExercise=0;applyProfileEdits();workouts.forEach((w,wi)=>{if(w.ex?.length)state.workoutDefaults[wi]={sets:String(w.ex[0][1]),reps:String(w.ex[0][2]),rest:String(w.ex[0][3])};});if(!save()){state=previousState;applyProfileEdits();renderWeekButtons();renderWorkout();renderWorkoutImportCurrent();return;}renderWeekButtons();renderWorkout();updateDashboard();renderProgress();renderWorkoutImportCurrent();closeWorkoutImportPreview();workoutImportInfo(`✓ Plano “${plan.name}” importado. ${plan.days.length} dias e ${plan.totalExercises} exercícios foram carregados.`);$("workoutImportCard").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"nearest"});}
+function ensureWorkoutImportPreviewUi(forceFallback=false){
+ if(!forceFallback&&$("workoutImportPreview"))return;
+ if(!$("workoutImportFallbackModal")){
+  const modal=document.createElement("div");modal.id="workoutImportFallbackModal";
+  modal.style.cssText="position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.76);display:none;align-items:center;justify-content:center;padding:16px;overflow:auto";
+  modal.innerHTML='<div id="workoutImportFallbackCard" role="dialog" aria-modal="true" aria-labelledby="workoutImportFallbackTitle" style="background:var(--card,#17191f);color:var(--text,#fff);border:1px solid var(--line,rgba(255,255,255,.12));border-radius:20px;padding:20px;width:min(100%,620px);max-height:90vh;overflow:auto;box-shadow:0 20px 70px rgba(0,0,0,.4)"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><div><div class="eyebrow">PLANO PERSONALIZADO</div><h3 id="workoutImportFallbackTitle" style="margin:4px 0">Prévia do plano de treino</h3></div><button type="button" id="workoutImportFallbackClose" class="btn ghost" aria-label="Fechar">✕</button></div><p id="workoutImportFallbackFileName" class="sub"></p><div id="workoutImportFallbackSummary"></div><div id="workoutImportFallbackDays" style="display:grid;gap:10px;margin:14px 0"></div><div id="workoutImportFallbackStatus" role="status" aria-live="polite" style="padding:10px;border-radius:10px;background:rgba(128,128,128,.12);margin:10px 0"></div><div id="workoutImportFallbackPreview"><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><button type="button" id="workoutImportFallbackApply" class="btn">Importar e substituir plano atual</button><button type="button" id="workoutImportFallbackCancel" class="btn ghost">Cancelar</button></div><p style="font-size:12px;opacity:.75;margin-top:12px">O histórico de sessões, cargas e progresso será mantido. As marcações de conclusão da semana serão reiniciadas.</p></div></div>';
+  document.body.appendChild(modal);
+  modal.addEventListener("click",event=>{if(event.target===modal)closeWorkoutImportPreview();});
+  $("workoutImportFallbackClose").addEventListener("click",closeWorkoutImportPreview);
+  $("workoutImportFallbackCancel").addEventListener("click",closeWorkoutImportPreview);
+  $("workoutImportFallbackApply").addEventListener("click",event=>{event.preventDefault();event.stopPropagation();importWorkoutPlan();});
+ }
+ $("workoutImportFallbackModal").style.display="flex";
+}
+function showWorkoutImportPreview(parsed,fileName,forceFallback=false){
+ ensureWorkoutImportPreviewUi(forceFallback);pendingWorkoutImport=parsed;
+ const fallback=!!forceFallback||!$("workoutImportPreview");
+ const id=name=>"workoutImport"+(fallback?"Fallback":"")+name;
+ const fileNameEl=$(id("FileName")),summaryEl=$(id("Summary")),daysEl=$(id("Days"));
+ if(!fileNameEl||!summaryEl||!daysEl)throw new Error("A janela de prévia do plano não foi montada corretamente. Feche a janela e tente novamente.");
+ fileNameEl.textContent=fileName;
+ summaryEl.innerHTML='<div class="workout-import-summary"><div class="workout-import-stat"><span>Plano</span><strong>'+esc(parsed.name)+'</strong></div><div class="workout-import-stat"><span>Dias de treino</span><strong>'+parsed.days.length+'</strong></div><div class="workout-import-stat"><span>Exercícios</span><strong>'+parsed.totalExercises+'</strong></div></div>'+(parsed.objective?'<p class="sub" style="margin:0 0 8px">Objetivo: '+esc(parsed.objective)+'</p>':"");
+ daysEl.innerHTML=parsed.days.map((day,index)=>'<div class="workout-import-day"><strong>'+ (index+1)+'. '+esc(day.day)+' — '+esc(day.title)+'</strong><p>'+day.ex.map(ex=>esc(ex[0])+' · '+esc(ex[1])+' · '+esc(ex[2])+' · descanso '+esc(ex[3])).slice(0,8).join("<br>")+(day.ex.length>8?'<br>+ '+(day.ex.length-8)+' exercício(s)':"")+'</p></div>').join("");
+ const preview=$(id("Preview"));if(preview)preview.hidden=false;
+ if(fallback){const status=$("workoutImportFallbackStatus");if(status){status.textContent="Arquivo lido e validado. Confira a prévia antes de importar.";status.style.display="block";}}
+ else workoutImportInfo("Arquivo lido e validado. Confira a prévia antes de importar.");
+}
+function importWorkoutPlan(){
+ if(!pendingWorkoutImport)return;
+ if(state.sessionActive){alert("Finalize ou saia da sessão de treino em andamento antes de importar outro plano. Seus registros atuais não serão alterados.");return;}
+ const plan=pendingWorkoutImport,plannedDays=Array.isArray(plan.days)?plan.days.length:0;
+ const plannedExercises=(plan.days||[]).reduce((n,day)=>n+(Array.isArray(day.ex)?day.ex.length:0),0);
+ if(!plannedDays||plannedDays>7||plannedExercises!==Number(plan.totalExercises)||plan.days.some(day=>!Array.isArray(day.ex)||!day.ex.length)){const message="O plano não passou na verificação final. Nenhum dado foi alterado.";workoutImportError(message);alert(message);return;}
+ if(!confirm("Importar “"+plan.name+"” e substituir o plano ativo deste perfil?\n\n"+plannedDays+" dias · "+plannedExercises+" exercícios.\n\nO histórico de sessões, cargas e progresso será preservado. As marcações de conclusão da semana serão reiniciadas."))return;
+ const previousState=JSON.parse(JSON.stringify(state)),previousProfileData=profiles[activeProfileId]?.data?JSON.parse(JSON.stringify(profiles[activeProfileId].data)):null;
+ const storageKeys=[STORE,PROFILE_STORE,ACTIVE_PROFILE_STORE,"formaLastLocalSaveV1","formaPendingWorkoutPlanSyncV1"],previousStorage={};
+ for(const key of storageKeys)previousStorage[key]=localStorage.getItem(key);
+ try{
+  if(!activeProfileId||!profiles[activeProfileId])throw new Error("Não foi possível identificar o perfil ativo.");
+  state.generatedWorkoutPlan=plan.days.map(day=>({day:String(day.day),short:String(day.short||day.day),title:String(day.title||day.day),sub:String(day.sub||""),ex:day.ex.map(ex=>ex.slice(0,4).map(value=>String(value??"")))}));
+  state.workoutPlanMetadata=plan.metadata||null;
+  const incomingLibrary=Array.isArray(plan.metadata?.exerciseLibrary)?plan.metadata.exerciseLibrary:[];
+  state.customExercises=Array.isArray(state.customExercises)?state.customExercises:[];
+  const existingCatalogNames=new Set((typeof window.getExerciseCatalog==="function"?window.getExerciseCatalog():[]).map(x=>normalizeText(x.name)));
+  for(const raw of incomingLibrary){
+   const name=String(raw.name||"").trim();if(!name)continue;
+   const id="import_"+name.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
+   if(state.customExercises.some(x=>x.id===id||normalizeText(x.name)===normalizeText(name))||existingCatalogNames.has(normalizeText(name)))continue;
+   const focus=String(raw.focus||"").trim()||inferMuscleFocus(name,raw);if(/pendente de confirmacao/i.test(normalizeMuscleText(focus)))continue;
+   state.customExercises.push({id,name,muscle:String(raw.muscle||"Não especificado"),focus,secondary:Array.isArray(raw.secondary)?raw.secondary:String(raw.secondary||"").split(/[;,|]/).map(x=>x.trim()).filter(Boolean),equipment:String(raw.equipment||"Não especificado"),type:String(raw.type||"Isolado"),level:String(raw.level||"Não especificado"),pattern:String(raw.pattern||"Não especificado"),tips:Array.isArray(raw.tips)?raw.tips:String(raw.tips||"").split(/[\n;|]/).map(x=>x.trim()).filter(Boolean),errors:Array.isArray(raw.errors)?raw.errors:String(raw.errors||"").split(/[\n;|]/).map(x=>x.trim()).filter(Boolean),alternatives:Array.isArray(raw.alternatives)?raw.alternatives:String(raw.alternatives||"").split(/[;,|]/).map(x=>x.trim()).filter(Boolean),sets:String(raw.sets||"3"),reps:String(raw.reps||"8–12"),rest:String(raw.rest||"90 s"),notes:String(raw.notes||"")});
+  }
+  if(typeof window.applyImportedExercises==="function"){const customs=state.customExercises.map(x=>({...x,focus:String(x.focus||"").trim()||inferMuscleFocus(x.name,x),secondary:Array.isArray(x.secondary)?x.secondary:[],tips:Array.isArray(x.tips)?x.tips:[],errors:Array.isArray(x.errors)?x.errors:[],alternatives:Array.isArray(x.alternatives)?x.alternatives:[]}));window.applyImportedExercises(customs);}
+  state.exerciseFocusOverrides={...(state.exerciseFocusOverrides||{}),...(plan.focusOverrides||{})};
+  state.planTitle=String(plan.name||"Plano personalizado");state.planObjective=String(plan.objective||"");
+  state.customWorkouts={};state.workoutDefaults={};state.selected=0;state.completed={};
+  state.sessionActive=false;state.sessionId=null;state.sessionStartedAt=null;state.sessionFinishedAt=null;state.sessionDay=0;state.sessionExercise=0;state.sessionSet=0;state.guidedMode=false;state.guidedExercise=0;
+  applyProfileEdits();
+  if(workouts.length!==plannedDays||workouts.reduce((n,day)=>n+day.ex.length,0)!==plannedExercises)throw new Error("A estrutura ativa não corresponde à prévia. Nenhum dado foi salvo.");
+  workouts.forEach((day,index)=>{if(day.ex.length)state.workoutDefaults[index]={sets:String(day.ex[0][1]),reps:String(day.ex[0][2]),rest:String(day.ex[0][3])};});
+  const expectedSignature=workoutPlanSignature(state.generatedWorkoutPlan);
+  localStorage.setItem("formaPendingWorkoutPlanSyncV1",JSON.stringify({profileId:activeProfileId,signature:expectedSignature,createdAt:new Date().toISOString()}));
+  if(!save())throw new Error("O navegador não confirmou a gravação local do plano.");
+  const localApp=JSON.parse(localStorage.getItem(STORE)||"null"),localProfiles=JSON.parse(localStorage.getItem(PROFILE_STORE)||"null"),localActive=localStorage.getItem(ACTIVE_PROFILE_STORE);
+  const savedPlan=localApp?.generatedWorkoutPlan,profilePlan=localProfiles?.[activeProfileId]?.data?.generatedWorkoutPlan;
+  const count=arr=>Array.isArray(arr)?arr.reduce((n,day)=>n+(Array.isArray(day.ex)?day.ex.length:0),0):0;
+  if(localActive!==activeProfileId||!Array.isArray(savedPlan)||savedPlan.length!==plannedDays||count(savedPlan)!==plannedExercises||!Array.isArray(profilePlan)||profilePlan.length!==plannedDays||count(profilePlan)!==plannedExercises||workoutPlanSignature(savedPlan)!==expectedSignature||workoutPlanSignature(profilePlan)!==expectedSignature)throw new Error("A conferência não encontrou o mesmo plano completo no aplicativo e no perfil ativo.");
+  if(workouts.length!==plannedDays||workouts.reduce((n,day)=>n+day.ex.length,0)!==plannedExercises)throw new Error("A ficha não permaneceu ativa após a gravação.");
+ }catch(error){
+  console.error("FORMA: falha ao persistir plano de treino",error);
+  state=previousState;
+  if(previousProfileData&&profiles[activeProfileId])profiles[activeProfileId].data=previousProfileData;
+  applyProfileEdits();
+  for(const key of storageKeys){try{if(previousStorage[key]===null)localStorage.removeItem(key);else localStorage.setItem(key,previousStorage[key]);}catch(rollbackError){console.error("FORMA: falha ao restaurar "+key,rollbackError);}}
+  renderWeekButtons();renderWorkout();renderWorkoutImportCurrent();
+  const message="Não foi possível salvar o plano: "+(error?.message||"erro inesperado")+". Seus dados anteriores foram preservados.";
+  workoutImportError(message);alert(message);return;
+ }
+ // O plano já está gravado e conferido. Falhas visuais não podem desfazer a gravação.
+ let uiError=null;
+ try{
+  closeWorkoutImportPreview();
+  if(typeof window.formaCloseFilesModal==="function")window.formaCloseFilesModal();
+  showTab("treino");setWorkoutMode("musculacao");
+  renderWeekButtons();renderWorkout();updateDashboard();renderProgress();renderWorkoutImportCurrent();
+ }catch(error){uiError=error;console.error("FORMA: plano salvo, mas houve falha ao atualizar a interface",error);}
+ alert("Plano importado e salvo neste perfil: "+plannedDays+" dias e "+plannedExercises+" exercícios."+(uiError?" A ficha foi gravada; recarregue o aplicativo para atualizar a tela.":""));
+ if(!uiError)console.info("FORMA workout import verified",{profileId:activeProfileId,days:plannedDays,exercises:plannedExercises,signature:workoutPlanSignature(state.generatedWorkoutPlan)});
+}
 function parseWorkoutTablePdfText(source){
  const raw=String(source||"").replace(/\u00a0/g," ").replace(/\r/g,"");
- if(!/^\s*SESS[ÃA]O\s+\d+\s*[—–-]\s*ORGANIZAÇÃO\b/im.test(raw))return null;
+ if(!/^\s*SESS[ÃA]O\s+\d+\s*(?:[—–-]|[·•])\s*ORGANIZAÇÃO\b/im.test(raw))return null;
  const lines=raw.split(/\n+/).map(x=>x.replace(/\s+$/,"").trim()).filter(Boolean);
  const clean=x=>String(x||"").replace(/\s+/g," ").trim();
  const fieldValue=(block,label)=>{
@@ -1934,7 +2086,7 @@ function parseWorkoutTablePdfText(source){
  }
  const sessionStarts=[];
  for(let i=0;i<lines.length;i++){
-  const m=lines[i].match(/^SESS[ÃA]O\s+(\d+)\s*[—–-]\s*ORGANIZAÇÃO\s*\(([^)]+)\)/i);
+  const m=lines[i].match(/^SESS[ÃA]O\s+(\d+)\s*(?:[—–-]|[·•])\s*ORGANIZAÇÃO(?:\s*\(([^)]+)\))?/i);
   if(m)sessionStarts.push({index:i,number:Number(m[1]),day:clean(m[2]).replace(/\s*[—–-]\s*SESSÃO BÔNUS.*$/i,"").replace(/\s*\(.*$/,"")});
  }
  if(!sessionStarts.length)throw new Error("O PDF contém detalhes de treino, mas não encontrei cabeçalhos de sessão reconhecíveis.");
@@ -1974,7 +2126,7 @@ function parseWorkoutTablePdfText(source){
    const suppliedFocus=lib?.focus||lib?.muscle||"";
    exercises.push({name,sets,reps,rest:restText,focus:suppliedFocus});
   }
-  const dayName=session.day.replace(/\s+/g," ").trim();
+  const dayName=(session.day||fieldValue(block,"Dia da semana / identificação")||"Treino "+(si+1)).replace(/\s+/g," ").trim();
   days.push({day:dayName,short:dayName.replace(/-feira$/i,"").slice(0,3).toUpperCase(),title,subtitle:[focus,duration,warmup,notes].filter(Boolean).join(" · "),exercises});
  }
  const normalized=normalizeWorkoutImport({
@@ -2016,7 +2168,48 @@ function parseWorkoutPlainPdfText(source){
  const objective=(lines.find(x=>/^Objetivo\s*:/i.test(x))||"").replace(/^Objetivo\s*:\s*/i,"").trim();
  return normalizeWorkoutImport({format:"FORMA_WORKOUT_PLAN",version:1,name,objective,days:days.map(d=>({day:d.day,title:d.title,subtitle:d.subtitle,exercises:d.exercises})),exerciseLibrary:library});
 }
+function parseWorkoutAcroFormFields(source){
+ const raw=String(source||"");
+ if(!/\[FORM FIELD\]\s*workout_(?:name|day_\d+_day|ex_\d+_\d+_name)\s*:/i.test(raw))return null;
+ const fields={};
+ for(const match of raw.matchAll(/^\s*\[FORM FIELD\]\s*([a-z0-9_]+)\s*:\s*(.*)$/gim))fields[match[1]]=String(match[2]||"").trim();
+ const read=key=>String(fields[key]??"").trim();
+ const dayIndexes=[...new Set(Object.keys(fields).map(key=>{const m=key.match(/^workout_day_(\d+)_day$/);return m?Number(m[1]):null;}).filter(Number.isInteger))].sort((a,b)=>a-b);
+ if(!dayIndexes.length)throw new Error("O PDF contém campos do modelo FORMA, mas nenhum dia foi preenchido.");
+ if(dayIndexes.length>7)throw new Error("O modelo contém mais de sete sessões; o FORMA aceita até sete dias.");
+ const libraryIndexes=[...new Set(Object.keys(fields).map(key=>{const m=key.match(/^workout_lib_(\d+)_name$/);return m?Number(m[1]):null;}).filter(Number.isInteger))].sort((a,b)=>a-b);
+ const library=libraryIndexes.map(i=>({name:read("workout_lib_"+i+"_name"),muscle:read("workout_lib_"+i+"_muscle"),focus:read("workout_lib_"+i+"_focus"),secondary:read("workout_lib_"+i+"_secondary"),equipment:read("workout_lib_"+i+"_equipment"),type:read("workout_lib_"+i+"_type"),level:read("workout_lib_"+i+"_level"),pattern:read("workout_lib_"+i+"_pattern"),tips:read("workout_lib_"+i+"_tips"),errors:read("workout_lib_"+i+"_errors"),alternatives:read("workout_lib_"+i+"_alternatives"),notes:read("workout_lib_"+i+"_notes")})).filter(x=>x.name);
+ const focusByName=new Map(library.map(x=>[normalizeText(x.name),x.focus||x.muscle||""]));
+ const days=[];
+ for(const di of dayIndexes){
+  const prefix="workout_day_"+di+"_";
+  const dayName=read(prefix+"day");
+  if(!dayName)continue;
+  const exerciseIndexes=[...new Set(Object.keys(fields).map(key=>{const m=key.match(new RegExp("^workout_ex_"+di+"_(\\d+)_name$"));return m?Number(m[1]):null;}).filter(Number.isInteger))].sort((a,b)=>a-b);
+  const exercises=[];
+  for(const ei of exerciseIndexes){
+   const ep="workout_ex_"+di+"_"+ei+"_";
+   const name=read(ep+"name");if(!name)continue;
+   const sets=read(ep+"sets"),reps=read(ep+"reps"),rest=read(ep+"rest");
+   if(!/^\\d{1,2}$/.test(sets)||Number(sets)<1||Number(sets)>12)throw new Error(dayName+", "+name+": o campo de séries deve conter um número inteiro de 1 a 12.");
+   if(!reps)throw new Error(dayName+", "+name+": o campo de repetições está vazio.");
+   const focus=focusByName.get(normalizeText(name))||"";
+   exercises.push({name,sets:Number(sets),reps,rest:rest||"—",focus,load:read(ep+"load"),cadence:read(ep+"cadence"),rir:read(ep+"rir"),method:read(ep+"method"),unilateral:read(ep+"unilateral"),warmupSets:read(ep+"warmup"),progression:read(ep+"progression"),notes:read(ep+"notes"),setPrescription:read(ep+"set_prescription")});
+  }
+  if(!exercises.length)throw new Error(dayName+": nenhum exercício preenchido foi encontrado nos campos do modelo.");
+  days.push({day:dayName,short:dayName.replace(/-feira$/i,"").slice(0,3).toUpperCase(),title:read(prefix+"title")||dayName,sub:[read(prefix+"focus"),read(prefix+"duration"),read(prefix+"warmup"),read(prefix+"notes")].filter(Boolean).join(" · "),ex:exercises.map(ex=>[ex.name,ex.sets+" "+(ex.sets===1?"série":"séries"),ex.reps,ex.rest])});
+ }
+ if(!days.length)throw new Error("Não há sessões completas no modelo de plano de treino.");
+ const totalExercises=days.reduce((n,d)=>n+d.ex.length,0);
+ const metadata={format:"FORMA_WORKOUT_PLAN",version:1,description:read("workout_description"),level:read("workout_level"),frequency:read("workout_frequency"),duration:read("workout_duration"),split:read("workout_split"),methodology:read("workout_methodology"),warmup:read("workout_warmup"),progression:read("workout_progression"),recovery:read("workout_recovery"),notes:read("workout_notes"),exerciseLibrary:library,days:days.map((day,di)=>({day:day.day,title:day.title,exercises:day.ex.map((ex,ei)=>{const idx=dayIndexes[di];const src={};for(const [key,field] of Object.entries({load:"load",cadence:"cadence",rir:"rir",method:"method",unilateral:"unilateral",warmupSets:"warmup",progression:"progression",notes:"notes",setPrescription:"set_prescription"}))src[key]=fields["workout_ex_"+idx+"_"+ei+"_"+field]||"";return {name:ex[0],sets:ex[1],reps:ex[2],rest:ex[3],...src};})}))};
+ const focusOverrides={};for(const item of library)if(item.name&&item.focus)focusOverrides[normalizeMuscleText(item.name)]=item.focus;
+ return {name:read("workout_name")||"Plano personalizado",objective:read("workout_objective"),days,totalExercises,focusOverrides,metadata};
+}
 function parseWorkoutPdfText(source){
+ const acroFormParsed=parseWorkoutAcroFormFields(source);
+ if(acroFormParsed)return acroFormParsed;
+ const formaTemplateParsed=parseFormaWorkoutTemplateTablePdfText(source);
+ if(formaTemplateParsed)return formaTemplateParsed;
  const tableParsed=parseWorkoutTablePdfText(source);
  if(tableParsed)return tableParsed;
  const plainParsed=parseWorkoutPlainPdfText(source);
@@ -2069,7 +2262,7 @@ function parseWorkoutPdfText(source){
  return normalizeWorkoutImport({format:"FORMA_WORKOUT_PLAN",version:1,name:"Plano personalizado",objective:objectiveMatch?objectiveMatch[1].trim():"",days:days.map(d=>({day:d.day,title:d.title,subtitle:d.subtitle,exercises:d.exercises})),exerciseLibrary:library});
 }
 
-function parseReadableWorkoutPlan(source){
+function parseReadableWorkoutPlanLegacy(source){
  const lines=String(source||"").replace(/^\uFEFF/,"").split(/\r?\n/);
  let name="Plano personalizado",objective="",currentDay=null,days=[],currentExerciseCount=0;
  const flushDay=()=>{if(currentDay){if(!currentDay.exercises.length)throw new Error(`O dia “${currentDay.day}” não tem exercícios. Adicione ao menos um exercício ou remova esse dia.`);days.push(currentDay);currentDay=null;}};
@@ -2090,7 +2283,7 @@ function parseReadableWorkoutPlan(source){
    const sets=get(/^(?:s[eé]ries|series)\s*:\s*(\d+)$/i,"séries: número");
    const reps=get(/^(?:repeti[cç][õo]es|reps?)\s*:\s*(\d+(?:\s*[-–—]\s*\d+)?)$/i,"repetições: 8-12");
    const rest=get(/^descanso\s*:\s*(\d+(?:\s*[-–—]\s*\d+)?\s*(?:s|segundos?|min(?:utos?)?)?)$/i,"descanso: 90 s");const focusPiece=pieces.slice(1).map(x=>x.match(/^(?:foco|focus)\s*:\s*(.+)$/i)).find(Boolean);
-   currentDay.exercises.push({name:pieces[0],sets:Number(sets),reps:reps.replace(/\s+/g," "),rest:rest.replace(/\s+/g," "),focus:focusPiece?focusPiece[1].trim():""});
+   const importedExercise={name:pieces[0],sets:Number(sets),reps:reps.replace(/\s+/g," "),rest:rest.replace(/\s+/g," "),focus:focusPiece?focusPiece[1].trim():""};pieces.slice(1).forEach(function(piece){const field=piece.match(/^([^:]+)\s*:\s*(.*)$/);if(field){const key=field[1].trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"_");if(key&&!["series","repeticoes","reps","descanso","intervalo","foco","focus"].includes(key))importedExercise[key]=field[2].trim();}});currentDay.exercises.push(importedExercise);
   }
  }
  flushDay();
@@ -2188,7 +2381,7 @@ function initNutritionImport(){
  renderNutritionImportedPlan();
 }
 
-function initWorkoutImport(){$("chooseWorkoutImport").addEventListener("click",()=>{if(state.sessionActive){alert("Finalize a sessão em andamento antes de importar outro plano.");return;}$("workoutImportFile").click();});$("workoutImportFile").addEventListener("change",async()=>{const file=$("workoutImportFile").files?.[0];if(!file)return;$("workoutImportPreview").hidden=true;pendingWorkoutImport=null;workoutImportInfo("Arquivo recebido: "+file.name+". Iniciando leitura…");try{if(file.size>15*1024*1024)throw new Error("O arquivo ultrapassa o limite de 15 MB.");const isPdf=/\.pdf$/i.test(file.name)||file.type==="application/pdf";const isJson=/\.json$/i.test(file.name)||file.type==="application/json";const content=isPdf?await readFormaImportPdfText(file):await file.text();workoutImportInfo("Arquivo lido. Validando estrutura do plano…");let parsed;if(isJson||/^\s*[\[{]/.test(content)){parsed=normalizeWorkoutImport(JSON.parse(content));}else{parsed=parseWorkoutPdfText(content)||parseReadableWorkoutPlan(content);}if(!parsed||!Array.isArray(parsed.days)||!parsed.days.length)throw new Error("O arquivo foi lido, mas não foi possível identificar dias e exercícios. Nenhum dado foi alterado.");showWorkoutImportPreview(parsed,file.name);$("workoutImportPreview").scrollIntoView({behavior:"smooth",block:"nearest"});}catch(error){console.error("FORMA: falha na importação do plano de treino",error);workoutImportError("Falha na importação: "+(error?.message||"não foi possível interpretar o arquivo")+". Seu plano atual não foi alterado.");$("workoutImportStatus").scrollIntoView({behavior:"smooth",block:"nearest"});}finally{$("workoutImportFile").value="";}});$("applyWorkoutImport").addEventListener("click",importWorkoutPlan);$("cancelWorkoutImport").addEventListener("click",()=>{closeWorkoutImportPreview();workoutImportInfo("Importação cancelada. O plano atual não foi alterado.");});$("downloadWorkoutTemplate").addEventListener("click",()=>{window.downloadPdfTemplate("workout");workoutImportInfo("Modelo PDF de plano de treino gerado. O documento contém campos editáveis, estrutura FORMA e instruções específicas para a IA. Revise a prévia ao importar.");return;
+function initWorkoutImport(){$("chooseWorkoutImport").addEventListener("click",()=>{if(state.sessionActive){alert("Finalize a sessão em andamento antes de importar outro plano.");return;}$("workoutImportFile").click();});$("workoutImportFile").addEventListener("change",async()=>{const file=$("workoutImportFile").files?.[0];if(!file)return;$("workoutImportPreview").hidden=true;pendingWorkoutImport=null;workoutImportInfo("Arquivo recebido: "+file.name+". Iniciando leitura…");try{if(file.size>15*1024*1024)throw new Error("O arquivo ultrapassa o limite de 15 MB.");const isPdf=/\.pdf$/i.test(file.name)||file.type==="application/pdf";const isJson=/\.json$/i.test(file.name)||file.type==="application/json";const content=isPdf?await readFormaImportPdfText(file):await file.text();workoutImportInfo("Arquivo lido. Validando estrutura do plano…");let parsed;if(isJson||/^\s*[\[{]/.test(content)){parsed=normalizeWorkoutImport(JSON.parse(content));}else{parsed=parseWorkoutPdfText(content)||parseReadableWorkoutPlan(content);}if(!parsed||!Array.isArray(parsed.days)||!parsed.days.length)throw new Error("O arquivo foi lido, mas não foi possível identificar dias e exercícios. Nenhum dado foi alterado.");showWorkoutImportPreview(parsed,file.name);$("workoutImportPreview").scrollIntoView({behavior:"smooth",block:"nearest"});}catch(error){console.error("FORMA: falha na importação do plano de treino",error);workoutImportError("Falha na importação: "+(error?.message||"não foi possível interpretar o arquivo")+". Seu plano atual não foi alterado.");$("workoutImportStatus").scrollIntoView({behavior:"smooth",block:"nearest"});}finally{$("workoutImportFile").value="";}});$("applyWorkoutImport").addEventListener("click",event=>{event.preventDefault();event.stopPropagation();importWorkoutPlan();});$("cancelWorkoutImport").addEventListener("click",()=>{closeWorkoutImportPreview();workoutImportInfo("Importação cancelada. O plano atual não foi alterado.");});$("downloadWorkoutTemplate").addEventListener("click",()=>{window.downloadPdfTemplate("workout");workoutImportInfo("Modelo PDF de plano de treino gerado. O documento contém campos editáveis, estrutura FORMA e instruções específicas para a IA. Revise a prévia ao importar.");return;
   const readable=`# Plano: Exemplo — plano personalizado
 Objetivo: Hipertrofia e condicionamento
 
@@ -2250,7 +2443,7 @@ function parseFormaHumanPdfRows(source){
  const formLines=text.split(/\r?\n/).map(x=>x.trim()).filter(x=>/^\[FORM FIELD\]\s*/i.test(x));
  if(formLines.length){const record={};for(const line of formLines){const m=line.replace(/^\[FORM FIELD\]\s*/i,'').match(/^([^:：]+)\s*[:：]\s*(.*)$/);if(!m)continue;const key=formaImportCanonicalKey(m[1]);if(key)record[key]=m[2].replace(/\\n/g,'\n').trim();}if(record.name||record.meal_name||record.food_name)return [record];}
  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- const splitCells=line=>{if(line.includes('|'))return line.split('|').map(x=>x.trim()).filter((x,i,a)=>!(i===0&&!x)&&!(i===a.length-1&&!x));if(line.includes('\t'))return line.split(/\t+/).map(x=>x.trim());if(/\s{2,}/.test(line))return line.split(/\s{2,}/).map(x=>x.trim());return [];};
+ const splitCells=line=>{if(line.includes('|'))return line.split('|').map(x=>x.trim()).filter((x,i,a)=>!(i===0&&!x)&&!(i===a.length-1&&!x));if(line.includes('\t'))return line.split(/\t+/).map(x=>x.trim());if(/\s{2,}/.test(line))return line.split(/\t+|\s{2,}/).map(x=>x.trim());return [];};
  for(let h=0;h<Math.min(lines.length,30);h++){
   const cells=splitCells(lines[h]);if(cells.length<3)continue;const headers=cells.map(formaImportCanonicalKey);
   if(!headers.some(x=>['name','meal_name','food_name'].includes(x))||!headers.some(x=>['k','p','c','f','equipment','muscle','amount','sets','reps'].includes(x)))continue;
@@ -2281,7 +2474,74 @@ function parseLibraryFileText(text, fileName){
  return lines.map(line=>Object.fromEntries(parseLine(line).map((v,i)=>[headers[i]||('campo_'+i),v])));
 }
 function importNumeric(v){if(v===undefined||v===null||v==='')return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)?n:null;}
-async function importLibraryFile(input, kind){const file=input.files&&input.files[0];if(!file)return;try{const rows=parseLibraryFileText(await readFormaImportPdfText(file),file.name);if(!rows.length)throw new Error('Não encontrei uma lista de registros. Use um PDF com tabela ou dados estruturados.');let added=0,updated=0,skipped=0,unclassified=[];
+function parseCondicionamentoWorkoutPdfText(source,fileName){
+ const raw=String(source||"").replace(/\u00a0/g," ").replace(/\r/g,"");
+ if(!/^Ficha de Treino\s*[—–-]\s*Condicionamento/im.test(raw)||!/^Treino\s+[A-E](?:\t+|\s{2,}).+/im.test(raw))return null;
+ const lines=raw.split(/\n+/),days=[];let current=null,pendingHeader=null,supersetSets=null,supersetRemaining=0,pendingName=null,started=false;
+ const clean=x=>String(x||"").replace(/\s+/g," ").trim();
+ const doseRe=/^(?:(\d+)\s*[x×]\s*)?(\d+)\s*(rep|reps|seg|s)$/i;
+ const addExercise=(name,dose)=>{
+  name=clean(name).replace(/^[•·]\s*/,"");const m=clean(dose).match(doseRe);
+  if(!name||!m||!current)return;
+  if(/^cardio$/i.test(name)){if(/seg|s/i.test(m[3]))current.sub="Cardio final: "+Math.round(Number(m[2])/60)+" min";return;}
+  const sets=Number(supersetRemaining>0?supersetSets:(m[1]||1)),amount=Number(m[2]),unit=/^rep/i.test(m[3])?"reps":"seg";
+  const label=supersetRemaining>0?name+" (Supersérie "+supersetSets+"x)":name;
+  current.ex.push([label,sets+" "+(sets===1?"série":"séries"),amount+" "+unit,"—"]);
+  if(supersetRemaining>0){supersetRemaining--;if(!supersetRemaining)supersetSets=null;}
+ };
+ for(const rawLine of lines){
+  const line=String(rawLine||"").trim();if(!line)continue;
+  const dayMatch=line.match(/^Treino\s+([A-E])(?:\t+|\s{2,})(.+)$/i);
+  if(!started){
+   if(dayMatch)pendingHeader={day:"Treino "+dayMatch[1].toUpperCase(),short:dayMatch[1].toUpperCase(),title:clean(dayMatch[2]),sub:"",ex:[]};
+   if(/^#\s+Exercício\b/i.test(line)||/^#\s+Exercício\s+Séries/i.test(line)||/^#\s+Exerc[ií]cio/i.test(line)){started=true;current=pendingHeader;if(current)days.push(current);}
+   continue;
+  }
+  if(dayMatch){current={day:"Treino "+dayMatch[1].toUpperCase(),short:dayMatch[1].toUpperCase(),title:clean(dayMatch[2]),sub:"",ex:[]};days.push(current);supersetSets=null;supersetRemaining=0;pendingName=null;continue;}
+  if(!current)continue;
+  const superMatch=line.match(/^SUPERSET\s*\((\d+)\s*[x×]\s*\)$/i);
+  if(superMatch){supersetSets=Number(superMatch[1]);supersetRemaining=2;continue;}
+  const cells=line.split(/\t+|\s{2,}/).map(clean).filter(Boolean);
+  if(pendingName){
+   const doseCell=cells.find(x=>doseRe.test(x));
+   if(doseCell){addExercise(pendingName,doseCell);pendingName=null;continue;}
+   if(doseRe.test(line)){addExercise(pendingName,line);pendingName=null;continue;}
+  }
+  const first=cells[0]||"";
+  const numbered=first.match(/^(\d{1,2})\s+(.+)$/);
+  const numericOnly=first.match(/^\d{1,2}$/);
+  const bullet=first.match(/^[•·]\s*(.+)$/);
+  if(numbered||numericOnly||bullet){
+   const name=numbered?numbered[2]:numericOnly?(cells[1]||"").replace(/^[•·]\s*/,""):bullet[1];
+   const doseCell=cells.slice(numbered||bullet?1:2).find(x=>doseRe.test(x));
+   if(doseCell)addExercise(name,doseCell);
+   else pendingName=name;
+   continue;
+  }
+  if(doseRe.test(line)&&pendingName){addExercise(pendingName,line);pendingName=null;}
+ }
+ if(!days.length)return null;
+ if(pendingName)throw new Error("A última linha da ficha não trouxe séries/repetições ou duração para o exercício "+pendingName+".");
+ for(const day of days)if(!day.ex.length)throw new Error(day.day+": não encontrei exercícios na tabela.");
+ const totalExercises=days.reduce((n,d)=>n+d.ex.length,0);
+
+ return {name:"Ficha de Treino ABCDE — Condicionamento",objective:"Condicionamento",days,totalExercises,focusOverrides:{},metadata:{sourceFile:String(fileName||""),format:"Ficha tabular ABCDE",notes:"Intervalos entre séries não informados na ficha. Exercícios por tempo permanecem identificados em segundos. Superséries identificadas no nome dos exercícios."}};
+}
+function looksLikeWorkoutPlanDocument(source,fileName){
+ const text=String(source||'');
+ if(/^\s*[\[{]/.test(text)){try{const data=JSON.parse(text),root=data&&data.plan&&typeof data.plan==='object'?data.plan:data;return !!(data&&(data.format==='FORMA_WORKOUT_PLAN'||data.format==='FORMA_WORKOUT_PLAN_V1'||Array.isArray(root.days)||Array.isArray(root.workouts)));}catch(_){}}
+ const hasDays=/\[FORM FIELD\]\s*workout_(?:name|day_\d+_day)\s*:/im.test(text)||/^##\s+.+/m.test(text)||/^SESS[ÃA]O\s+\d+\s*[—–-]\s*ORGANIZAÇÃO/im.test(text)||/^SESS[ÃA]O\s+\d+\s*[·•]\s*(?:ORGANIZAÇÃO|EXERCÍCIO)/im.test(text)||/^.+\s*[—–-]\s*Membros superiores/im.test(text)||/^Ficha de Treino\s*[—–-]\s*Condicionamento/im.test(text)||/^(?:\d{1,2}[.)]\s*)?(?:Treino\s+[A-G]|Dia\s+\d+|Segunda(?:-feira)?|Terça(?:-feira)?|Quarta(?:-feira)?|Quinta(?:-feira)?|Sexta(?:-feira)?|Sábado|Domingo)\s*[—–-]/im.test(text);
+ const hasTableHeader=/(?:#\s*)?Exerc[ií]cio[\s\S]{0,100}S[eé]ries[\s\S]{0,100}(?:Repeti[cç][õo]es|Reps?)/i.test(text);
+ const hasExercisePrescription=/(?:s[eé]ries\s*:|n[uú]mero\s+de\s+s[eé]ries|repeti[cç][õo]es\s*(?:\/\s*faixa)?\s*:|descanso\s+entre\s+s[eé]ries|\d{1,2}\s*[x×]\s*\d{1,3})/i.test(text)||hasTableHeader;
+ return hasDays&&hasExercisePrescription;
+}
+async function importLibraryFile(input, kind){const file=input.files&&input.files[0];if(!file)return;try{const rawText=await readFormaImportPdfText(file);if(kind==='exercise'&&looksLikeWorkoutPlanDocument(rawText,file.name)){
+  let plan=null;
+  if(/^\s*[\[{]/.test(rawText)){const payload=JSON.parse(rawText);if(payload&&(payload.format==='FORMA_WORKOUT_PLAN'||payload.format==='FORMA_WORKOUT_PLAN_V1'||payload.days||payload.workouts||payload.plan&&(payload.plan.days||payload.plan.workouts)))plan=normalizeWorkoutImport(payload);}
+  if(!plan)plan=parseCondicionamentoWorkoutPdfText(rawText,file.name)||parseWorkoutPdfText(rawText)||parseReadableWorkoutPlan(rawText);
+  if(!plan)throw new Error('Este documento tem estrutura de plano de treino, mas suas sessões não puderam ser interpretadas. Ele não será cadastrado como exercício individual.');
+  showWorkoutImportPreview(plan,file.name,true);return;
+ }const rows=parseLibraryFileText(rawText,file.name);if(!rows.length)throw new Error('Não encontrei uma lista de registros. Use um PDF com tabela ou dados estruturados.');let added=0,updated=0,skipped=0,unclassified=[];
  if(kind==='food'){
   state.customFoods=state.customFoods&&typeof state.customFoods==='object'?state.customFoods:{};
 state.foodOverrides=state.foodOverrides&&typeof state.foodOverrides==='object'?state.foodOverrides:{};
@@ -2320,3 +2580,40 @@ async function importSavedMealsFile(input){
 $('importFoodsFile')?.addEventListener('change',e=>importLibraryFile(e.target,'food'));
 $('importExercisesFile')?.addEventListener('change',e=>importLibraryFile(e.target,'exercise'));
 $('importMealsFile')?.addEventListener('change',e=>importSavedMealsFile(e.target));
+
+/* Normaliza formatos comuns de ficha antes de usar o parser validado. */
+function parseReadableWorkoutPlan(source){
+ const original=String(source||'').replace(/^\uFEFF/,'');
+ const lines=original.split(/\r?\n/);
+ const normalized=lines.map(function(raw){
+  const line=String(raw||'').trim();
+  if(!/^(?:[-*]\s+|\d{1,2}[.)]\s+)/.test(line))return raw;
+  const prefix='- ',body=line.replace(/^(?:[-*]\s+|\d{1,2}[.)]\s+)/,'');
+  if(body.indexOf('|')>=0){
+   const parts=body.split('|').map(function(x){return x.trim();});
+   const hasSets=parts.some(function(x){return /^(?:s[eé]ries|series|sets)\s*:/i.test(x);});
+   const hasReps=parts.some(function(x){return /^(?:repeti[cç][õo]es|reps?)\s*:/i.test(x);});
+   const hasRest=parts.some(function(x){return /^(?:descanso|intervalo)\s*:/i.test(x);});
+   if(hasSets&&hasReps&&!hasRest)parts.push('descanso: 90 s');
+   return prefix+parts.join(' | ');
+  }
+  const match=body.match(/^(.+?)\s*[—–-]\s*(\d{1,2})\s*[x×]\s*(\d{1,3}(?:\s*[-–—]\s*\d{1,3})?)(.*)$/i);
+  if(!match)return raw;
+  const tail=match[4]||'',rest=tail.match(/(?:descanso|intervalo)\s*:?\s*(\d+(?:\s*[-–—]\s*\d+)?\s*(?:s|segundos?|min(?:utos?)?)?)/i);
+  const extra=tail.match(/(?:foco|focus)\s*:\s*([^|;]+)/i);
+  return prefix+match[1].trim()+' | séries: '+match[2]+' | repetições: '+match[3]+' | descanso: '+(rest?rest[1]:'90 s')+(extra?' | foco: '+extra[1].trim():'');
+ });
+ return parseReadableWorkoutPlanLegacy(normalized.join('\n'));
+}
+/* Preserva metadados completos ao exportar e reimportar o plano. */
+function normalizeWorkoutImport(raw){
+ const parsed=normalizeWorkoutImportLegacy(raw);
+ const carried=raw&&raw.planMetadata&&typeof raw.planMetadata==='object'?raw.planMetadata:(raw&&raw.metadata&&typeof raw.metadata==='object'?raw.metadata:null);
+ if(carried)parsed.metadata=Object.assign({},parsed.metadata||{},carried);
+ return parsed;
+}
+function workoutPlanFileObject(){
+ const file=workoutPlanFileObjectLegacy();
+ if(state.workoutPlanMetadata&&typeof state.workoutPlanMetadata==='object')file.planMetadata=JSON.parse(JSON.stringify(state.workoutPlanMetadata));
+ return file;
+}
