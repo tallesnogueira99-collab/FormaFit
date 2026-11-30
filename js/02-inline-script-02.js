@@ -2250,7 +2250,7 @@ function parseFormaHumanPdfRows(source){
  const formLines=text.split(/\r?\n/).map(x=>x.trim()).filter(x=>/^\[FORM FIELD\]\s*/i.test(x));
  if(formLines.length){const record={};for(const line of formLines){const m=line.replace(/^\[FORM FIELD\]\s*/i,'').match(/^([^:：]+)\s*[:：]\s*(.*)$/);if(!m)continue;const key=formaImportCanonicalKey(m[1]);if(key)record[key]=m[2].replace(/\\n/g,'\n').trim();}if(record.name||record.meal_name||record.food_name)return [record];}
  const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
- const splitCells=line=>{if(line.includes('|'))return line.split('|').map(x=>x.trim()).filter((x,i,a)=>!(i===0&&!x)&&!(i===a.length-1&&!x));if(line.includes('\t'))return line.split(/\t+/).map(x=>x.trim());if(/\s{2,}/.test(line))return line.split(/\s{2,}/).map(x=>x.trim());return [];};
+ const splitCells=line=>{if(line.includes('|'))return line.split('|').map(x=>x.trim()).filter((x,i,a)=>!(i===0&&!x)&&!(i===a.length-1&&!x));if(line.includes('\t'))return line.split(/\t+/).map(x=>x.trim());if(/\s{2,}/.test(line))return line.split(/\t+|\s{2,}/).map(x=>x.trim());return [];};
  for(let h=0;h<Math.min(lines.length,30);h++){
   const cells=splitCells(lines[h]);if(cells.length<3)continue;const headers=cells.map(formaImportCanonicalKey);
   if(!headers.some(x=>['name','meal_name','food_name'].includes(x))||!headers.some(x=>['k','p','c','f','equipment','muscle','amount','sets','reps'].includes(x)))continue;
@@ -2298,7 +2298,7 @@ function parseCondicionamentoWorkoutPdfText(source,fileName){
  };
  for(const rawLine of lines){
   const line=String(rawLine||"").trim();if(!line)continue;
-  const dayMatch=line.match(/^Treino\s+([A-E])\s{2,}(.+)$/i);
+  const dayMatch=line.match(/^Treino\s+([A-E])(?:\t+|\s{2,})(.+)$/i);
   if(!started){
    if(dayMatch)pendingHeader={day:"Treino "+dayMatch[1].toUpperCase(),short:dayMatch[1].toUpperCase(),title:clean(dayMatch[2]),sub:"",ex:[]};
    if(/^#\s+Exercício\b/i.test(line)||/^#\s+Exercício\s+Séries/i.test(line)||/^#\s+Exerc[ií]cio/i.test(line)){started=true;current=pendingHeader;if(current)days.push(current);}
@@ -2308,7 +2308,7 @@ function parseCondicionamentoWorkoutPdfText(source,fileName){
   if(!current)continue;
   const superMatch=line.match(/^SUPERSET\s*\((\d+)\s*[x×]\s*\)$/i);
   if(superMatch){supersetSets=Number(superMatch[1]);supersetRemaining=2;continue;}
-  const cells=line.split(/\s{2,}/).map(clean).filter(Boolean);
+  const cells=line.split(/\t+|\s{2,}/).map(clean).filter(Boolean);
   if(pendingName){
    const doseCell=cells.find(x=>doseRe.test(x));
    if(doseCell){addExercise(pendingName,doseCell);pendingName=null;continue;}
