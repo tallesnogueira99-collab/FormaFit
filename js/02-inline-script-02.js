@@ -2281,14 +2281,54 @@ function parseLibraryFileText(text, fileName){
  return lines.map(line=>Object.fromEntries(parseLine(line).map((v,i)=>[headers[i]||('campo_'+i),v])));
 }
 function importNumeric(v){if(v===undefined||v===null||v==='')return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)?n:null;}
+function parseCondicionamentoWorkoutPdfText(source,fileName){
+ const raw=String(source||"").replace(/\u00a0/g," ").replace(/\r/g,"");
+ if(!/^Ficha de Treino\s*[—–-]\s*Condicionamento/im.test(raw)||!/^Treino\s+[A-E]\s{2,}.+/im.test(raw))return null;
+ const lines=raw.split(/\n+/),days=[];let current=null,supersetSets=null,blockSets=null;
+ const clean=x=>String(x||"").replace(/\s+/g," ").trim();
+ const addExercise=(name,dose,setsOverride)=>{
+  name=clean(name).replace(/^[•·]\s*/,"");
+  if(!name||!current)return;
+  if(/^cardio$/i.test(name))return;
+  const d=clean(dose),m=d.match(/^(?:(\d+)\s*[x×]\s*)?(\d+)\s*(rep|reps|seg|s)$/i);
+  if(!m)return;
+  const sets=Number(setsOverride||m[1]||1),amount=Number(m[2]),unit=/^rep/i.test(m[3])?"reps":"seg";
+  const label=blockSets?name+" (Supersérie "+blockSets+"x)":name;
+  current.ex.push([label,sets+" "+(sets===1?"série":"séries"),amount+" "+unit,"—"]);
+ };
+ for(const rawLine of lines){
+  const line=String(rawLine||"").trim();if(!line)continue;
+  const dayMatch=line.match(/^Treino\s+([A-E])\s{2,}(.+)$/i);
+  if(dayMatch){current={day:"Treino "+dayMatch[1].toUpperCase(),short:dayMatch[1].toUpperCase(),title:clean(dayMatch[2]),sub:"",ex:[]};days.push(current);supersetSets=null;blockSets=null;continue;}
+  if(!current)continue;
+  const superMatch=line.match(/^SUPERSET\s*\((\d+)\s*[x×]\s*\)$/i);
+  if(superMatch){supersetSets=Number(superMatch[1]);blockSets=supersetSets;continue;}
+  const numbered=line.match(/^\s*(\d{1,2})\s+(.+?)\s{2,}(\d+\s*[x×]\s*\d+\s*(?:rep|reps|seg|s)|\d+\s*(?:rep|reps|seg|s))\b/i);
+  if(numbered){addExercise(numbered[2],numbered[3],supersetSets);supersetSets=null;continue;}
+  const continuation=line.match(/^\s*[•·]\s*(.+?)\s{2,}(\d+\s*(?:rep|reps|seg|s))\b/i);
+  if(continuation&&blockSets){addExercise(continuation[1],continuation[2],blockSets);continue;}
+  const continuationWithSets=line.match(/^\s*[•·]\s*(.+?)\s{2,}(\d+\s*[x×]\s*\d+\s*(?:rep|reps|seg|s))\b/i);
+  if(continuationWithSets){addExercise(continuationWithSets[1],continuationWithSets[2]);continue;}
+ }
+ if(!days.length)return null;
+ for(const day of days)if(!day.ex.length)throw new Error(day.day+": não encontrei exercícios na tabela.");
+ const totalExercises=days.reduce((n,d)=>n+d.ex.length,0);
+ for(const day of days){
+  const escaped=day.day.replace(" ","\\s+");
+  const section=raw.match(new RegExp("^"+escaped+"[\\s\\S]*?(?=^Treino\\s+[A-E]\\s{2,}|$)","im"));
+  const cardio=section&&section[0].match(/Cardio\s+\d+\s*[x×]\s*(\d+)\s*seg/i);
+  if(cardio)day.sub="Cardio final: "+Math.round(Number(cardio[1])/60)+" min";
+ }
+ return {name:"Ficha de Treino ABCDE — Condicionamento",objective:"Condicionamento",days,totalExercises,focusOverrides:{},metadata:{sourceFile:String(fileName||""),format:"Ficha tabular ABCDE",notes:"Intervalos entre séries não informados na ficha. Exercícios por tempo permanecem identificados em segundos. Superséries identificadas no nome dos exercícios."}};
+}
 function looksLikeWorkoutPlanDocument(source,fileName){
  const text=String(source||'');
  if(/^\s*[\[{]/.test(text)){try{const data=JSON.parse(text),root=data&&data.plan&&typeof data.plan==='object'?data.plan:data;return !!(data&&(data.format==='FORMA_WORKOUT_PLAN'||Array.isArray(root.days)||Array.isArray(root.workouts)));}catch(_){}}
- const hasDays=/^##\s+.+/m.test(text)||/^SESS[ÃA]O\s+\d+\s*[—–-]\s*ORGANIZAÇÃO/im.test(text)||/^.+\s*[—–-]\s*Membros superiores/im.test(text);
+ const hasDays=/^##\s+.+/m.test(text)||/^SESS[ÃA]O\s+\d+\s*[—–-]\s*ORGANIZAÇÃO/im.test(text)||/^.+\s*[—–-]\s*Membros superiores/im.test(text)||/^Ficha de Treino\s*[—–-]\s*Condicionamento/im.test(text);
  const hasExercisePrescription=/(?:s[eé]ries\s*:|repeti[cç][õo]es\s*:|\d{1,2}\s*[x×]\s*\d{1,3})/i.test(text);
  return hasDays&&hasExercisePrescription;
 }
-async function importLibraryFile(input, kind){const file=input.files&&input.files[0];if(!file)return;try{const rawText=await readFormaImportPdfText(file);if(kind==='exercise'&&looksLikeWorkoutPlanDocument(rawText,file.name)){let plan=null;try{const payload=JSON.parse(rawText);if(payload&&(payload.format==='FORMA_WORKOUT_PLAN'||payload.days||payload.workouts||payload.plan&&(payload.plan.days||payload.plan.workouts)))plan=normalizeWorkoutImport(payload);}catch(_){}if(!plan)plan=parseWorkoutPdfText(rawText)||parseReadableWorkoutPlan(rawText);if(plan){showWorkoutImportPreview(plan,file.name);workoutImportInfo('Este arquivo contém um plano de treino completo. Confira a prévia e confirme para configurar Treinos → Musculação.');return;}}const rows=parseLibraryFileText(rawText,file.name);if(!rows.length)throw new Error('Não encontrei uma lista de registros. Use um PDF com tabela ou dados estruturados.');let added=0,updated=0,skipped=0,unclassified=[];
+async function importLibraryFile(input, kind){const file=input.files&&input.files[0];if(!file)return;try{const rawText=await readFormaImportPdfText(file);if(kind==='exercise'&&looksLikeWorkoutPlanDocument(rawText,file.name)){let plan=parseCondicionamentoWorkoutPdfText(rawText,file.name);try{const payload=JSON.parse(rawText);if(payload&&(payload.format==='FORMA_WORKOUT_PLAN'||payload.days||payload.workouts||payload.plan&&(payload.plan.days||payload.plan.workouts)))plan=normalizeWorkoutImport(payload);}catch(_){}if(!plan)plan=parseWorkoutPdfText(rawText)||parseReadableWorkoutPlan(rawText);if(plan){showWorkoutImportPreview(plan,file.name);workoutImportInfo('Este arquivo contém um plano de treino completo. Confira a prévia e confirme para configurar Treinos → Musculação.');return;}}const rows=parseLibraryFileText(rawText,file.name);if(!rows.length)throw new Error('Não encontrei uma lista de registros. Use um PDF com tabela ou dados estruturados.');let added=0,updated=0,skipped=0,unclassified=[];
  if(kind==='food'){
   state.customFoods=state.customFoods&&typeof state.customFoods==='object'?state.customFoods:{};
 state.foodOverrides=state.foodOverrides&&typeof state.foodOverrides==='object'?state.foodOverrides:{};
