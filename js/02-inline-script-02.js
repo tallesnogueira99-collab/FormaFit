@@ -2281,7 +2281,13 @@ function parseLibraryFileText(text, fileName){
  return lines.map(line=>Object.fromEntries(parseLine(line).map((v,i)=>[headers[i]||('campo_'+i),v])));
 }
 function importNumeric(v){if(v===undefined||v===null||v==='')return null;const n=Number(String(v).replace(',','.'));return Number.isFinite(n)?n:null;}
-function looksLikeWorkoutPlanDocument(source,fileName){const text=String(source||'');if(/^\\s*[\\[{]/.test(text)){try{const data=JSON.parse(text);const root=data&&data.plan&&typeof data.plan==='object'?data.plan:data;return !!(data&&(data.format==='FORMA_WORKOUT_PLAN'||Array.isArray(root.days)||Array.isArray(root.workouts)));}catch(_){}}const hasDays=/^##\\s+.+/m.test(text)||/^SESS[ÃA]O\\s+\\d+\\s*[—–-]\\s*ORGANIZAÇÃO/im.test(text)||/^.+\\s*[—–-]\\s*Membros superiores/im.test(text);const hasExercisePrescription=/(?:s[eé]ries\\s*:|repeti[cç][õo]es\\s*:|\\d{1,2}\\s*[x×]\\s*\\d{1,3})/i.test(text);return hasDays&&hasExercisePrescription;}
+function looksLikeWorkoutPlanDocument(source,fileName){
+ const text=String(source||'');
+ if(/^\s*[\[{]/.test(text)){try{const data=JSON.parse(text),root=data&&data.plan&&typeof data.plan==='object'?data.plan:data;return !!(data&&(data.format==='FORMA_WORKOUT_PLAN'||Array.isArray(root.days)||Array.isArray(root.workouts)));}catch(_){}}
+ const hasDays=/^##\s+.+/m.test(text)||/^SESS[ÃA]O\s+\d+\s*[—–-]\s*ORGANIZAÇÃO/im.test(text)||/^.+\s*[—–-]\s*Membros superiores/im.test(text);
+ const hasExercisePrescription=/(?:s[eé]ries\s*:|repeti[cç][õo]es\s*:|\d{1,2}\s*[x×]\s*\d{1,3})/i.test(text);
+ return hasDays&&hasExercisePrescription;
+}
 async function importLibraryFile(input, kind){const file=input.files&&input.files[0];if(!file)return;try{const rawText=await readFormaImportPdfText(file);if(kind==='exercise'&&looksLikeWorkoutPlanDocument(rawText,file.name)){let plan=null;try{const payload=JSON.parse(rawText);if(payload&&(payload.format==='FORMA_WORKOUT_PLAN'||payload.days||payload.workouts||payload.plan&&(payload.plan.days||payload.plan.workouts)))plan=normalizeWorkoutImport(payload);}catch(_){}if(!plan)plan=parseWorkoutPdfText(rawText)||parseReadableWorkoutPlan(rawText);if(plan){showWorkoutImportPreview(plan,file.name);workoutImportInfo('Este arquivo contém um plano de treino completo. Confira a prévia e confirme para configurar Treinos → Musculação.');return;}}const rows=parseLibraryFileText(rawText,file.name);if(!rows.length)throw new Error('Não encontrei uma lista de registros. Use um PDF com tabela ou dados estruturados.');let added=0,updated=0,skipped=0,unclassified=[];
  if(kind==='food'){
   state.customFoods=state.customFoods&&typeof state.customFoods==='object'?state.customFoods:{};
