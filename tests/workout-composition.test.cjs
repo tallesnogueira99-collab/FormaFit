@@ -10,7 +10,7 @@ function load(workouts, workoutMethods = {}) {
   const window = {};
   const state = { selected: 0, workoutMethods, workoutBlocksV2: {}, workoutExerciseIds: {} };
   const document = { readyState: 'loading', addEventListener() {}, getElementById() { return null; } };
-  vm.runInNewContext(source, { window, state, workouts, document, console, Math, Date, JSON, Number, String, Array, Map, Set }, { filename: '19-workout-composition.js' });
+  vm.runInNewContext(source, { window, state, workouts, document, console, save() { return true; }, Math, Date, JSON, Number, String, Array, Map, Set }, { filename: '19-workout-composition.js' });
   return { api: window.FORMAWorkoutComposition, state };
 }
 
