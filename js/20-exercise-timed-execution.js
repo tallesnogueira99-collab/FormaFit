@@ -118,10 +118,9 @@ saveSessionSet=function(exIndex,setIndex,complete=false){
   const reps=row?.querySelector('[data-session-field="reps"]'),weight=row?.querySelector('[data-session-field="weight"]');
   if(!row||!reps||!weight)return false;
   let actual=timer.id===id?timer.elapsed:0;
-  if(complete){
-    if(timer.running){actual=Math.floor((Date.now()-timer.startedAt)/1000);stopTimer();}
-    if(actual<=0){alert('Inicie o cronômetro antes de concluir a série.');return false;}
-  }else if(actual<=0)actual=config.durationSeconds;
+  if(timer.running){actual=Math.floor((Date.now()-timer.startedAt)/1000);stopTimer();}
+  if(complete&&actual<=0){alert('Inicie o cronômetro antes de concluir a série.');return false;}
+  if(!complete&&actual<=0)actual=config.durationSeconds;
   actual=clamp(actual,1,3600,config.durationSeconds);
   reps.value=String(actual);weight.value='0';
   const ok=baseSaveSet(exIndex,setIndex,complete);
