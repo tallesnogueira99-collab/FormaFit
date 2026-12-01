@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(require('node:path').join(__dirname, '../js/22-workout-plan-builder.js'), 'utf8');
-function core() { const window={}; vm.runInNewContext(source,{window,document:{},setTimeout,clearTimeout,console,Math,Number,String,Array,Object,JSON,Date}); return window.FORMAWorkoutBuilderCore; }
+function core() { const window={}; const context={window,document:{addEventListener(){}},state:{},workouts:[],renderWorkout(){},guardWorkoutPlanEdit(){return true;},setTimeout,clearTimeout,console,Math,Number,String,Array,Object,JSON,Date}; vm.runInNewContext(source,context); return window.FORMAWorkoutBuilderCore; }
 test('converte descanso em segundos, inclusive minutos',()=>{const api=core();assert.equal(api.parseRest('90 s'),90);assert.equal(api.parseRest('2 min'),120);assert.equal(api.parseRest('2–3 min'),120);});
 test('formata descanso em segundos e minutos',()=>{const api=core();assert.equal(api.formatRest(90),'90 s');assert.equal(api.formatRest(120),'2 min');});
 test('gera prescrição compatível para repetições e tempo',()=>{const api=core();assert.deepEqual(Array.from(api.exerciseArray({name:'Supino',sets:4,reps:10,executionType:'reps',restSeconds:90})),['Supino','4 séries','10 reps','90 s']);assert.deepEqual(Array.from(api.exerciseArray({name:'Prancha',sets:3,durationSeconds:30,executionType:'time',restSeconds:60})),['Prancha','3 séries','30 s','60 s']);});
