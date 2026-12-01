@@ -11,7 +11,7 @@ function load(workouts, workoutMethods = {}, extraState = {}, saveResult = true)
   const state = { selected: 0, workoutMethods, workoutBlocksV2: {}, workoutExerciseIds: {}, ...extraState };
   const document = { readyState: 'loading', addEventListener() {}, getElementById() { return null; } };
   vm.runInNewContext(source, { window, state, workouts, document, console, save() { return saveResult; }, Math, Date, JSON, Number, String, Array, Map, Set }, { filename: '19-workout-composition.js' });
-  return { api: window.FORMAWorkoutComposition, state };
+  return { api: window.FORMAWorkoutComposition, state, window };
 }
 
 test('migra bi-set legado para um único bloco com IDs estáveis', () => {
@@ -161,4 +161,55 @@ test('rolls back in-memory plan changes when persistence fails', () => {
   const block = { id: 'rollback', structure: 'individual', componentIds: [id], settings: { rounds: 3 }, execution: { type: 'traditional', steps: [] } };
   assert.equal(api.persistDay(0, [block], []), false);
   assert.equal(JSON.stringify(workouts[0].ex), original);
+});
+
+test('imports block-only plans and exports their v2 structure', () => {
+  const workouts = [{ day: 'A', title: 'Treino A', ex: [] }];
+  const { api, state, window } = load(workouts);
+  window.workoutPlanFileObject = () => ({
+    name: 'Plano de teste',
+    objective: 'Hipertrofia',
+    days: workouts.map(day => ({
+      day: day.day,
+      title: day.title,
+      exercises: day.ex.map(ex => ({ name: ex[0], sets: ex[1], reps: ex[2], rest: ex[3] }))
+    }))
+  });
+  window.exportWorkoutPlanPdf = () => true;
+  window.importWorkoutPlan = () => true;
+  window.normalizeWorkoutImport = raw => ({
+    days: raw.days.map(day => ({
+      day: day.day,
+      title: day.title,
+      ex: day.exercises.map(ex => [ex.name, ex.sets + ' séries', ex.reps, ex.rest + ' s'])
+    })),
+    workoutMethods: {}
+  });
+  api.installExportImport();
+  const raw = {
+    format: 'FORMA_WORKOUT_PLAN',
+    version: 1,
+    structureVersion: 2,
+    days: [{
+      day: 'A',
+      title: 'Treino A',
+      blocks: [{
+        structure: 'superset',
+        settings: { rounds: 4, restBetweenExercises: 0, restAfterRound: 75 },
+        execution: { type: 'traditional', steps: [], pauseSeconds: 15 },
+        exercises: [{ name: 'Supino', reps: '8–12', rest: 90 }, { name: 'Crucifixo', reps: '12–15', rest: 60 }]
+      }]
+    }]
+  };
+  const imported = window.normalizeWorkoutImport(raw);
+  assert.equal(imported.workoutBlocksV2['0'][0].structure, 'superset');
+  assert.equal(imported.workoutBlocksV2['0'][0].componentIds.length, 2);
+  assert.equal(imported.days[0].ex[0][1], '4 séries');
+  state.workoutExerciseIds = imported.workoutExerciseIds;
+  state.workoutBlocksV2 = imported.workoutBlocksV2;
+  workouts[0].ex = imported.days[0].ex;
+  const exported = window.workoutPlanFileObject();
+  assert.equal(exported.structureVersion, 2);
+  assert.equal(exported.days[0].blocks[0].structure, 'superset');
+  assert.equal(exported.days[0].blocks[0].exercises.length, 2);
 });
