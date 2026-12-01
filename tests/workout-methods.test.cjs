@@ -5,6 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../js/18-workout-methods.js'), 'utf8');
+const importSource = fs.readFileSync(path.join(__dirname, '../js/02-inline-script-02.js'), 'utf8');
 
 function loadApi(workouts = [], workoutMethods = {}) {
   const window = {};
@@ -54,6 +55,15 @@ function loadExecutionHarness(workouts, workoutMethods) {
     return { state, restCalls, saveSessionSet };
   `);
   return factory(state, workouts);
+}
+
+
+function loadImportValidator() {
+  const start = importSource.indexOf('function validateImportedWorkoutMethods');
+  const end = importSource.indexOf('function normalizeWorkoutImport', start);
+  const helperSource = importSource.slice(start, end);
+  const normalize = value => String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  return new Function('normalizeMuscleText', helperSource + '; return validateImportedWorkoutMethods;')(normalize);
 }
 
 test('prescription validator accepts a descending-load drop-set', () => {
@@ -176,5 +186,29 @@ test('rest-pause applies configurable short pauses between mini-sets', () => {
   h.saveSessionSet(0, 1, true);
   h.saveSessionSet(0, 2, true);
   assert.deepEqual(h.restCalls, [20, 20, 90]);
+});
+
+
+test('PDF import rejects incomplete circuits and invalid method prescriptions', () => {
+  const validate = loadImportValidator();
+  const days = [{ day: 'A', ex: [['Supino', '3 séries'], ['Crucifixo', '3 séries']] }];
+  assert.throws(() => validate(days, {
+    'a|supino': { type: 'superset', groupId: 'A' }
+  }), /exatamente 2 exercícios/);
+  assert.throws(() => validate([], {
+    'a|crossover': { type: 'dropset', prescriptions: [{ reps: 10, weight: 20 }, { reps: 8, weight: 25 }] }
+  }), /reduzir a carga/);
+});
+
+test('PDF import accepts a complete bi-set and validates its rest settings', () => {
+  const validate = loadImportValidator();
+  const days = [{ day: 'A', ex: [['Supino', '3 séries'], ['Crucifixo', '3 séries']] }];
+  assert.doesNotThrow(() => validate(days, {
+    'a|supino': { type: 'superset', groupId: 'A', restAfterRound: 90 },
+    'a|crucifixo': { type: 'superset', groupId: 'A', restAfterRound: 90 }
+  }));
+  assert.throws(() => validate([], {
+    'a|supino': { type: 'superset', groupId: 'A', restAfterRound: 901 }
+  }), /entre 0 e 900 segundos/);
 });
 
