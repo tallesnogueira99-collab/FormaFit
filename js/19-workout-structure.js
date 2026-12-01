@@ -145,7 +145,7 @@ function capturePlanMutation(e){
  }
 }
 document.getElementById('exerciseList')?.addEventListener('click',capturePlanMutation,true);
-document.getElementById('saveNewExercise')?.addEventListener('click',()=>{markPlanMutation();state.workoutStructureOpenEditorIndex=workouts[Number(state.selected)]?.ex?.length??null;},true);
+document.getElementById('saveNewExercise')?.addEventListener('click',()=>{markPlanMutation();const pending=workouts[Number(state.selected)]?.ex?.length??null;state.workoutStructureOpenEditorIndex=pending;setTimeout(()=>{if(state.workoutStructureOpenEditorIndex===pending)state.workoutStructureOpenEditorIndex=null;},0);},true);
 document.getElementById('saveWorkoutDefaults')?.addEventListener('click',markPlanMutation,true);
 function sessionSetCount(exercise){
  const day=Number(state.sessionActive?state.sessionDay:state.selected),index=Number(state.sessionActive?state.sessionExercise:0),item=forIndex(day,index);
