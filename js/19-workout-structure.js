@@ -74,7 +74,7 @@ function openEditor(day,itemId,focusId){
  const hint=document.createElement('p');hint.textContent='O FORMA mostrará uma prévia da sequência e adaptará a execução ao método escolhido.';box.append(hint);
  const actions=document.createElement('div');actions.className='forma-structure-actions';
  const saveButton=btn('Salvar personalização','btn'),cancelButton=btn('Cancelar','btn ghost');actions.append(saveButton,cancelButton);box.append(actions);
- function update(){const compound=structure.value!=='individual';checkField.hidden=!compound;rounds.parentElement.hidden=!compound;after.parentElement.hidden=!compound;between.parentElement.hidden=!compound;method.parentElement.hidden=compound;prescriptionField.hidden=compound||method.value==='none';pause.parentElement.hidden=compound||method.value!=='rest_pause';}
+ function update(){const compound=structure.value!=='individual';checkField.hidden=!compound;catalogSelect.parentElement.hidden=!compound;addCatalogButton.hidden=!compound;rounds.parentElement.hidden=!compound;after.parentElement.hidden=!compound;between.parentElement.hidden=!compound;method.parentElement.hidden=compound;prescriptionField.hidden=compound||method.value==='none';pause.parentElement.hidden=compound||method.value!=='rest_pause';const selectedCount=checkWrap.querySelectorAll('input:checked').length;hint.textContent=compound?('Prévia: '+L[structure.value]+' · '+selectedCount+' exercício(s) · '+rounds.value+' rodadas · percorra todos os componentes antes do descanso.'):method.value==='none'?'Prévia: exercício individual com séries convencionais.':('Prévia: '+L[method.value]+' · '+prescription.value.split(/[;\\n]+/).filter(x=>x.trim()).length+' etapa(s) com prescrição individual.');}
  structure.addEventListener('change',update);method.addEventListener('change',update);cancelButton.onclick=()=>box.remove();
  saveButton.onclick=()=>{
   const chosen=[...checkWrap.querySelectorAll('input:checked')].map(x=>x.dataset.component);
@@ -96,7 +96,7 @@ function openEditor(day,itemId,focusId){
    const issue=C.validatePrescriptions(method.value,rows);if(issue){alert(issue);return;}
   }
   const before=copy(state),next=items(day).filter(x=>x.id!==itemId),members=item.kind==='compound'?item.components:[item.components[0]];
-  members.forEach(id=>next.push({id:C.uid('item'),kind:'exercise',components:[id],method:id===focusId?method.value:'none',prescriptions:id===focusId?rows:[],settings:{restBetweenStages:Number(pause.value)||15}}));
+  members.forEach(id=>next.push({id:id===focusId?itemId:C.uid('item'),kind:'exercise',components:[id],method:id===focusId?method.value:'none',prescriptions:id===focusId?rows:[],settings:{restBetweenStages:Number(pause.value)||15}}));
   setItems(day,next.sort((x,y)=>Math.min(...indices(day,x))-Math.min(...indices(day,y))));
   if(!save()){state=before;applyProfileEdits();renderWorkout();return;}renderWorkout();
  };
