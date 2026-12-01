@@ -64,8 +64,8 @@ function openEditor(day,itemId,focusId){
   if(item.kind==='exercise'&&item.method!=='none'&&!confirm('Para formar um bloco, o método '+L[item.method]+' deste exercício será substituído pela estrutura composta. Deseja continuar?'))return;
   const before=copy(state),roundCount=item.kind==='compound'?Number(item.settings.rounds)||3:Math.max(1,parseInt(String(exs[firstIndex]?.[1]||'3'),10)||3);markPlanMutation();if(item.kind==='compound'&&item.components.length>=12){alert('Um circuito pode conter no máximo 12 exercícios.');return;}
   const newExercise=[String(found.name),roundCount+' séries',String(found.reps||'8–12 reps'),String(found.rest||'90 s')];
-  workouts[day].ex.push(newExercise);state.customWorkouts=state.customWorkouts||{};state.customWorkouts[day+'-'+(workouts[day].ex.length-1)]=newExercise.slice();
-  ensure();const newId=ids(day).at(-1),current=items(day).find(x=>x.id===itemId);
+  workouts[day].ex.push(newExercise);state.customWorkouts=state.customWorkouts||{};state.customWorkouts[day+'-'+(workouts[day].ex.length-1)]=newExercise.slice();state.workoutExerciseIds=state.workoutExerciseIds||{};state.workoutExerciseIds[String(day)]=ids(day).concat(C.uid('exercise'));
+  const newId=ids(day).at(-1),current=items(day).find(x=>x.id===itemId);
   if(current&&current.kind==='compound'){current.components.push(newId);if(current.structure==='superset')current.structure='triset';else if(current.structure==='triset')current.structure='circuit';}
   else if(current){current.kind='compound';current.structure='superset';current.method='none';current.prescriptions=[];current.components=[current.components[0],newId];current.settings={rounds:roundCount,restBetweenExercises:0,restAfterRound:90};}
   if(!save()){state=before;applyProfileEdits();renderWorkout();return;}
