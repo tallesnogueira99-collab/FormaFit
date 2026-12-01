@@ -16,6 +16,9 @@ on:
       - "js/18-workout-methods.js"
       - "js/workout-structure-core.js"
       - "js/19-workout-structure.js"
+      - "js/20-exercise-timed-execution.js"
+      - "styles/18-exercise-timed-execution.css"
+      - "tests/exercise-timed-execution.test.cjs"
       - "styles/17-workout-structure.css"
       - "tests/workout-methods.test.cjs"
       - "tests/workout-structure.test.cjs"
@@ -38,6 +41,7 @@ jobs:
           node --check js/18-workout-methods.js
           node --check js/workout-structure-core.js
           node --check js/19-workout-structure.js
+          node --check js/20-exercise-timed-execution.js
           node --check sw.js
       - name: Run workout-method unit tests
         run: node --test tests/workout-methods.test.cjs tests/workout-structure.test.cjs
