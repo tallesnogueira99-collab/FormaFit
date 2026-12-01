@@ -49,6 +49,21 @@ function openEditor(day,itemId,focusId){
   row.append(check,text);checkWrap.append(row);
  });
  const checkField=document.createElement('div');checkField.className='forma-structure-field';const checkLabel=document.createElement('label');checkLabel.textContent='Exercícios deste bloco';checkField.append(checkLabel,checkWrap);box.append(checkField);
+ const catalog=typeof window.getExerciseCatalog==='function'?window.getExerciseCatalog():[];
+ const catalogOptions=[['','Selecione um exercício da biblioteca…'],...(Array.isArray(catalog)?catalog.filter(x=>x&&x.name).map(x=>[String(x.id||x.name),String(x.name)]):[])];
+ const catalogSelect=addField(box,'Adicionar outro exercício da biblioteca',select(catalogOptions,''));
+ const addCatalogButton=btn('Adicionar ao bloco','btn secondary');box.append(addCatalogButton);
+ addCatalogButton.onclick=()=>{
+  const found=(Array.isArray(catalog)?catalog:[]).find(x=>String(x.id||x.name)===catalogSelect.value)||null;if(!found)return;
+  const before=copy(state),roundCount=item.kind==='compound'?Number(item.settings.rounds)||3:Math.max(1,parseInt(String(exs[firstIndex]?.[1]||'3'),10)||3);
+  const newExercise=[String(found.name),roundCount+' séries',String(found.reps||'8–12 reps'),String(found.rest||'90 s')];
+  workouts[day].ex.push(newExercise);state.customWorkouts=state.customWorkouts||{};state.customWorkouts[day+'-'+(workouts[day].ex.length-1)]=newExercise.slice();
+  ensure();const newId=ids(day).at(-1),current=items(day).find(x=>x.id===itemId);
+  if(current&&current.kind==='compound'){current.components.push(newId);if(current.structure==='superset')current.structure='triset';else if(current.structure==='triset')current.structure='circuit';}
+  else if(current){current.kind='compound';current.structure='superset';current.method='none';current.prescriptions=[];current.components=[current.components[0],newId];current.settings={rounds:roundCount,restBetweenExercises:0,restAfterRound:90};}
+  if(!save()){state=before;applyProfileEdits();renderWorkout();return;}
+  renderWorkout();openEditor(day,itemId,newId);
+ };
  const rounds=addField(box,'Rodadas',input('number',item.kind==='compound'?item.settings.rounds:parseInt(exs[firstIndex]?.[1],10)||3,1,12));
  const after=addField(box,'Descanso após a rodada (segundos)',input('number',item.kind==='compound'?item.settings.restAfterRound:90,0,900));
  const between=addField(box,'Descanso entre exercícios (segundos)',input('number',item.kind==='compound'?item.settings.restBetweenExercises:0,0,300));
@@ -68,8 +83,8 @@ function openEditor(day,itemId,focusId){
    if(chosen.length<min||chosen.length>max){alert(structure.value==='superset'?'Bi-set exige exatamente 2 exercícios.':structure.value==='triset'?'Tri-set exige exatamente 3 exercícios.':'Circuito exige de 3 a 12 exercícios.');return;}
    const r=Number(rounds.value),a=Number(after.value),b=Number(between.value);
    if(!Number.isInteger(r)||r<1||r>12||!Number.isInteger(a)||a<0||a>900||!Number.isInteger(b)||b<0||b>300){alert('Confira rodadas e descansos.');return;}
-   const before=copy(state),next=items(day).filter(x=>x.id!==itemId);
-   chosen.forEach(id=>{next.forEach(other=>{if(other.components.includes(id)){const left=other.components.filter(v=>v!==id);if(left.length===1)next.push({id:C.uid('item'),kind:'exercise',components:left,method:'none',prescriptions:[],settings:{}});}});});
+   const before=copy(state),chosenSet=new Set(chosen),next=[];
+   items(day).forEach(other=>{if(other.id===itemId)return;const left=other.components.filter(id=>!chosenSet.has(id));if(!left.length)return;const validCompound=other.kind==='compound'&&((other.structure==='superset'&&left.length===2)||(other.structure==='triset'&&left.length===3)||(other.structure==='circuit'&&left.length>=3));if(validCompound)next.push({...other,components:left});else left.forEach(id=>next.push({id:C.uid('item'),kind:'exercise',components:[id],method:'none',prescriptions:[],settings:{}}));});
    chosen.forEach(id=>{const i=indexOf(day,id);if(i>=0){exs[i][1]=r+' '+(r===1?'série':'séries');state.customWorkouts=state.customWorkouts||{};state.customWorkouts[day+'-'+i]=exs[i].slice();}});
    next.push({id:itemId,kind:'compound',structure:structure.value,method:'none',components:chosen,settings:{rounds:r,restAfterRound:a,restBetweenExercises:b}});
    setItems(day,next.sort((x,y)=>Math.min(...indices(day,x))-Math.min(...indices(day,y))));
@@ -152,7 +167,7 @@ function saveSessionSet(exIndex,setIndex,complete=false){
  const day=Number(state.sessionDay),index=Number(exIndex),item=forIndex(day,index),exerciseId=ids(day)[index];let next=null;
  if(complete&&item?.kind==='compound'){
   const pos=item.components.indexOf(exerciseId),rounds=Number(item.settings.rounds)||1;
-  if(pos<item.components.length-1){next={exercise:indexOf(day,item.components[pos+1]),set:setIndex};window.__formaSkipCircuitRest=true;}
+  if(pos<item.components.length-1){next={exercise:indexOf(day,item.components[pos+1]),set:setIndex};if(Number(item.settings.restBetweenExercises)>0)window.__formaRestOverride=Number(item.settings.restBetweenExercises);else window.__formaSkipCircuitRest=true;}
   else if(setIndex<rounds-1){next={exercise:indexOf(day,item.components[0]),set:setIndex+1};window.__formaRestOverride=Number(item.settings.restAfterRound)||0;}
   else{
    const last=Math.max(...indices(day,item)),later=items(day).find(x=>Math.min(...indices(day,x))>last);
