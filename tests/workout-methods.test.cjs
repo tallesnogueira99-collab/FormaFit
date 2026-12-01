@@ -29,6 +29,33 @@ function loadApi(workouts = [], workoutMethods = {}) {
   return window.FORMAWorkoutMethods;
 }
 
+
+function loadExecutionHarness(workouts, workoutMethods) {
+  const state = { workoutMethods, selected: 0, sessionActive: false, sessionDay: 0, sessionExercise: 0, sessionSet: 0 };
+  const factory = new Function('state', 'workouts', `
+    const window = {};
+    const restCalls = [];
+    let sessionSetCount = ex => Math.max(1, Number.parseInt(ex?.[1], 10) || 3);
+    let renderWorkout = () => {};
+    let renderWorkoutSession = () => {};
+    let startRest = seconds => { restCalls.push(seconds); };
+    let saveSessionSet = (exerciseIndex, setIndex, complete) => {
+      if (complete) {
+        state.sessionSet = setIndex + 1;
+        startRest(90, null, 'test');
+      }
+      return true;
+    };
+    let finishWorkoutSession = () => {};
+    let openWorkoutSession = () => true;
+    let save = () => true;
+    let alert = () => {};
+    ${source}
+    return { state, restCalls, saveSessionSet };
+  `);
+  return factory(state, workouts);
+}
+
 test('prescription validator accepts a descending-load drop-set', () => {
   const api = loadApi();
   assert.equal(api.validatePrescriptions('dropset', [
@@ -107,3 +134,47 @@ test('incomplete or mismatched circuits are blocked before execution', () => {
   const unequalWorkouts = [{ ex: [['Supino reto', '3 séries'], ['Crucifixo', '2 séries']] }];
   assert.match(loadApi(unequalWorkouts, mismatched).validateWorkoutDay(0), /mesma quantidade de séries/);
 });
+
+test('bi-set alternates exercises and rests only after each full round', () => {
+  const workouts = [{ ex: [['Supino', '2 séries'], ['Crucifixo', '2 séries']] }];
+  const methods = { '0': {
+    supino: { type: 'superset', groupId: 'A', restAfterRound: 75 },
+    crucifixo: { type: 'superset', groupId: 'A', restAfterRound: 75 }
+  }};
+  const h = loadExecutionHarness(workouts, methods);
+  h.saveSessionSet(0, 0, true);
+  assert.deepEqual(h.restCalls, []);
+  assert.equal(h.state.sessionExercise, 1);
+  assert.equal(h.state.sessionSet, 0);
+  h.saveSessionSet(1, 0, true);
+  assert.deepEqual(h.restCalls, [75]);
+  assert.equal(h.state.sessionExercise, 0);
+  assert.equal(h.state.sessionSet, 1);
+});
+
+test('drop-set skips rest between reductions and rests after the final stage', () => {
+  const workouts = [{ ex: [['Crossover', '3 séries']] }];
+  const methods = { '0': { crossover: {
+    type: 'dropset',
+    prescriptions: [{ reps: 12, weight: 30 }, { reps: 8, weight: 20 }, { reps: 8, weight: 15 }]
+  }}};
+  const h = loadExecutionHarness(workouts, methods);
+  h.saveSessionSet(0, 0, true);
+  h.saveSessionSet(0, 1, true);
+  h.saveSessionSet(0, 2, true);
+  assert.deepEqual(h.restCalls, [90]);
+});
+
+test('rest-pause applies configurable short pauses between mini-sets', () => {
+  const workouts = [{ ex: [['Supino', '3 séries']] }];
+  const methods = { '0': { supino: {
+    type: 'rest_pause', restBetweenStages: 20,
+    prescriptions: [{ reps: 12, weight: 20 }, { reps: 5, weight: 20 }, { reps: 4, weight: 20 }]
+  }}};
+  const h = loadExecutionHarness(workouts, methods);
+  h.saveSessionSet(0, 0, true);
+  h.saveSessionSet(0, 1, true);
+  h.saveSessionSet(0, 2, true);
+  assert.deepEqual(h.restCalls, [20, 20, 90]);
+});
+
