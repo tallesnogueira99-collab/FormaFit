@@ -135,7 +135,7 @@ function decorate(){
  shells.forEach(x=>{if(!ordered.includes(x)&&!ordered.some(y=>y.contains(x)))ordered.push(x);});
  const wrap=document.createElement('div');wrap.className='forma-plan-structure';ordered.forEach(x=>wrap.append(x));list.replaceChildren(wrap);
 }
-function renderWorkout(){ensure();baseRender();ensure();decorate();const pending=state.workoutStructureOpenEditorIndex;if(Number.isInteger(pending)&&workouts[Number(state.selected)]?.ex?.length>pending){state.workoutStructureOpenEditorIndex=null;const item=forIndex(Number(state.selected),pending);if(item)openEditor(Number(state.selected),item.id,ids(Number(state.selected))[pending]);}}
+renderWorkout=function(){ensure();baseRender();ensure();decorate();const pending=state.workoutStructureOpenEditorIndex;if(Number.isInteger(pending)&&workouts[Number(state.selected)]?.ex?.length>pending){state.workoutStructureOpenEditorIndex=null;const item=forIndex(Number(state.selected),pending);if(item)openEditor(Number(state.selected),item.id,ids(Number(state.selected))[pending]);}};
 function capturePlanMutation(e){
  const target=e.target?.closest?.('[data-move-ex],[data-delete-ex],[data-editor-save]');if(!target)return;state.workoutStructurePlanMutation=true;
  const day=Number(state.selected),list=ids(day).slice(),i=Number(target.dataset.moveEx??target.dataset.deleteEx);if(!Number.isInteger(i)||i<0||i>=list.length)return;
@@ -149,13 +149,13 @@ function capturePlanMutation(e){
 document.getElementById('exerciseList')?.addEventListener('click',capturePlanMutation,true);
 document.getElementById('saveNewExercise')?.addEventListener('click',()=>{markPlanMutation();const pending=workouts[Number(state.selected)]?.ex?.length??null;state.workoutStructureOpenEditorIndex=pending;setTimeout(()=>{if(state.workoutStructureOpenEditorIndex===pending)state.workoutStructureOpenEditorIndex=null;},0);},true);
 document.getElementById('saveWorkoutDefaults')?.addEventListener('click',markPlanMutation,true);
-function sessionSetCount(exercise){
+sessionSetCount=function(exercise){
  const day=Number(state.sessionActive?state.sessionDay:state.selected),index=Number(state.sessionActive?state.sessionExercise:0),item=forIndex(day,index);
  if(item?.kind==='compound')return Math.max(1,Math.min(12,Number(item.settings.rounds)||3));
  if(item&&C.INTENSITY.includes(item.method)&&item.prescriptions.length)return Math.max(1,Math.min(12,item.prescriptions.length));
  return baseCount(exercise);
-}
-function renderWorkoutSession(){
+};
+renderWorkoutSession=function(){
  baseSession();if(!state.sessionActive)return;
  const day=Number(state.sessionDay),index=Number(state.sessionExercise),item=forIndex(day,index);if(!item)return;
  const id=ids(day)[index],pos=item.components.indexOf(id),round=Number(state.sessionSet)||0,meta=document.querySelector('.session-exercise-meta');
@@ -172,8 +172,8 @@ function renderWorkoutSession(){
   if(p&&!saved){const r=document.querySelector('[data-session-field="reps"]'),w=document.querySelector('[data-session-field="weight"]');if(r)r.value=String(p.reps);if(w)w.value=String(p.weight);}
   const badge=document.querySelector('.current-set-badge');if(badge)badge.textContent=L[item.method]+' · ETAPA '+(round+1)+'/'+item.prescriptions.length;
  }
-}
-function saveSessionSet(exIndex,setIndex,complete=false){
+};
+saveSessionSet=function(exIndex,setIndex,complete=false){
  const day=Number(state.sessionDay),index=Number(exIndex),item=forIndex(day,index),exerciseId=ids(day)[index];let next=null;
  if(complete&&item?.kind==='compound'){
   const pos=item.components.indexOf(exerciseId),rounds=Number(item.settings.rounds)||1;
@@ -192,12 +192,12 @@ function saveSessionSet(exIndex,setIndex,complete=false){
  const log=state.logs?.[getSessionExerciseId(index)];if(log){log.exerciseId=exerciseId;log.structureItemId=item?.id||null;log.structureMethod=item?.kind==='compound'?item.structure:item?.method||'none';if(Array.isArray(log.sets)&&log.sets[setIndex]){log.sets[setIndex].exerciseId=exerciseId;log.sets[setIndex].structureItemId=item?.id||null;log.sets[setIndex].structureMethod=log.structureMethod;}}
  if(complete&&next){state.sessionExercise=next.exercise;state.sessionSet=next.set;save();renderWorkoutSession();}else if(log)save();
  return ok;
-}
-function finishWorkoutSession(){
+};
+finishWorkoutSession=function(){
  const id=state.sessionId,day=Number(state.sessionDay),result=baseFinish(),session=(state.sessionHistory||[]).find(x=>x&&x.id===id&&x.finishedAt);
  if(session){const snap=snapshot(day);session.workoutStructureSnapshot=snap;session.methodSnapshot=snap.flatMap(x=>{const type=x.kind==='compound'?x.structure:(x.method||'none');return type==='none'?[]:(x.components||[]).map(c=>({exercise:c.name,type,groupId:x.id,itemId:x.id,componentId:c.id}));});save();}
  return result;
-}
+};
 ensure();
 window.FORMAWorkoutStructure={labels:L,getDay:day=>copy(items(day)),getExerciseIds:day=>ids(day).slice(),snapshot,openEditor,migrate:ensure,parsePrescriptionText:C.parsePrescriptionText,validatePrescriptions:C.validatePrescriptions};
 })();
