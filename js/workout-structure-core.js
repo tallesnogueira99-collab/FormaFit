@@ -101,7 +101,8 @@ function normalizeItems(items,ids,exercises){
   const valid = new Set(ids), used = new Set(), result=[];
   (items||[]).forEach(raw=>{
     if(!raw||typeof raw!=='object') return;
-    const components=(Array.isArray(raw.components)?raw.components:[]).filter(id=>valid.has(id)&&!used.has(id));
+    const localSeen=new Set();
+    const components=(Array.isArray(raw.components)?raw.components:[]).filter(id=>{if(!valid.has(id)||used.has(id)||localSeen.has(id))return false;localSeen.add(id);return true;});
     if(!components.length) return;
     components.forEach(id=>used.add(id));
     const compound=raw.kind==='compound'&&COMPOUND.has(raw.structure)&&components.length>1;
