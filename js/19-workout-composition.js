@@ -101,7 +101,7 @@ function ensureModal(){
  document.body.append(modal);
  modal.addEventListener('click',e=>{if(e.target===modal)closeEditor();});
  $('fcCancel').onclick=closeEditor;
- $('fcStructure').onchange=updateEditor;
+ $('fcStructure').onchange=()=>{if($('fcStructure').value!=='individual'&&$('fcExecution').value!=='traditional'){alert('Métodos de intensidade são configurados em exercícios individuais. Altere primeiro para séries tradicionais antes de criar um bloco composto.');$('fcStructure').value='individual';return;}updateEditor();};
  $('fcExecution').onchange=updateEditor;
  $('fcCatalogSearch').oninput=populateCatalog;
  $('fcCatalogSelect').onchange=updateEditor; $('fcAddComponentBtn').onclick=addCatalogComponent;
