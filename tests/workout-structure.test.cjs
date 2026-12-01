@@ -85,3 +85,83 @@ test('a circuit reduced below three components is safely split into individual i
  assert.equal(result.length,2);
  assert.ok(result.every(item=>item.kind==='exercise'));
 });
+
+
+function loadWorkoutRuntime(workouts, workoutMethods) {
+ const state={selected:0,workoutMethods,logs:{},sessionHistory:[],sessionActive:false,sessionDay:0,sessionExercise:0,sessionSet:0,sessionId:'session-test',sessionFinishedAt:null};
+ const window={FORMAWorkoutStructureCore:core};
+ const calls=[];
+ const context={
+  window,document:{getElementById(){return null;},querySelector(){return null;}},
+  state,workouts,
+  renderWorkout(){calls.push('base-render');},
+  renderWorkoutSession(){calls.push('base-session');},
+  sessionSetCount(){return 3;},
+  saveSessionSet(){calls.push('base-save');return true;},
+  finishWorkoutSession(){calls.push('base-finish');return true;},
+  getSessionExerciseId(index){return 'session-test-'+index;},
+  save(){return true;},setTimeout(){return 1;},alert(){},confirm(){return true;},console
+ };
+ const source=fs.readFileSync(path.join(__dirname,'../js/19-workout-structure.js'),'utf8');
+ vm.runInNewContext(source,vm.createContext(context),{filename:'19-workout-structure.js'});
+ return {context,state,window,calls};
+}
+
+test('integration installs its overrides and keeps legacy method data for rollback',()=>{
+ const workouts=[{day:'A',title:'Peitoral',ex:[['Supino','2 séries'],['Crucifixo','2 séries']]}];
+ const legacy={'0':{'supino':{type:'superset',groupId:'A',restAfterRound:75},'crucifixo':{type:'superset',groupId:'A',restAfterRound:75}}};
+ const runtime=loadWorkoutRuntime(workouts,legacy);
+ assert.equal(typeof runtime.context.FORMAWorkoutStructure,'undefined');
+ assert.equal(runtime.window.FORMAWorkoutStructure.getDay(0)[0].kind,'compound');
+ assert.notEqual(runtime.context.renderWorkout.toString(),'function renderWorkout() {}');
+ assert.equal(runtime.context.sessionSetCount(workouts[0].ex[0]),2);
+ assert.deepEqual(runtime.state.workoutMethods,legacy);
+ assert.deepEqual(runtime.state.legacyWorkoutMethods,legacy);
+});
+
+test('compound execution advances through components and then to the next round',()=>{
+ const workouts=[{day:'A',title:'Peitoral',ex:[['Supino','2 séries'],['Crucifixo','2 séries']]}];
+ const legacy={'0':{'supino':{type:'superset',groupId:'A',restAfterRound:75},'crucifixo':{type:'superset',groupId:'A',restAfterRound:75}}};
+ const runtime=loadWorkoutRuntime(workouts,legacy),ctx=runtime.context;
+ ctx.state.sessionDay=0;ctx.state.sessionExercise=0;ctx.state.sessionSet=0;
+ ctx.saveSessionSet(0,0,true);
+ assert.equal(ctx.state.sessionExercise,1);
+ assert.equal(ctx.state.sessionSet,0);
+ ctx.saveSessionSet(1,0,true);
+ assert.equal(ctx.state.sessionExercise,0);
+ assert.equal(ctx.state.sessionSet,1);
+ assert.equal(runtime.window.__formaRestOverride,75);
+});
+
+test('finished sessions receive a structured snapshot and report-compatible method snapshot',()=>{
+ const workouts=[{day:'A',title:'Peitoral',ex:[['Supino','2 séries'],['Crucifixo','2 séries']]}];
+ const legacy={'0':{'supino':{type:'superset',groupId:'A',restAfterRound:75},'crucifixo':{type:'superset',groupId:'A',restAfterRound:75}}};
+ const runtime=loadWorkoutRuntime(workouts,legacy),ctx=runtime.context;
+ ctx.state.sessionHistory=[{id:'session-test',finishedAt:'2026-12-01T10:00:00.000Z'}];
+ ctx.finishWorkoutSession();
+ assert.equal(ctx.state.sessionHistory[0].workoutStructureSnapshot[0].kind,'compound');
+ assert.equal(ctx.state.sessionHistory[0].methodSnapshot.length,2);
+ assert.ok(ctx.state.sessionHistory[0].methodSnapshot.every(x=>x.type==='superset'&&x.exercise));
+});
+
+test('importing a different plan resets old block associations instead of reusing them',()=>{
+ const workouts=[{day:'A',title:'Peitoral',ex:[['Supino','2 séries'],['Crucifixo','2 séries']]}];
+ const legacy={'0':{'supino':{type:'superset',groupId:'A'},'crucifixo':{type:'superset',groupId:'A'}}};
+ const runtime=loadWorkoutRuntime(workouts,legacy);
+ workouts[0].ex[0][0]='Agachamento';
+ runtime.window.FORMAWorkoutStructure.migrate();
+ assert.ok(runtime.window.FORMAWorkoutStructure.getDay(0).every(x=>x.kind==='exercise'));
+ assert.deepEqual(runtime.state.workoutMethods,{});
+});
+
+test('ordinary plan edits preserve existing compound structure and IDs',()=>{
+ const workouts=[{day:'A',title:'Peitoral',ex:[['Supino','2 séries'],['Crucifixo','2 séries']]}];
+ const legacy={'0':{'supino':{type:'superset',groupId:'A'},'crucifixo':{type:'superset',groupId:'A'}}};
+ const runtime=loadWorkoutRuntime(workouts,legacy);
+ const before=runtime.window.FORMAWorkoutStructure.getDay(0)[0].id;
+ runtime.state.workoutStructurePlanMutation=true;
+ workouts[0].ex[0][1]='3 séries';
+ runtime.window.FORMAWorkoutStructure.migrate();
+ assert.equal(runtime.window.FORMAWorkoutStructure.getDay(0)[0].kind,'compound');
+ assert.equal(runtime.window.FORMAWorkoutStructure.getDay(0)[0].id,before);
+});
