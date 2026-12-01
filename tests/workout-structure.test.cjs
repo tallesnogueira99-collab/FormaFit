@@ -79,3 +79,9 @@ test('legacy groups with different series counts are not converted into a compou
  assert.equal(result.structure['0'].length,2);
  assert.ok(result.structure['0'].every(item=>item.kind==='exercise'));
 });
+
+test('a circuit reduced below three components is safely split into individual items',()=>{
+ const result=core.normalizeItems([{id:'c',kind:'compound',structure:'circuit',components:['a','b'],settings:{rounds:3}}],['a','b'],[['A'],['B']]);
+ assert.equal(result.length,2);
+ assert.ok(result.every(item=>item.kind==='exercise'));
+});
