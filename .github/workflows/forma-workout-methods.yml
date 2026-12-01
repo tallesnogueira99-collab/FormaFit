@@ -1,0 +1,39 @@
+name: FORMA workout methods validation
+
+on:
+  push:
+    branches:
+      - feature/metodos-treinamento-completo
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "sw.js"
+      - "js/02-inline-script-02.js"
+      - "js/13-inline-script-13.js"
+      - "js/18-workout-methods.js"
+      - "tests/workout-methods.test.cjs"
+      - ".github/workflows/forma-workout-methods.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Check JavaScript syntax
+        run: |
+          node --version
+          node --check js/02-inline-script-02.js
+          node --check js/13-inline-script-13.js
+          node --check js/18-workout-methods.js
+          node --check sw.js
+      - name: Run workout-method unit tests
+        run: node --test tests/workout-methods.test.cjs
+      - name: Verify PWA loads the advanced methods module
+        run: |
+          node -e "const fs=require('node:fs'); const html=fs.readFileSync('index.html','utf8'); const sw=fs.readFileSync('sw.js','utf8'); if(!html.includes('./js/18-workout-methods.js')) throw new Error('Métodos avançados não foram incluídos no HTML'); if(!sw.includes('./js/18-workout-methods.js')) throw new Error('Métodos avançados não foram incluídos no cache PWA');"
