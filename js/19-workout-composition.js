@@ -194,11 +194,40 @@ function moveNode(day,nodeId,delta){
  [list[i],list[j]]=[list[j],list[i]];if(!persistDay(day,list,[])){alert('Não foi possível salvar a nova ordem.');return;}renderWorkout();
 }
 function setupPlan(){
- const base=window.renderWorkout;if(typeof base==='function'&&!base.__compositionWrapped){
-  const wrapped=function(){base.apply(this,arguments);const day=Number(state.selected);syncLegacy(day);document.querySelectorAll('.forma-method-editor').forEach(x=>x.remove());renderPlan();const add=$('saveNewExercise');if(add)add.onclick=()=>{if(typeof guardWorkoutPlanEdit==='function'&&!guardWorkoutPlanEdit())return;const name=$('newExerciseName').value.trim();if(!name){alert('Digite o nome do exercício.');return;}const d=state.workoutDefaults?.[day]||{sets:'3 séries',reps:'8–12 reps',rest:'90 s'},ex=[name,$('newExerciseSets').value||d.sets,$('newExerciseReps').value||d.reps,$('newExerciseRest').value||d.rest];const id=uid('exercise');const nodes=blocks(day).map(clone);const data=nodes.flatMap(n=>n.componentIds.map(cid=>({id:cid,data:componentData(day,cid)})));data.push({id,data:ex});nodes.push({id:uid('block'),structure:'individual',componentIds:[id],settings:{rounds:parseInt(ex[1],10)||3,restBetweenExercises:0,restAfterRound:90},execution:{type:'traditional',steps:[],pauseSeconds:15}});if(!persistDay(day,nodes,data)){return;}if($('newExerciseName'))$('newExerciseName').value='';if($('addExercisePanel'))$('addExercisePanel').classList.remove('open');renderWorkout();openEditor(day,state.workoutBlocksV2[String(day)].slice(-1)[0].id);};
-  wrapped.__compositionWrapped=true;window.renderWorkout=wrapped;
- }
+ const base=window.renderWorkout;
+ if(typeof base!=='function'||base.__compositionWrapped)return;
+ const wrapped=function(){
+  base.apply(this,arguments);
+  const day=Number(state.selected);
+  syncLegacy(day);
+  document.querySelectorAll('.forma-method-editor').forEach(x=>x.remove());
+  renderPlan();
+  const add=$('saveNewExercise');
+  if(add)add.onclick=function(){
+   if(typeof guardWorkoutPlanEdit==='function'&&!guardWorkoutPlanEdit())return;
+   const name=$('newExerciseName').value.trim();
+   if(!name){alert('Digite o nome do exercício.');return;}
+   const defaults=state.workoutDefaults?.[day]||{sets:'3 séries',reps:'8–12 reps',rest:'90 s'};
+   const exercise=[name,$('newExerciseSets').value||defaults.sets,$('newExerciseReps').value||defaults.reps,$('newExerciseRest').value||defaults.rest];
+   const id=uid('exercise'),nodes=blocks(day).map(n=>clone(n)),components=[];
+   nodes.forEach(node=>node.componentIds.forEach(componentId=>{
+    const current=componentData(day,componentId);
+    if(current)components.push({id:componentId,data:[current.name,current.sets,current.reps,current.rest]});
+   }));
+   components.push({id:id,data:exercise});
+   nodes.push({id:uid('block'),structure:'individual',componentIds:[id],settings:{rounds:parseInt(exercise[1],10)||3,restBetweenExercises:0,restAfterRound:90},execution:{type:'traditional',steps:[],pauseSeconds:15}});
+   if(!persistDay(day,nodes,components))return;
+   $('newExerciseName').value='';
+   $('addExercisePanel').classList.remove('open');
+   renderWorkout();
+   const created=state.workoutBlocksV2[String(day)].find(n=>n.componentIds.includes(id));
+   if(created)openEditor(day,created.id);
+  };
+ };
+ wrapped.__compositionWrapped=true;
+ window.renderWorkout=wrapped;
 }
+
 document.addEventListener('click',e=>{
  const edit=e.target.closest('[data-fc-edit]');if(edit){openEditor(Number(state.selected),edit.dataset.fcEdit);return;}
  const del=e.target.closest('[data-fc-delete]');if(del){removeNode(Number(state.selected),del.dataset.fcDelete);return;}
