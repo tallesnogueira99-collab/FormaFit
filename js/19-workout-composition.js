@@ -104,7 +104,7 @@ function ensureModal(){
  $('fcStructure').onchange=()=>{if($('fcStructure').value!=='individual'&&$('fcExecution').value!=='traditional'){alert('Métodos de intensidade são configurados em exercícios individuais. Altere primeiro para séries tradicionais antes de criar um bloco composto.');$('fcStructure').value='individual';return;}updateEditor();};
  $('fcExecution').onchange=updateEditor;
  $('fcCatalogSearch').oninput=populateCatalog;
- $('fcCatalogSelect').onchange=updateEditor; $('fcAddComponentBtn').onclick=addCatalogComponent;$('fcAddStep').onclick=()=>{if(!editing||editing.steps.length>=12)return;const last=editing.steps[editing.steps.length-1];editing.steps.push({reps:last?Math.max(1,Number(last.reps)-2):10,weight:last?Number(last.weight):0});renderStepsEditor();updateEditor();};
+ $('fcCatalogSelect').onchange=updateEditor; $('fcAddComponentBtn').onclick=addCatalogComponent;$('fcAddStep').onclick=()=>{if(!editing||editing.steps.length>=12)return;const last=editing.steps[editing.steps.length-1],method=$('fcExecution').value;let reps=10,weight=0;if(last){reps=method==='dropset'||method==='pyramid_down'?Number(last.reps)+2:Math.max(1,Number(last.reps)-2);weight=method==='dropset'?Math.max(0,Math.round(Number(last.weight)*0.8*2)/2):method==='pyramid_up'?Number(last.weight)+2.5:method==='pyramid_down'?Math.max(0,Number(last.weight)-2.5):Number(last.weight);}editing.steps.push({reps,weight});renderStepsEditor();updateEditor();};
  $('fcSave').onclick=saveEditor;
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))closeEditor();});
 }
