@@ -19,7 +19,7 @@ const idsFor = day => {
   if(Array.isArray(structured)&&structured.length)return structured;
   const seen=new Map();
   return (workouts[index]?.ex||[]).map(ex=>{
-    const name=String(ex?.[0]||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+    const name=String(ex?.[0]||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
     const occurrence=(seen.get(name)||0)+1;seen.set(name,occurrence);
     return 'legacy:'+index+':'+name+':'+occurrence;
   });
