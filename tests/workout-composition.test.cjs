@@ -74,3 +74,40 @@ test('rejects duplicate components and invalid drop-set progression', () => {
   const invalid = { structure: 'individual', componentIds: ['a'], execution: { type: 'dropset', steps: [{ reps: 12, weight: 20 }, { reps: 8, weight: 25 }] } };
   assert.match(api.validateNode(invalid, duplicate), /reduzir a carga/);
 });
+
+test('persists a compound block as one plan item and preserves component data', () => {
+  const workouts = [{ ex: [['Supino reto', '3 séries', '8–12 reps', '90 s'], ['Crucifixo', '3 séries', '12–15 reps', '60 s']] }];
+  const { api, state } = load(workouts);
+  const ids = api.blocks(0)[0].componentIds;
+  const block = {
+    id: 'block-test',
+    structure: 'superset',
+    componentIds: ids,
+    settings: { rounds: 4, restBetweenExercises: 0, restAfterRound: 75 },
+    execution: { type: 'traditional', steps: [], pauseSeconds: 15 }
+  };
+  assert.equal(api.persistDay(0, [block], []), true);
+  assert.equal(api.blocks(0).length, 1);
+  assert.equal(workouts[0].ex.length, 2);
+  assert.equal(workouts[0].ex[0][1], '4 séries');
+  assert.equal(workouts[0].ex[0][2], '8–12 reps');
+  assert.equal(workouts[0].ex[1][2], '12–15 reps');
+  assert.deepEqual([...state.workoutExerciseIds['0']], [...ids]);
+});
+
+test('persists intensity methods as the correct number of execution stages', () => {
+  const workouts = [{ ex: [['Crossover', '3 séries', '10–12 reps', '90 s']] }];
+  const { api } = load(workouts);
+  const id = api.blocks(0)[0].componentIds[0];
+  const block = {
+    id: 'drop-test',
+    structure: 'individual',
+    componentIds: [id],
+    settings: { rounds: 3, restBetweenExercises: 0, restAfterRound: 90 },
+    execution: { type: 'dropset', steps: [{ reps: 12, weight: 30 }, { reps: 8, weight: 20 }, { reps: 6, weight: 15 }], pauseSeconds: 15 }
+  };
+  assert.equal(api.persistDay(0, [block], []), true);
+  assert.equal(workouts[0].ex[0][1], '3 séries');
+  assert.equal(api.blocks(0)[0].execution.type, 'dropset');
+  assert.equal(api.blocks(0)[0].execution.steps.length, 3);
+});
