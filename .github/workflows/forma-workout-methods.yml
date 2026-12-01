@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/metodos-treinamento-completo
+      - refactor/workout-methods-v2
   pull_request:
     branches:
       - main
@@ -13,7 +14,9 @@ on:
       - "js/02-inline-script-02.js"
       - "js/13-inline-script-13.js"
       - "js/18-workout-methods.js"
+      - "js/19-workout-composition.js"
       - "tests/workout-methods.test.cjs"
+      - "tests/workout-composition.test.cjs"
       - ".github/workflows/forma-workout-methods.yml"
 
 permissions:
@@ -31,9 +34,10 @@ jobs:
           node --check js/02-inline-script-02.js
           node --check js/13-inline-script-13.js
           node --check js/18-workout-methods.js
+          node --check js/19-workout-composition.js
           node --check sw.js
       - name: Run workout-method unit tests
-        run: node --test tests/workout-methods.test.cjs
-      - name: Verify PWA loads the advanced methods module
+        run: node --test tests/workout-methods.test.cjs tests/workout-composition.test.cjs
+      - name: Verify PWA loads the current workout composition module
         run: |
-          node -e "const fs=require('node:fs'); const html=fs.readFileSync('index.html','utf8'); const sw=fs.readFileSync('sw.js','utf8'); if(!html.includes('./js/18-workout-methods.js')) throw new Error('Métodos avançados não foram incluídos no HTML'); if(!sw.includes('./js/18-workout-methods.js')) throw new Error('Métodos avançados não foram incluídos no cache PWA');"
+          node -e "const fs=require('node:fs'); const html=fs.readFileSync('index.html','utf8'); const sw=fs.readFileSync('sw.js','utf8'); if(!html.includes('./js/19-workout-composition.js')) throw new Error('Módulo atual de composição não foi incluído no HTML'); if(!sw.includes('./js/19-workout-composition.js')) throw new Error('Módulo atual de composição não foi incluído no cache PWA');"
