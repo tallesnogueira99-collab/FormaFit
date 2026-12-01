@@ -6,9 +6,9 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../js/19-workout-composition.js'), 'utf8');
 
-function load(workouts, workoutMethods = {}) {
+function load(workouts, workoutMethods = {}, extraState = {}) {
   const window = {};
-  const state = { selected: 0, workoutMethods, workoutBlocksV2: {}, workoutExerciseIds: {} };
+  const state = { selected: 0, workoutMethods, workoutBlocksV2: {}, workoutExerciseIds: {}, ...extraState };
   const document = { readyState: 'loading', addEventListener() {}, getElementById() { return null; } };
   vm.runInNewContext(source, { window, state, workouts, document, console, save() { return true; }, Math, Date, JSON, Number, String, Array, Map, Set }, { filename: '19-workout-composition.js' });
   return { api: window.FORMAWorkoutComposition, state };
@@ -129,4 +129,26 @@ test('separa grupos legados que reutilizaram a mesma letra em mais de um bi-set'
   const nodes = api.blocks(0);
   assert.equal(nodes.length, 2);
   assert.ok(nodes.every(node => node.structure === 'superset' && node.componentIds.length === 2));
+});
+
+test('normalizes malformed imported blocks without losing exercises', () => {
+  const workouts = [{ ex: [['Supino', '3 séries'], ['Crucifixo', '3 séries']] }];
+  const extraState = {
+    workoutExerciseIds: { '0': ['id-a', 'id-b'] },
+    workoutBlocksV2: { '0': [{ id: 'bad-block', structure: 'superset', componentIds: ['id-a'], settings: {}, execution: {} }] }
+  };
+  const { api } = load(workouts, {}, extraState);
+  const nodes = api.blocks(0);
+  assert.equal(nodes.length, 2);
+  assert.ok(nodes.every(node => node.structure === 'individual' && node.componentIds.length === 1));
+});
+
+test('individual nodes may be split without requiring equal set counts', () => {
+  const { api } = load([{ ex: [] }]);
+  const data = new Map([
+    ['a', { name: 'Supino', sets: '3 séries' }],
+    ['b', { name: 'Rosca', sets: '2 séries' }]
+  ]);
+  const node = { structure: 'individual', componentIds: ['a', 'b'], execution: { type: 'traditional', steps: [] } };
+  assert.equal(api.validateNode(node, data), '');
 });
