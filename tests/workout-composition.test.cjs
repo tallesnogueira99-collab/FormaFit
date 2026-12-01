@@ -116,3 +116,17 @@ test('persists intensity methods as the correct number of execution stages', () 
   assert.equal(api.blocks(0)[0].execution.type, 'dropset');
   assert.equal(api.blocks(0)[0].execution.steps.length, 3);
 });
+
+test('separa grupos legados que reutilizaram a mesma letra em mais de um bi-set', () => {
+  const workouts = [{ ex: [['Supino', '3 séries'], ['Crucifixo', '3 séries'], ['Crossover', '3 séries'], ['Flexão', '3 séries']] }];
+  const methods = { '0': {
+    supino: { type: 'superset', groupId: 'A' },
+    crucifixo: { type: 'superset', groupId: 'A' },
+    crossover: { type: 'superset', groupId: 'A' },
+    flexao: { type: 'superset', groupId: 'A' }
+  }};
+  const { api } = load(workouts, methods);
+  const nodes = api.blocks(0);
+  assert.equal(nodes.length, 2);
+  assert.ok(nodes.every(node => node.structure === 'superset' && node.componentIds.length === 2));
+});
