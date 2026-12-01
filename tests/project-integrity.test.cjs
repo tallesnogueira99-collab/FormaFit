@@ -56,6 +56,6 @@ test('nutrition progress module loads before the core and is available to legacy
   assert.ok(nutrition >= 0 && core >= 0 && nutrition < core, 'Nutrition module must load before the core script');
   const moduleSource = read('js/21-nutrition-progress.js');
   for (const name of ['renderNutritionOverview', 'renderNutritionProgress', 'nutritionReportData', 'downloadNutritionReport', 'printNutritionReport']) {
-    assert.match(moduleSource, new RegExp('window\\\\.' + name + '='));
+    assert.ok(moduleSource.includes('window.' + name + '='), name + ' must be explicitly exported');
   }
 });
