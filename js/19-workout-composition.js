@@ -62,10 +62,9 @@ function persistDay(day,nodes,components){
  workouts[day].ex=nextEx;
  state.workoutExerciseIds[String(day)]=nextIds;
  state.workoutBlocksV2[String(day)]=normalized;
- state.customWorkouts=state.customWorkouts||{};
- Object.keys(state.customWorkouts).forEach(k=>{if(Number(k.split('-')[0])===Number(day))delete state.customWorkouts[k];});
- if(Array.isArray(state.generatedWorkoutPlan)&&state.generatedWorkoutPlan[day]){state.generatedWorkoutPlan[day].ex=nextEx.map(x=>x.slice());}
- else nextEx.forEach((ex,i)=>{state.customWorkouts[day+'-'+i]=ex.slice();});
+ state.generatedWorkoutPlan=workouts.map((w,i)=>({...clone(state.generatedWorkoutPlan?.[i]||{}),...clone(w),ex:(w.ex||[]).map(x=>x.slice())}));
+ state.customWorkouts={};
+ state.generatedWorkoutPlan[day].ex=nextEx.map(x=>x.slice());
  syncLegacy(day);
  return save();
 }
