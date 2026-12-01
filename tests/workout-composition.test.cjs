@@ -78,7 +78,7 @@ test('rejects duplicate components and invalid drop-set progression', () => {
 test('persists a compound block as one plan item and preserves component data', () => {
   const workouts = [{ ex: [['Supino reto', '3 séries', '8–12 reps', '90 s'], ['Crucifixo', '3 séries', '12–15 reps', '60 s']] }];
   const { api, state } = load(workouts);
-  const ids = api.blocks(0)[0].componentIds;
+  const ids = api.blocks(0).flatMap(node => node.componentIds);
   const block = {
     id: 'block-test',
     structure: 'superset',
