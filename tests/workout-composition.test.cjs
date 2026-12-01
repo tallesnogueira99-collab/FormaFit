@@ -93,6 +93,11 @@ test('persists a compound block as one plan item and preserves component data', 
   assert.equal(workouts[0].ex[0][2], '8–12 reps');
   assert.equal(workouts[0].ex[1][2], '12–15 reps');
   assert.deepEqual([...state.workoutExerciseIds['0']], [...ids]);
+  assert.equal(state.generatedWorkoutPlan[0].ex.length, 2);
+  assert.deepEqual(state.customWorkouts, {});
+  assert.equal(api.persistDay(0, [], []), true);
+  assert.equal(workouts[0].ex.length, 0);
+  assert.equal(state.generatedWorkoutPlan[0].ex.length, 0);
 });
 
 test('persists intensity methods as the correct number of execution stages', () => {
