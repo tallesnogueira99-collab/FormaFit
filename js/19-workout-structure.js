@@ -61,6 +61,7 @@ function openEditor(day,itemId,focusId){
  const addCatalogButton=btn('Adicionar ao bloco','btn secondary');box.append(addCatalogButton);
  addCatalogButton.onclick=()=>{
   const found=(Array.isArray(catalog)?catalog:[]).find(x=>String(x.id||x.name)===catalogSelect.value)||null;if(!found)return;
+  if(item.kind==='exercise'&&item.method!=='none'&&!confirm('Para formar um bloco, o método '+L[item.method]+' deste exercício será substituído pela estrutura composta. Deseja continuar?'))return;
   const before=copy(state),roundCount=item.kind==='compound'?Number(item.settings.rounds)||3:Math.max(1,parseInt(String(exs[firstIndex]?.[1]||'3'),10)||3);markPlanMutation();if(item.kind==='compound'&&item.components.length>=12){alert('Um circuito pode conter no máximo 12 exercícios.');return;}
   const newExercise=[String(found.name),roundCount+' séries',String(found.reps||'8–12 reps'),String(found.rest||'90 s')];
   workouts[day].ex.push(newExercise);state.customWorkouts=state.customWorkouts||{};state.customWorkouts[day+'-'+(workouts[day].ex.length-1)]=newExercise.slice();
@@ -87,6 +88,7 @@ function openEditor(day,itemId,focusId){
   if(structure.value!=='individual'){
    const min=structure.value==='superset'?2:3,max=structure.value==='superset'?2:structure.value==='triset'?3:12;
    if(chosen.length<min||chosen.length>max){alert(structure.value==='superset'?'Bi-set exige exatamente 2 exercícios.':structure.value==='triset'?'Tri-set exige exatamente 3 exercícios.':'Circuito exige de 3 a 12 exercícios.');return;}
+   const incompatible=items(day).filter(x=>x.kind==='exercise'&&x.method!=='none'&&chosen.includes(x.components[0]));if(incompatible.length&&!confirm('Os métodos individuais '+incompatible.map(x=>L[x.method]).join(', ')+' serão removidos dos componentes ao formar o bloco. Deseja continuar?'))return;
    const r=Number(rounds.value),a=Number(after.value),b=Number(between.value);
    if(!Number.isInteger(r)||r<1||r>12||!Number.isInteger(a)||a<0||a>900||!Number.isInteger(b)||b<0||b>300){alert('Confira rodadas e descansos.');return;}
    const before=copy(state),chosenSet=new Set(chosen),next=[];
@@ -102,7 +104,7 @@ function openEditor(day,itemId,focusId){
    const issue=C.validatePrescriptions(method.value,rows);if(issue){alert(issue);return;}
   }
   const before=copy(state),next=items(day).filter(x=>x.id!==itemId),members=item.kind==='compound'?item.components:[item.components[0]];
-  members.forEach(id=>next.push({id:id===focusId?itemId:C.uid('item'),kind:'exercise',components:[id],method:id===focusId?method.value:'none',prescriptions:id===focusId?rows:[],settings:{restBetweenStages:Number(pause.value)||15}}));
+  members.forEach(id=>next.push({id:id===focusId?itemId:C.uid('item'),kind:'exercise',components:[id],method:id===focusId?method.value:'none',prescriptions:id===focusId?rows:[],settings:{restBetweenStages:Number.isFinite(Number(pause.value))?Number(pause.value):15}}));
   setItems(day,next.sort((x,y)=>Math.min(...indices(day,x))-Math.min(...indices(day,y))));
   if(!save()){state=before;applyProfileEdits();renderWorkout();return;}renderWorkout();
  };
