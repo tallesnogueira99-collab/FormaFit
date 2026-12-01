@@ -112,7 +112,7 @@ function decorate(){
  const day=Number(state.selected),list=document.getElementById('exerciseList');if(!list||!workouts[day])return;
  list.querySelectorAll('.forma-method-editor').forEach(x=>x.remove());
  const shells=[...list.querySelectorAll(':scope > .exercise-swipe-shell')],byIndex=new Map(shells.map(x=>[Number(x.dataset.swipeShell),x])),ordered=[];
- items(day).forEach(item=>{
+ items(day).slice().sort((a,b)=>Math.min(...indices(day,a))-Math.min(...indices(day,b))).forEach(item=>{
   const ix=indices(day,item);if(!ix.length)return;
   if(item.kind==='compound'){
    const card=document.createElement('section');card.className='forma-plan-structure-card';card.dataset.formaBlock=item.id;
