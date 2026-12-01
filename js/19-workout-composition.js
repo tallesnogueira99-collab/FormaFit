@@ -274,7 +274,7 @@ function exportAndImport(){
     const source=input.plan&&typeof input.plan==='object'&&!Array.isArray(input.plan)?input.plan:input;
     const rawDays=source.days||source.workouts;
     if(Array.isArray(rawDays))rawDays.forEach(day=>{
-     if(!Array.isArray(day.exercises||day.ex)&&Array.isArray(day.blocks)){
+     if((!Array.isArray(day.exercises||day.ex)||(day.exercises||day.ex).length===0)&&Array.isArray(day.blocks)){
       day.exercises=day.blocks.flatMap(block=>(block.exercises||[]).map(ex=>{
        const item=typeof ex==='string'?{name:ex}:{...ex};
        const method=block.structure==='individual'?(TYPES[block.execution?.type]||'Séries tradicionais'):'Séries tradicionais';
