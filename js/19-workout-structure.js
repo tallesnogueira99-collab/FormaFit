@@ -15,13 +15,18 @@ function setItems(day,v){state.workoutStructure=state.workoutStructure||{};state
 function indexOf(day,id){return ids(day).indexOf(id);}
 function indices(day,item){return (item.components||[]).map(id=>indexOf(day,id)).filter(i=>i>=0);}
 function forIndex(day,index){return C.itemForExercise(items(day),ids(day)[index]);}
+function planFingerprint(){return JSON.stringify((workouts||[]).map(w=>({day:String(w.day||''),title:String(w.title||''),ex:(w.ex||[]).map(x=>String(x&&x[0]||''))})));}
 function ensure(){
  const legacy=state.workoutMethods&&typeof state.workoutMethods==='object'?state.workoutMethods:{};
  const prior=state.workoutStructure&&typeof state.workoutStructure==='object'?state.workoutStructure:null;
- const result=C.migrateLegacy(workouts,legacy,prior,state.workoutExerciseIds||{});
- const changed=!prior||JSON.stringify(prior)!==JSON.stringify(result.structure)||JSON.stringify(state.workoutExerciseIds||{})!==JSON.stringify(result.exerciseIds)||Object.keys(legacy).length>0;
- state.workoutStructure=result.structure;state.workoutExerciseIds=result.exerciseIds;
- if(Object.keys(legacy).length){state.legacyWorkoutMethods=state.legacyWorkoutMethods||copy(legacy);state.workoutMethods={};}
+ const fingerprint=planFingerprint(),previousFingerprint=state.workoutStructurePlanFingerprint||'';
+ const newLegacy=Object.keys(legacy).length>0&&JSON.stringify(legacy)!==JSON.stringify(state.legacyWorkoutMethods||{});
+ const planChanged=!!previousFingerprint&&previousFingerprint!==fingerprint&&!state.workoutStructurePlanMutation;
+ const reset=!!(newLegacy||planChanged);
+ const result=C.migrateLegacy(workouts,legacy,reset?null:prior,reset?{}:(state.workoutExerciseIds||{}));
+ const changed=reset||!prior||JSON.stringify(prior)!==JSON.stringify(result.structure)||JSON.stringify(state.workoutExerciseIds||{})!==JSON.stringify(result.exerciseIds)||Object.keys(legacy).length>0||previousFingerprint!==fingerprint;
+ state.workoutStructure=result.structure;state.workoutExerciseIds=result.exerciseIds;state.workoutStructurePlanFingerprint=fingerprint;state.workoutStructurePlanMutation=false;
+ if(Object.keys(legacy).length){state.legacyWorkoutMethods=copy(legacy);state.workoutMethods={};}
  if(changed)save();
 }
 function btn(text,cls){const b=document.createElement('button');b.type='button';b.className=cls||'btn secondary';b.textContent=text;return b;}
@@ -55,7 +60,7 @@ function openEditor(day,itemId,focusId){
  const addCatalogButton=btn('Adicionar ao bloco','btn secondary');box.append(addCatalogButton);
  addCatalogButton.onclick=()=>{
   const found=(Array.isArray(catalog)?catalog:[]).find(x=>String(x.id||x.name)===catalogSelect.value)||null;if(!found)return;
-  const before=copy(state),roundCount=item.kind==='compound'?Number(item.settings.rounds)||3:Math.max(1,parseInt(String(exs[firstIndex]?.[1]||'3'),10)||3);
+  const before=copy(state),roundCount=item.kind==='compound'?Number(item.settings.rounds)||3:Math.max(1,parseInt(String(exs[firstIndex]?.[1]||'3'),10)||3);state.workoutStructurePlanMutation=true;
   const newExercise=[String(found.name),roundCount+' séries',String(found.reps||'8–12 reps'),String(found.rest||'90 s')];
   workouts[day].ex.push(newExercise);state.customWorkouts=state.customWorkouts||{};state.customWorkouts[day+'-'+(workouts[day].ex.length-1)]=newExercise.slice();
   ensure();const newId=ids(day).at(-1),current=items(day).find(x=>x.id===itemId);
@@ -129,7 +134,7 @@ function decorate(){
 }
 function renderWorkout(){ensure();baseRender();ensure();decorate();}
 function capturePlanMutation(e){
- const target=e.target?.closest?.('[data-move-ex],[data-delete-ex]');if(!target)return;
+ const target=e.target?.closest?.('[data-move-ex],[data-delete-ex],[data-editor-save]');if(!target)return;state.workoutStructurePlanMutation=true;
  const day=Number(state.selected),list=ids(day).slice(),i=Number(target.dataset.moveEx??target.dataset.deleteEx);if(!Number.isInteger(i)||i<0||i>=list.length)return;
  if(target.hasAttribute('data-move-ex')){const j=i+Number(target.dataset.moveDir);if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];state.workoutExerciseIds[String(day)]=list;}
  else{
@@ -139,6 +144,7 @@ function capturePlanMutation(e){
  }
 }
 document.getElementById('exerciseList')?.addEventListener('click',capturePlanMutation,true);
+document.getElementById('saveNewExercise')?.addEventListener('click',()=>{state.workoutStructurePlanMutation=true;},true);
 function sessionSetCount(exercise){
  const day=Number(state.sessionActive?state.sessionDay:state.selected),index=Number(state.sessionActive?state.sessionExercise:0),item=forIndex(day,index);
  if(item?.kind==='compound')return Math.max(1,Math.min(12,Number(item.settings.rounds)||3));
