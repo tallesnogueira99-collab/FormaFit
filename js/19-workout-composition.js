@@ -140,7 +140,7 @@ function openEditor(day,nodeId,initialIndex){
  $('fcStructure').value=node?.structure||'individual';$('fcExecution').value=node?.execution?.type||'traditional';
  $('fcRounds').value=node?.settings?.rounds||parseInt(editing.components[0].sets,10)||3;
  $('fcRestRound').value=node?.settings?.restAfterRound??90;$('fcRestBetween').value=node?.settings?.restBetweenExercises??0;
- $('fcSteps').value=(node?.execution?.steps||[]).map(p=>p.reps+'@'+p.weight).join('\n');$('fcPause').value=node?.execution?.pauseSeconds??15;
+ $('fcPause').value=node?.execution?.pauseSeconds??15;
  $('fcCatalogSearch').value='';populateCatalog();renderComponentsEditor();renderStepsEditor();updateEditor();$('formaCompositionModal').classList.add('open');
 }
 function updateEditor(){
@@ -149,7 +149,7 @@ function updateEditor(){
  $('fcExecutionWrap').hidden=compound;$('fcBlockSettings').hidden=!compound;$('fcAddComponent').hidden=structure==='individual'&&editing.components.length>=1;
  $('fcStepsWrap').hidden=compound||execution==='traditional';$('fcPauseWrap').hidden=compound||execution!=='rest_pause';$('fcAddStep').disabled=editing.steps.length>=12;
  const needed=structure==='superset'?2:structure==='triset'?3:structure==='circuit'?3:1;
- const firstName=editing.components[0]?.name||'Selecione um exercício';$('fcPreview').textContent=compound?STRUCTURES[structure]+': '+editing.components.map((c,i)=>(i+1)+'. '+c.name).join(' → ')+'. '+$('fcRounds').value+' rodadas; descanso de '+$('fcRestRound').value+' s ao final.':TYPES[execution]+': '+firstName+'. '+(execution==='traditional'?'Execução convencional.':$('fcSteps').value.split(/\n+/).filter(Boolean).length+' etapas configuradas.');
+ const firstName=editing.components[0]?.name||'Selecione um exercício';$('fcPreview').textContent=compound?STRUCTURES[structure]+': '+editing.components.map((c,i)=>(i+1)+'. '+c.name).join(' → ')+'. '+$('fcRounds').value+' rodadas; descanso de '+$('fcRestRound').value+' s ao final.':TYPES[execution]+': '+firstName+'. '+(execution==='traditional'?'Execução convencional.':editing.steps.length+' etapas configuradas.');
  $('fcCatalogSelect').disabled=editing.components.length>=10||(!compound&&editing.components.length>=1);$('fcComponents').querySelectorAll('.fc-component-rest,.fc-component-sets').forEach(el=>el.hidden=compound);
 }
 function saveEditor(){
