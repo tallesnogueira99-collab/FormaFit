@@ -185,7 +185,7 @@ function saveSessionSet(exIndex,setIndex,complete=false){
 }
 function finishWorkoutSession(){
  const id=state.sessionId,day=Number(state.sessionDay),result=baseFinish(),session=(state.sessionHistory||[]).find(x=>x&&x.id===id&&x.finishedAt);
- if(session){const snap=snapshot(day);session.workoutStructureSnapshot=snap;session.methodSnapshot=snap.map(x=>({itemId:x.id,kind:x.kind,structure:x.structure||'individual',method:x.method||'none',components:(x.components||[]).map(c=>({id:c.id,name:c.name}))}));save();}
+ if(session){const snap=snapshot(day);session.workoutStructureSnapshot=snap;session.methodSnapshot=snap.flatMap(x=>{const type=x.kind==='compound'?x.structure:(x.method||'none');return type==='none'?[]:(x.components||[]).map(c=>({exercise:c.name,type,groupId:x.id,itemId:x.id,componentId:c.id}));});save();}
  return result;
 }
 ensure();
