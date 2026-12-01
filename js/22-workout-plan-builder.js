@@ -21,6 +21,7 @@ function validateDraft(draft) {
   if(!String(item.name||'').trim())return 'Há um exercício sem nome.';
   if(!Number.isInteger(Number(item.sets))||Number(item.sets)<1||Number(item.sets)>12)return 'Confira as séries de '+item.name+': use de 1 a 12.';
   if(item.executionType==='time'){
+   if(item.method!=='none')return 'Para exercícios por tempo, mantenha o método tradicional nesta versão.';
    if(!Number.isInteger(Number(item.durationSeconds))||Number(item.durationSeconds)<1||Number(item.durationSeconds)>3600)return 'Confira a duração de '+item.name+': use de 1 a 3.600 segundos.';
   }else if(!Number.isInteger(Number(item.reps))||Number(item.reps)<1||Number(item.reps)>100)return 'Confira as repetições de '+item.name+': use de 1 a 100.';
   if(!Number.isInteger(Number(item.restSeconds))||Number(item.restSeconds)<0||Number(item.restSeconds)>900)return 'Confira o descanso de '+item.name+': use de 0 a 900 segundos.';
@@ -32,6 +33,7 @@ function validateDraft(draft) {
   if(INTENSITY.has(item.method)){
    const lines=String(item.prescriptionText||'').split(/[;\n]+/).map(x=>x.trim()).filter(Boolean);
    if(lines.length<2)return 'Configure pelo menos duas etapas para '+item.name+'. Use repetições@carga, por exemplo: 12@20; 10@15.';
+   if(lines.length!==Number(item.sets))return 'O número de etapas do método de '+item.name+' deve ser igual ao número de séries.';
    const prescriptions=[];
    for(const line of lines){const m=line.match(/^(\d{1,3})\s*@\s*(\d+(?:[.,]\d+)?)$/);if(!m)return 'Prescrição inválida em '+item.name+'. Use repetições@carga, por exemplo: 12@20.';prescriptions.push({reps:Number(m[1]),weight:Number(m[2].replace(',','.'))});}
    const issue=window.FORMAWorkoutMethods?.validatePrescriptions?.(item.method,prescriptions);if(issue)return issue;item._prescriptions=prescriptions;
@@ -83,14 +85,15 @@ function createModal(){
  $('formaBuilderExercises').addEventListener('input',onExerciseInput);$('formaBuilderExercises').addEventListener('change',onExerciseInput);$('formaBuilderExercises').addEventListener('click',onExerciseAction);
  $('formaBuilderExercises').addEventListener('dragstart',e=>{const card=e.target.closest('[data-builder-exercise]');if(card){e.dataTransfer.setData('text/plain',card.dataset.builderExercise);card.classList.add('is-dragging');}});
  $('formaBuilderExercises').addEventListener('dragend',e=>e.target.closest('[data-builder-exercise]')?.classList.remove('is-dragging'));
- $('formaBuilderExercises').addEventListener('dragover',e=>{const card=e.target.closest('[data-builder-exercise]');if(!card)return;e.preventDefault();const from=draft.exercises.findIndex(x=>x.id===e.dataTransfer.getData('text/plain')),to=Number(card.dataset.index);if(from<0||from===to)return;const rect=card.getBoundingClientRect();moveExercise(from,e.clientY<rect.top+rect.height/2?to:to+1);});
+ $('formaBuilderExercises').addEventListener('dragover',e=>{if(e.target.closest('[data-builder-exercise]'))e.preventDefault();});
+ $('formaBuilderExercises').addEventListener('drop',e=>{const card=e.target.closest('[data-builder-exercise]');if(!card)return;e.preventDefault();const from=draft.exercises.findIndex(x=>x.id===e.dataTransfer.getData('text/plain')),to=Number(card.dataset.index);if(from<0||from===to)return;const rect=card.getBoundingClientRect();moveExercise(from,Math.max(0,Math.min(draft.exercises.length-1,rect&&e.clientY>rect.top+rect.height/2?to+1:to)));});
  return modal;
 }
 function openBuilder(){
  if(!guardWorkoutPlanEdit())return;activeDay=Number(state.selected);ensureDraft(activeDay);createModal();$('formaBuilderWorkoutName').value=draft.title||'';$('formaBuilderWorkoutSub').value=draft.sub||'';showBuilder();modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.classList.add('forma-builder-open');setTimeout(()=>$('formaBuilderWorkoutName')?.focus(),40);
 }
-function closeBuilder(){
- if(!modal)return;if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}persistDraft(true);modal.classList.remove('open');modal.setAttribute('aria-hidden','true');document.body.classList.remove('forma-builder-open');activeDay=null;draft=null;
+function closeBuilder(skipPersist=false){
+ if(!modal)return;if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}if(!skipPersist)persistDraft(true);modal.classList.remove('open');modal.setAttribute('aria-hidden','true');document.body.classList.remove('forma-builder-open');activeDay=null;draft=null;
 }
 function showBuilder(){screen='builder';$('formaBuilderMainScreen').hidden=false;$('formaBuilderPickerScreen').hidden=true;$('formaBuilderFooter').hidden=false;renderExercises();}
 function catalogItems(){const list=typeof window.getExerciseCatalog==='function'?window.getExerciseCatalog():[];return Array.isArray(list)?list.filter(x=>x&&x.name).map(x=>({...x,id:String(x.id),name:String(x.name)})):[];}
@@ -120,7 +123,7 @@ function renderExercises(){
  $('formaBuilderEmpty').hidden=list.length>0;
  $('formaBuilderExercises').innerHTML=list.map((x,i)=>{
   const grouped=GROUPED.has(x.method),intensity=INTENSITY.has(x.method),methodOptions=METHODS.map(m=>"<option value='"+m[0]+"' "+(x.method===m[0]?'selected':'')+">"+m[1]+"</option>").join(''),groups='ABCDEFGH'.split('').map(g=>"<option value='"+g+"' "+(x.groupId===g?'selected':'')+">Grupo "+g+"</option>").join('');
-  return "<article class='forma-builder-exercise' draggable='true' data-builder-exercise='"+esc(x.id)+"' data-index='"+i+"'><div class='forma-builder-exercise-top'><div class='forma-builder-order'><span class='forma-builder-drag'>⠿</span><span>"+(i+1)+"</span></div><div class='forma-builder-exercise-name'><strong>"+esc(x.name)+"</strong><small>"+esc(x.muscle||'Exercício da biblioteca')+"</small></div><div class='forma-builder-card-actions'><button type='button' data-action='up' aria-label='Mover para cima' "+(i===0?'disabled':'')+">↑</button><button type='button' data-action='down' aria-label='Mover para baixo' "+(i===list.length-1?'disabled':'')+">↓</button><button type='button' data-action='duplicate' aria-label='Duplicar exercício'>＋</button><button type='button' data-action='remove' aria-label='Remover exercício'>×</button></div></div>"+
+  return "<article class='forma-builder-exercise' draggable='true' data-builder-exercise='"+esc(x.id)+"' data-index='"+i+"'><div class='forma-builder-exercise-top'><div class='forma-builder-order'><span class='forma-builder-drag'>⠿</span><span>"+(i+1)+"</span></div><div class='forma-builder-exercise-name'><strong>"+esc(x.name)+"</strong><small>"+esc(x.muscle||'Exercício da biblioteca')+"</small></div><div class='forma-builder-card-actions'><button type='button' data-action='up' aria-label='Mover para cima' "+(i===0?'disabled':'')+">↑</button><button type='button' data-action='down' aria-label='Mover para baixo' "+(i===list.length-1?'disabled':'')+">↓</button><button type='button' data-action='remove' aria-label='Remover exercício'>×</button></div></div>"+
   "<div class='forma-builder-config-grid'><label><span>Séries</span><input type='number' min='1' max='12' data-field='sets' value='"+Number(x.sets)+"'></label><label><span>Execução</span><select data-field='executionType'><option value='reps' "+(x.executionType!=='time'?'selected':'')+">Repetições</option><option value='time' "+(x.executionType==='time'?'selected':'')+">Por tempo</option></select></label><label><span>"+(x.executionType==='time'?'Duração (seg.)':'Repetições')+"</span><input type='number' min='1' max='"+(x.executionType==='time'?3600:100)+"' data-field='"+(x.executionType==='time'?'durationSeconds':'reps')+"' value='"+Number(x.executionType==='time'?x.durationSeconds:x.reps)+"'></label><label><span>Descanso (seg.)</span><input type='number' min='0' max='900' data-field='restSeconds' value='"+Number(x.restSeconds)+"'></label></div>"+
   "<div class='forma-builder-method-row'><label class='forma-builder-method-field'><span>Método de treinamento</span><select data-field='method'>"+methodOptions+"</select></label>"+(grouped?"<label class='forma-builder-method-field'><span>Vínculo</span><select data-field='groupId'>"+groups+"</select></label>":"")+"</div>"+
   (grouped?"<label class='forma-builder-extra-field'><span>Descanso após a rodada (segundos)</span><input type='number' min='0' max='900' data-field='restAfterRound' value='"+Number(x.restAfterRound??90)+"'></label><p class='forma-builder-hint'>Associe 2 exercícios (bi-set) ou 3 (tri-set) ao mesmo grupo. O descanso ocorre ao final da rodada.</p>":"")+
@@ -140,7 +143,6 @@ function onExerciseAction(event){
  const b=event.target.closest('[data-action]');if(!b)return;const card=b.closest('[data-builder-exercise]'),i=Number(card?.dataset.index);if(!Number.isInteger(i)||!draft.exercises[i])return;
  if(b.dataset.action==='up')moveExercise(i,i-1);if(b.dataset.action==='down')moveExercise(i,i+1);
  if(b.dataset.action==='remove'){draft.exercises.splice(i,1);renderExercises();persistDraft(true);}
- if(b.dataset.action==='duplicate'){const copy=clone(draft.exercises[i]);copy.id='wb-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);draft.exercises.splice(i+1,0,copy);renderExercises();persistDraft(true);}
 }
 function moveExercise(from,to){const list=draft.exercises;if(from<0||from>=list.length||to<0||to>=list.length||from===to)return;const item=list.splice(from,1)[0];list.splice(to,0,item);renderExercises();persistDraft(true);}
 function commitDraft(){
@@ -164,7 +166,7 @@ function commitDraft(){
   draft.exercises.forEach((item,i)=>{if(item.executionType==='time'&&newKeys[i])state.exerciseExecution[newKeys[i]]={type:'time',durationSeconds:clamp(item.durationSeconds,1,3600,30)};});
   delete state.workoutBuilderDrafts?.[String(day)];
   if(!save())throw new Error('Falha ao persistir a ficha.');
-  renderWorkout();closeBuilder();alert('Treino salvo. A nova ficha já está disponível na sessão de musculação.');
+  renderWorkout();closeBuilder(true);alert('Treino salvo. A nova ficha já está disponível na sessão de musculação.');
  }catch(error){
   state=before;workouts.splice(day,1,oldWorkout);alert('Não foi possível salvar o treino. A versão anterior foi restaurada. '+(error?.message||''));
  }
