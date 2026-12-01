@@ -66,7 +66,8 @@ function migrateLegacy(workouts, legacyMethods, previousStructure, previousIds){
       items=[];
       groups.forEach((members,key)=>{
         const type=members[0].method.type,expected=type==='superset'?2:type==='triset'?3:members.length;
-        if(members.length!==expected || members.some(x=>x.method.type!==type)) return;
+        const seriesCounts=members.map(x=>parseInt(String(x.exercise && x.exercise[1] || '3'),10)||3);
+        if(members.length!==expected || members.some(x=>x.method.type!==type) || seriesCounts.some(n=>n!==seriesCounts[0])) return;
         members.forEach(x=>grouped.add(x.index));
         const source=members[0].method||{};
         items.push({
