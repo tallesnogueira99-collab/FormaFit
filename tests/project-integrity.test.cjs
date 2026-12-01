@@ -48,3 +48,14 @@ test('classic scripts retain deterministic HTML order (no async/defer)', () => {
     assert.doesNotMatch(tag, /\b(?:async|defer)\b/i, 'Classic script loading order must remain synchronous: ' + tag);
   }
 });
+
+test('nutrition progress module loads before the core and is available to legacy consumers', () => {
+  const html = read('index.html');
+  const nutrition = html.indexOf('./js/21-nutrition-progress.js');
+  const core = html.indexOf('./js/02-inline-script-02.js');
+  assert.ok(nutrition >= 0 && core >= 0 && nutrition < core, 'Nutrition module must load before the core script');
+  const moduleSource = read('js/21-nutrition-progress.js');
+  for (const name of ['renderNutritionOverview', 'renderNutritionProgress', 'nutritionReportData', 'downloadNutritionReport', 'printNutritionReport']) {
+    assert.match(moduleSource, new RegExp('window\\\\.' + name + '='));
+  }
+});
