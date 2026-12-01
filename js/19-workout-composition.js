@@ -320,5 +320,5 @@ function boot(){
  const render=window.renderWorkout;if(typeof render==='function')render();if(state.sessionActive&&typeof window.renderWorkoutSession==='function')window.renderWorkoutSession();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
-window.FORMAWorkoutComposition={blocks:day=>clone(blocks(day)),validateNode,persistDay,version:2};
+window.FORMAWorkoutComposition={blocks:day=>clone(blocks(day)),validateNode,persistDay,installExportImport:exportAndImport,version:2};
 })();
