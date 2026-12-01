@@ -162,7 +162,7 @@ function renderWorkoutSession(){
  const panel=document.createElement('div');panel.className='forma-session-structure';
  if(item.kind==='compound'){
   const names=item.components.map(x=>workouts[day].ex[indexOf(day,x)]?.[0]||'').map(esc);
-  panel.innerHTML='<strong>'+L[item.structure]+' · rodada '+(round+1)+'/'+item.settings.rounds+'</strong><span>Componente '+(pos+1)+' de '+item.components.length+' · '+names.join(' → ')+'</span><span>'+(pos<item.components.length-1?'Próximo: '+names[pos+1]:'Descanso após a rodada: '+item.settings.restAfterRound+' s')+'</span>';
+  panel.innerHTML='<strong>'+L[item.structure]+' · rodada '+(round+1)+'/'+item.settings.rounds+'</strong><span>Componente '+(pos+1)+' de '+item.components.length+' · '+names.join(' → ')+'</span><span>'+(pos<item.components.length-1?'Próximo: '+names[pos+1]+(Number(item.settings.restBetweenExercises)>0?' · descanso '+item.settings.restBetweenExercises+' s':''):'Descanso após a rodada: '+item.settings.restAfterRound+' s')+'</span>';
  }else if(item.method!=='none'){
   const p=item.prescriptions[round];panel.innerHTML='<strong>'+L[item.method]+' · etapa '+(round+1)+'/'+item.prescriptions.length+'</strong><span>'+(p?p.reps+' repetições · '+p.weight+' kg':'')+(item.method==='rest_pause'?' · pausa de '+(item.settings.restBetweenStages||15)+' s':'')+'</span>';
  }
@@ -180,7 +180,7 @@ function saveSessionSet(exIndex,setIndex,complete=false){
   if(pos<item.components.length-1){next={exercise:indexOf(day,item.components[pos+1]),set:setIndex};if(Number(item.settings.restBetweenExercises)>0)window.__formaRestOverride=Number(item.settings.restBetweenExercises);else window.__formaSkipCircuitRest=true;}
   else if(setIndex<rounds-1){next={exercise:indexOf(day,item.components[0]),set:setIndex+1};window.__formaRestOverride=Number(item.settings.restAfterRound)||0;}
   else{
-   const last=Math.max(...indices(day,item)),later=items(day).find(x=>Math.min(...indices(day,x))>last);
+   const ordered=items(day).slice().sort((a,b)=>Math.min(...indices(day,a))-Math.min(...indices(day,b))),position=ordered.findIndex(x=>x.id===item.id),later=ordered[position+1];
    if(later){next={exercise:Math.min(...indices(day,later)),set:0};window.__formaRestOverride=Number(item.settings.restAfterRound)||0;}
    else window.__formaRestOverride=0;
   }
