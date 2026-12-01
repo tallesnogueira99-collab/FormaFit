@@ -23,11 +23,11 @@ function ensure(){
  const fingerprint=planFingerprint(),previousFingerprint=state.workoutStructurePlanFingerprint||'';
  const newLegacy=Object.keys(legacy).length>0&&JSON.stringify(legacy)!==JSON.stringify(state.legacyWorkoutMethods||{});
  const planChanged=!!previousFingerprint&&previousFingerprint!==fingerprint&&!state.workoutStructurePlanMutation;
- const reset=!!(newLegacy||planChanged);
- const result=C.migrateLegacy(workouts,legacy,reset?null:prior,reset?{}:(state.workoutExerciseIds||{}));
+ const reset=!!(newLegacy||planChanged),migrationMethods=planChanged&&!newLegacy?{}:legacy;
+ const result=C.migrateLegacy(workouts,migrationMethods,reset?null:prior,reset?{}:(state.workoutExerciseIds||{}));
  const changed=reset||!prior||JSON.stringify(prior)!==JSON.stringify(result.structure)||JSON.stringify(state.workoutExerciseIds||{})!==JSON.stringify(result.exerciseIds)||newLegacy||previousFingerprint!==fingerprint;
  state.workoutStructure=result.structure;state.workoutExerciseIds=result.exerciseIds;state.workoutStructurePlanFingerprint=fingerprint;state.workoutStructurePlanMutation=false;
- if(newLegacy)state.legacyWorkoutMethods=copy(legacy);
+ if(newLegacy)state.legacyWorkoutMethods=copy(legacy);else if(planChanged){state.workoutMethods={};state.legacyWorkoutMethods={};}
  if(changed)save();
 }
 function btn(text,cls){const b=document.createElement('button');b.type='button';b.className=cls||'btn secondary';b.textContent=text;return b;}
