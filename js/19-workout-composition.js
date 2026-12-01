@@ -232,7 +232,7 @@ document.addEventListener('click',e=>{
  const del=e.target.closest('[data-fc-delete]');if(del){removeNode(Number(state.selected),del.dataset.fcDelete);return;}
  const up=e.target.closest('[data-fc-up]');if(up){moveNode(Number(state.selected),up.dataset.fcUp,-1);return;}
  const down=e.target.closest('[data-fc-down]');if(down){moveNode(Number(state.selected),down.dataset.fcDown,1);return;}
- if(e.target.closest('#confirmLibraryDraft'))setTimeout(()=>{const d=Number($('libraryDraftDay')?.value??state.selected);state.selected=d;renderWorkout();const list=blocks(d),last=list[list.length-1];if(last&&last.structure==='individual')openEditor(d,last.id);},120);
+ if(e.target.closest('#confirmLibraryDraft')){const d=Number($('libraryDraftDay')?.value??state.selected),before=workouts[d]?.ex?.length||0;setTimeout(()=>{if((workouts[d]?.ex?.length||0)<=before)return;state.selected=d;renderWorkout();const node=nodeForExercise(d,before);if(node)openEditor(d,node.id);},120);}
 },true);
 function sessionNav(){
  const host=$('sessionExerciseNav');if(!host||!state.sessionActive)return;
