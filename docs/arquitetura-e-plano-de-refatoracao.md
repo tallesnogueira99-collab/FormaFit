@@ -18,15 +18,41 @@ A árvore atual contém um legado JavaScript extraído em arquivos numerados, co
 
 A modularização deve ocorrer por fatias funcionais, não por divisão automática dos arquivos numerados. Cada fatia precisa primeiro identificar suas funções globais, estado compartilhado, eventos, pontos de inicialização e consumidores.
 
-Ordem recomendada para extração futura:
-1. utilitários puros e formatação;
-2. estimativas de calorias e recursos de treino isolados;
-3. execução de sessão e temporizadores;
-4. biblioteca de exercícios e métodos;
-5. progresso e relatórios;
-6. nutrição, diário e planejamento;
-7. importação, exportação e PDF;
-8. autenticação, sincronização e persistência — somente com testes específicos e plano de reversão.
+## Primeira fatia funcional extraída
+
+O progresso nutricional foi extraído para `js/21-nutrition-progress.js`. O módulo contém o resumo nutricional, a análise por período, os indicadores de micronutrientes e composição corporal e a geração dos dados/relatórios nutricionais. A extração preserva as funções públicas usadas por scripts legados por meio de exportação explícita em `window`.
+
+O módulo é carregado antes do núcleo legado porque o núcleo registra callbacks que referenciam `renderNutritionProgress` durante sua inicialização. As dependências compartilhadas (`state`, `FOOD_DB`, `# Arquitetura e limpeza estrutural do FORMA
+
+## Estado confirmado em 2026-12-01
+
+O FORMA permanece uma PWA estática, sem etapa de build Node/npm. O ponto de entrada é `index.html`; os scripts são carregados como scripts clássicos e síncronos, na ordem do documento. O service worker mantém uma lista explícita de arquivos em cache.
+
+A árvore atual contém um legado JavaScript extraído em arquivos numerados, com grande concentração de lógica em `js/02-inline-script-02.js` (aprox. 466 KB), `js/03-inline-script-03.js` (aprox. 119 KB) e `js/13-inline-script-13.js` (aprox. 128 KB). O CSS também é incremental e numerado, com concentração em `styles/01-inline-style-01.css` (aprox. 147 KB) e `styles/04-inline-style-04.css` (aprox. 70 KB). O HTML tem aproximadamente 166 KB.
+
+## Restrições técnicas importantes
+
+- Os scripts clássicos podem depender de funções e variáveis globais criadas por scripts anteriores.
+- Há extensões que envolvem funções existentes em tempo de execução; trocar ordem, escopo ou formato de carregamento pode alterar o comportamento.
+- `sw.js` precisa refletir exatamente os recursos estáticos carregados pela aplicação e receber nova versão de cache quando os arquivos mudarem.
+- A aplicação usa persistência local e sincronização externa. Esta limpeza não altera dados, autenticação, tabelas, políticas ou configuração do Supabase.
+- Não introduzir `type="module"`, `async`, `defer`, bundler ou dependências npm como parte de uma limpeza mecânica.
+
+## Estratégia de modularização progressiva
+
+A modularização deve ocorrer por fatias funcionais, não por divisão automática dos arquivos numerados. Cada fatia precisa primeiro identificar suas funções globais, estado compartilhado, eventos, pontos de inicialização e consumidores.
+
+, `dateKey`, `foodFmt`, `formatDate` e outras) são lidas apenas quando as funções são executadas, após a inicialização do núcleo.
+
+Foram adicionados testes isolados para a API pública, validação de registros e agregação diária, além de um teste de ordem de carregamento. O service worker recebeu o novo recurso e teve a versão de cache incrementada.
+
+## Próximas fatias de extração
+
+1. Progresso de treinos e relatórios de desempenho;
+2. diário alimentar, cadastro de alimentos e refeições salvas;
+3. edição e execução de treinos, preservando estado compartilhado;
+4. importação, exportação e PDF;
+5. autenticação, sincronização e persistência — somente com testes específicos e plano de reversão.
 
 Um módulo só deve ser extraído quando os consumidores estiverem mapeados e os testes de comportamento cobrirem a API que permanecerá pública. Até lá, manter a ordem e o escopo atuais é mais seguro do que renomear ou dividir o monólito.
 
