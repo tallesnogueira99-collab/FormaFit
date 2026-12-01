@@ -12,14 +12,14 @@ const TYPES={traditional:'Séries tradicionais',dropset:'Drop-set',rest_pause:'R
 const LEGACY={traditional:'none',dropset:'dropset',rest_pause:'rest_pause',pyramid_up:'pyramid_up',pyramid_down:'pyramid_down'};
 const STRUCTURES={individual:'Individual',superset:'Bi-set',triset:'Tri-set',circuit:'Circuito'};
 let editing=null,rendering=false;
-function dayIds(day){state.workoutExerciseIds=state.workoutExerciseIds||{};const key=String(day);let ids=state.workoutExerciseIds[key];if(!Array.isArray(ids))ids=[];const ex=workouts[day]?.ex||[];while(ids.length<ex.length)ids.push(uid('exercise'));if(ids.length>ex.length)ids=ids.slice(0,ex.length);state.workoutExerciseIds[key]=ids;return ids;}
+function dayIds(day){state.workoutExerciseIds=state.workoutExerciseIds||{};const key=String(day);let ids=state.workoutExerciseIds[key];if(!Array.isArray(ids))ids=[];const ex=workouts[day]?.ex||[];while(ids.length<ex.length)ids.push(uid('exercise'));if(ids.length>ex.length)ids=ids.slice(0,ex.length);const seen=new Set();ids=ids.map(id=>{if(!id||seen.has(id))id=uid('exercise');seen.add(id);return id;});state.workoutExerciseIds[key]=ids;return ids;}
 function executionFromLegacy(m){const type=({none:'traditional',dropset:'dropset',rest_pause:'rest_pause',pyramid_up:'pyramid_up',pyramid_down:'pyramid_down'})[m?.type]||'traditional';return {type,steps:Array.isArray(m?.prescriptions)?clone(m.prescriptions):[],pauseSeconds:Number(m?.restBetweenStages??15)};}
 function migrateDay(day){
  const ids=dayIds(day),key=String(day);
  state.workoutBlocksV2=state.workoutBlocksV2||{};
  if(Array.isArray(state.workoutBlocksV2[key])){
   const nodes=state.workoutBlocksV2[key],used=new Set();
-  nodes.forEach(n=>{n.id=n.id||uid('block');n.structure=STRUCTURES[n.structure]?n.structure:'individual';n.componentIds=Array.isArray(n.componentIds)?n.componentIds.filter(id=>ids.includes(id)&&!used.has(id)):[];n.componentIds.forEach(id=>used.add(id));n.settings=n.settings||{rounds:3,restBetweenExercises:0,restAfterRound:90};n.execution=n.execution||{type:'traditional',steps:[],pauseSeconds:15};});
+  nodes.forEach(n=>{n.id=n.id||uid('block');n.structure=STRUCTURES[n.structure]?n.structure:'individual';n.componentIds=Array.isArray(n.componentIds)?n.componentIds.filter(id=>ids.includes(id)&&!used.has(id)):[];n.componentIds.forEach(id=>used.add(id));n.settings=n.settings||{};if(n.settings.rounds===undefined||n.settings.rounds===null)n.settings.rounds=3;if(n.settings.restBetweenExercises===undefined||n.settings.restBetweenExercises===null)n.settings.restBetweenExercises=0;if(n.settings.restAfterRound===undefined||n.settings.restAfterRound===null)n.settings.restAfterRound=90;n.execution=n.execution||{};n.execution.type=n.execution.type||'traditional';n.execution.steps=Array.isArray(n.execution.steps)?n.execution.steps:[];if(n.execution.pauseSeconds===undefined||n.execution.pauseSeconds===null)n.execution.pauseSeconds=15;});
   ids.forEach(id=>{if(!used.has(id))nodes.push({id:uid('block'),structure:'individual',componentIds:[id],settings:{rounds:3,restBetweenExercises:0,restAfterRound:90},execution:{type:'traditional',steps:[],pauseSeconds:15}});});
   state.workoutBlocksV2[key]=nodes.filter(n=>n.componentIds.length);
   return state.workoutBlocksV2[key];
@@ -76,10 +76,11 @@ function validateNode(node,components){
  if(!ids.length)return 'Adicione pelo menos um exercício.';
  const data=ids.map(id=>components.get(id)||componentData(Number(state.selected),id)).filter(Boolean);
  if(data.length!==ids.length)return 'Um dos exercícios do bloco não foi encontrado.';
- if(ids.length>1&&new Set(data.map(x=>norm(x.name))).size!==ids.length)return 'Não repita o mesmo exercício dentro de um bloco.';
- if(ids.length>1){const counts=data.map(x=>parseInt(String(x.sets),10)||3);if(!counts.every(x=>x===counts[0]))return 'Os exercícios de um bloco precisam ter a mesma quantidade de rodadas.';}
+ if(s!=='individual'&&ids.length>1&&new Set(data.map(x=>norm(x.name))).size!==ids.length)return 'Não repita o mesmo exercício dentro de um bloco.';
+ if(s!=='individual'&&ids.length>1){const counts=data.map(x=>parseInt(String(x.sets),10)||3);if(!counts.every(x=>x===counts[0]))return 'Os exercícios de um bloco precisam ter a mesma quantidade de rodadas.';}
  const ex=node.execution||{type:'traditional',steps:[]},steps=ex.steps||[];
  if(ex.type!=='traditional'&&steps.length<2)return 'Configure pelo menos duas etapas para este método.';
+ if(steps.some(p=>!Number.isInteger(Number(p.reps))||Number(p.reps)<1||Number(p.reps)>100||!Number.isFinite(Number(p.weight))||Number(p.weight)<0))return 'Cada etapa precisa ter repetições entre 1 e 100 e carga igual ou maior que zero.';
  for(let i=1;i<steps.length;i++){const a=steps[i-1],b=steps[i];if(ex.type==='dropset'&&b.weight>=a.weight)return 'No drop-set, cada etapa precisa reduzir a carga.';if(ex.type==='pyramid_up'&&(b.weight<=a.weight||b.reps>a.reps))return 'Na pirâmide crescente, aumente a carga e não aumente as repetições.';if(ex.type==='pyramid_down'&&(b.weight>=a.weight||b.reps<a.reps))return 'Na pirâmide decrescente, reduza a carga e não reduza as repetições.';if(ex.type==='rest_pause'&&Math.abs(b.weight-a.weight)>.001)return 'No rest-pause, mantenha a mesma carga nas mini-séries.';}
  return '';
 }
@@ -177,7 +178,7 @@ function renderPlan(){
   const cards=list.map((n,i)=>{
    const comps=n.componentIds.map(id=>componentData(day,id)).filter(Boolean),name=comps.map(c=>c.name).join(' + '),compound=n.structure!=='individual';
    const label=compound?STRUCTURES[n.structure]:TYPES[n.execution?.type]||TYPES.traditional;
-   const details=comps.map((c,j)=>'<div class="fc-component"><div><strong>'+esc((j+1)+'. '+c.name)+'</strong><small>'+esc(c.sets)+' · '+esc(c.reps)+' · descanso '+esc(c.rest)+'</small></div></div>').join('');
+   const details=comps.map((c,j)=>{const setLabel=!compound&&n.execution?.type!=='traditional'?(n.execution?.steps?.length||0)+' etapas':c.sets;return '<div class="fc-component"><div><strong>'+esc((j+1)+'. '+c.name)+'</strong><small>'+esc(setLabel)+' · '+esc(c.reps)+' · descanso '+esc(c.rest)+'</small></div></div>';}).join('');
    const sub=compound?(n.settings.rounds+' rodadas · '+n.settings.restAfterRound+' s após a rodada'+(Number(n.settings.restBetweenExercises)>0?' · '+n.settings.restBetweenExercises+' s entre exercícios':'')):TYPES[n.execution?.type]+' · '+(n.execution?.type==='traditional'?(parseInt(comps[0]?.sets,10)||3)+' séries':(n.execution?.steps?.length||0)+' etapas');
    return '<article class="fc-block" data-fc-block="'+esc(n.id)+'"><div class="fc-block-head"><div><div class="fc-block-title">'+(i+1)+'. '+esc(compound?label+' — '+name:name)+'</div><div class="fc-block-sub">'+esc(sub)+'</div><span class="fc-tag">'+esc(label)+'</span></div><div class="fc-block-actions"><button class="btn secondary" type="button" data-fc-edit="'+esc(n.id)+'">✎ Personalizar</button><button class="btn ghost" type="button" data-fc-up="'+esc(n.id)+'" '+(i===0?'disabled':'')+'>↑</button><button class="btn ghost" type="button" data-fc-down="'+esc(n.id)+'" '+(i===list.length-1?'disabled':'')+'>↓</button><button class="btn ghost" type="button" data-fc-delete="'+esc(n.id)+'">Excluir</button></div></div>'+details+'</article>';
   }).join('');
