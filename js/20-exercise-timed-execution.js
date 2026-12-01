@@ -34,6 +34,8 @@ function addPlanControls(){
     if(!id)return;
     const actions=card.querySelector('.exercise-card-actions');
     if(!actions||actions.querySelector('[data-forma-execution-config]'))return;
+    const current=executionFor(id),name=card.querySelector('.ex-name');
+    if(current.type==='time'&&name&&!name.querySelector('.forma-execution-chip')){const badge=document.createElement('span');badge.className='forma-execution-chip';badge.textContent='⏱ '+format(current.durationSeconds);name.after(badge);}
     const button=document.createElement('button');button.type='button';button.className='edit-btn';button.dataset.formaExecutionConfig='1';button.textContent='Execução';
     button.addEventListener('click',()=>openPlanEditor(day,index,id,card));
     actions.append(button);
