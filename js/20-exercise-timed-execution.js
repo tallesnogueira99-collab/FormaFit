@@ -128,7 +128,6 @@ saveSessionSet=function(exIndex,setIndex,complete=false){
   if(!ok)return false;
   const log=state.logs?.[getSessionExerciseId(Number(exIndex))],set=log?.sets?.[setIndex];
   if(set){set.executionType='time';set.durationSeconds=config.durationSeconds;set.actualDurationSeconds=actual;set.weight=null;set.reps=actual;log.executionType='time';save();}
-  timer.elapsed=actual;timer.remaining=Math.max(0,config.durationSeconds-actual);
   return true;
 };
 const baseFinish=finishWorkoutSession;
