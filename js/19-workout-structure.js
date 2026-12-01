@@ -25,9 +25,9 @@ function ensure(){
  const planChanged=!!previousFingerprint&&previousFingerprint!==fingerprint&&!state.workoutStructurePlanMutation;
  const reset=!!(newLegacy||planChanged);
  const result=C.migrateLegacy(workouts,legacy,reset?null:prior,reset?{}:(state.workoutExerciseIds||{}));
- const changed=reset||!prior||JSON.stringify(prior)!==JSON.stringify(result.structure)||JSON.stringify(state.workoutExerciseIds||{})!==JSON.stringify(result.exerciseIds)||Object.keys(legacy).length>0||previousFingerprint!==fingerprint;
+ const changed=reset||!prior||JSON.stringify(prior)!==JSON.stringify(result.structure)||JSON.stringify(state.workoutExerciseIds||{})!==JSON.stringify(result.exerciseIds)||newLegacy||previousFingerprint!==fingerprint;
  state.workoutStructure=result.structure;state.workoutExerciseIds=result.exerciseIds;state.workoutStructurePlanFingerprint=fingerprint;state.workoutStructurePlanMutation=false;
- if(Object.keys(legacy).length){state.legacyWorkoutMethods=copy(legacy);state.workoutMethods={};}
+ if(newLegacy)state.legacyWorkoutMethods=copy(legacy);
  if(changed)save();
 }
 function btn(text,cls){const b=document.createElement('button');b.type='button';b.className=cls||'btn secondary';b.textContent=text;return b;}
