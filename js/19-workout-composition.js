@@ -84,7 +84,8 @@ function validateNode(node,components){
  if(s!=='individual'&&ids.length>1){const counts=data.map(x=>parseInt(String(x.sets),10)||3);if(!counts.every(x=>x===counts[0]))return 'Os exercícios de um bloco precisam ter a mesma quantidade de rodadas.';}
  const ex=node.execution||{type:'traditional',steps:[]},steps=ex.steps||[];
  if(ex.type!=='traditional'&&steps.length<2)return 'Configure pelo menos duas etapas para este método.';
- if(steps.some(p=>!Number.isInteger(Number(p.reps))||Number(p.reps)<1||Number(p.reps)>100||!Number.isFinite(Number(p.weight))||Number(p.weight)<0))return 'Cada etapa precisa ter repetições entre 1 e 100 e carga igual ou maior que zero.';
+ if(steps.some(p=>!p||!Number.isInteger(Number(p.reps))||Number(p.reps)<1||Number(p.reps)>100||!Number.isFinite(Number(p.weight))||Number(p.weight)<0))return 'Cada etapa precisa ter repetições entre 1 e 100 e carga igual ou maior que zero.';
+ if(ex.type==='rest_pause'&&(!Number.isFinite(Number(ex.pauseSeconds))||Number(ex.pauseSeconds)<0||Number(ex.pauseSeconds)>120))return 'A pausa do rest-pause deve ficar entre 0 e 120 segundos.';
  for(let i=1;i<steps.length;i++){const a=steps[i-1],b=steps[i];if(ex.type==='dropset'&&b.weight>=a.weight)return 'No drop-set, cada etapa precisa reduzir a carga.';if(ex.type==='pyramid_up'&&(b.weight<=a.weight||b.reps>a.reps))return 'Na pirâmide crescente, aumente a carga e não aumente as repetições.';if(ex.type==='pyramid_down'&&(b.weight>=a.weight||b.reps<a.reps))return 'Na pirâmide decrescente, reduza a carga e não reduza as repetições.';if(ex.type==='rest_pause'&&Math.abs(b.weight-a.weight)>.001)return 'No rest-pause, mantenha a mesma carga nas mini-séries.';}
  return '';
 }
