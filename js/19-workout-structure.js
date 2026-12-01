@@ -137,7 +137,7 @@ function decorate(){
 }
 renderWorkout=function(){ensure();baseRender();ensure();decorate();const pending=state.workoutStructureOpenEditorIndex;if(Number.isInteger(pending)&&workouts[Number(state.selected)]?.ex?.length>pending){state.workoutStructureOpenEditorIndex=null;const item=forIndex(Number(state.selected),pending);if(item)openEditor(Number(state.selected),item.id,ids(Number(state.selected))[pending]);}};
 function capturePlanMutation(e){
- const target=e.target?.closest?.('[data-move-ex],[data-delete-ex],[data-editor-save]');if(!target)return;state.workoutStructurePlanMutation=true;
+ const target=e.target?.closest?.('[data-move-ex],[data-delete-ex],[data-editor-save]');if(!target)return;markPlanMutation();
  const day=Number(state.selected),list=ids(day).slice(),i=Number(target.dataset.moveEx??target.dataset.deleteEx);if(!Number.isInteger(i)||i<0||i>=list.length)return;
  if(target.hasAttribute('data-move-ex')){const j=i+Number(target.dataset.moveDir);if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];state.workoutExerciseIds[String(day)]=list;}
  else{
