@@ -1,6 +1,9 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
 const core=require('../js/workout-structure-core.js');
 
 test('legacy bi-set migrates to one compound item with stable component IDs',()=>{
