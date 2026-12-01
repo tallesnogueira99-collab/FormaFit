@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/metodos-treinamento-completo
+      - feat/workout-methods-redesign
   pull_request:
     branches:
       - main
