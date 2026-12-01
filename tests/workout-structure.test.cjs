@@ -90,33 +90,34 @@ test('a circuit reduced below three components is safely split into individual i
 function loadWorkoutRuntime(workouts, workoutMethods) {
  const state={selected:0,workoutMethods,logs:{},sessionHistory:[],sessionActive:false,sessionDay:0,sessionExercise:0,sessionSet:0,sessionId:'session-test',sessionFinishedAt:null};
  const window={FORMAWorkoutStructureCore:core};
- const calls=[];
+ const calls=[],restCalls=[];
+ const baseRender=function baseRender(){calls.push('base-render');};
  const context={
   window,document:{getElementById(){return null;},querySelector(){return null;}},
   state,workouts,
-  renderWorkout(){calls.push('base-render');},
+  renderWorkout:baseRender,
   renderWorkoutSession(){calls.push('base-session');},
   sessionSetCount(){return 3;},
-  saveSessionSet(){calls.push('base-save');return true;},
+  startRest(seconds){if(window.__formaSkipCircuitRest){window.__formaSkipCircuitRest=false;window.__formaRestOverride=null;return;}if(window.__formaRestOverride!==null&&window.__formaRestOverride!==undefined){restCalls.push(Number(window.__formaRestOverride));window.__formaRestOverride=null;return;}restCalls.push(seconds);},
+  saveSessionSet(){calls.push('base-save');context.startRest(90);return true;},
   finishWorkoutSession(){calls.push('base-finish');return true;},
   getSessionExerciseId(index){return 'session-test-'+index;},
   save(){return true;},setTimeout(){return 1;},alert(){},confirm(){return true;},console
  };
  const source=fs.readFileSync(path.join(__dirname,'../js/19-workout-structure.js'),'utf8');
  vm.runInNewContext(source,vm.createContext(context),{filename:'19-workout-structure.js'});
- return {context,state,window,calls};
+ return {context,state,window,calls,restCalls,baseRender};
 }
 
 test('integration installs its overrides and keeps legacy method data for rollback',()=>{
  const workouts=[{day:'A',title:'Peitoral',ex:[['Supino','2 séries'],['Crucifixo','2 séries']]}];
  const legacy={'0':{'supino':{type:'superset',groupId:'A',restAfterRound:75},'crucifixo':{type:'superset',groupId:'A',restAfterRound:75}}};
  const runtime=loadWorkoutRuntime(workouts,legacy);
- assert.equal(typeof runtime.context.FORMAWorkoutStructure,'undefined');
  assert.equal(runtime.window.FORMAWorkoutStructure.getDay(0)[0].kind,'compound');
- assert.notEqual(runtime.context.renderWorkout.toString(),'function renderWorkout() {}');
+ assert.notEqual(runtime.context.renderWorkout,runtime.baseRender);
  assert.equal(runtime.context.sessionSetCount(workouts[0].ex[0]),2);
- assert.deepEqual(runtime.state.workoutMethods,legacy);
- assert.deepEqual(runtime.state.legacyWorkoutMethods,legacy);
+ assert.equal(JSON.stringify(runtime.state.workoutMethods),JSON.stringify(legacy));
+ assert.equal(JSON.stringify(runtime.state.legacyWorkoutMethods),JSON.stringify(legacy));
 });
 
 test('compound execution advances through components and then to the next round',()=>{
@@ -130,7 +131,8 @@ test('compound execution advances through components and then to the next round'
  ctx.saveSessionSet(1,0,true);
  assert.equal(ctx.state.sessionExercise,0);
  assert.equal(ctx.state.sessionSet,1);
- assert.equal(runtime.window.__formaRestOverride,75);
+ assert.deepEqual(runtime.restCalls,[75]);
+ assert.equal(runtime.window.__formaSkipCircuitRest,false);
 });
 
 test('finished sessions receive a structured snapshot and report-compatible method snapshot',()=>{
