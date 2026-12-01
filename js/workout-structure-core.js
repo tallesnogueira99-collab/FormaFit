@@ -107,8 +107,8 @@ function normalizeItems(items,ids,exercises){
     components.forEach(id=>used.add(id));
     const compound=raw.kind==='compound'&&COMPOUND.has(raw.structure)&&components.length>1;
     if(compound){
-      const expected=raw.structure==='superset'?2:raw.structure==='triset'?3:components.length;
-      if(components.length!==expected) {
+      const invalidCount=raw.structure==='superset'?components.length!==2:raw.structure==='triset'?components.length!==3:raw.structure==='circuit'?components.length<3:false;
+      if(invalidCount) {
         components.forEach(id=>result.push({id:uid('item'),kind:'exercise',components:[id],method:'none',prescriptions:[],settings:{}}));
         return;
       }
