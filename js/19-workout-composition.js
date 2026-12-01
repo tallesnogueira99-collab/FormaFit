@@ -289,7 +289,7 @@ function exportAndImport(){
      if(!Array.isArray(d.blocks))return;
      const ids=(out.days[di]?.ex||[]).map((_,i)=>'import-'+di+'-'+i),components=[],usedIndices=new Set();
      d.blocks.forEach(b=>{
-      const node={id:uid('block'),structure:STRUCTURES[b.structure]?b.structure:'individual',componentIds:[],settings:b.settings||{rounds:3,restBetweenExercises:0,restAfterRound:90},execution:b.execution||{type:'traditional',steps:[],pauseSeconds:15}};
+      const node={id:uid('block'),structure:STRUCTURES[b.structure]?b.structure:'individual',componentIds:[],settings:{rounds:3,restBetweenExercises:0,restAfterRound:90,...(b.settings&&typeof b.settings==='object'?b.settings:{})},execution:{type:'traditional',steps:[],pauseSeconds:15,...(b.execution&&typeof b.execution==='object'?b.execution:{})}};
       (b.exercises||[]).forEach(ex=>{
        const name=String(typeof ex==='string'?ex:ex.name||ex.exercise||'').trim();
        const idx=out.days[di]?.ex?.findIndex((row,index)=>!usedIndices.has(index)&&norm(row[0])===norm(name))??-1;
