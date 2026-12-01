@@ -293,7 +293,7 @@ function exportAndImport(){
       (b.exercises||[]).forEach(ex=>{
        const name=String(typeof ex==='string'?ex:ex.name||ex.exercise||'').trim();
        const idx=out.days[di]?.ex?.findIndex((row,index)=>!usedIndices.has(index)&&norm(row[0])===norm(name))??-1;
-       if(idx>=0){usedIndices.add(idx);node.componentIds.push(ids[idx]);}
+       if(idx>=0){usedIndices.add(idx);if(node.structure!=='individual'&&node.settings?.rounds)out.days[di].ex[idx][1]=String(node.settings.rounds)+' séries';node.componentIds.push(ids[idx]);}
       });
       if(node.componentIds.length)components.push(node);
      });
