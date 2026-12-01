@@ -156,7 +156,7 @@ test('importing a different plan resets old block associations instead of reusin
  workouts[0].ex[0][0]='Agachamento';
  runtime.window.FORMAWorkoutStructure.migrate();
  assert.ok(runtime.window.FORMAWorkoutStructure.getDay(0).every(x=>x.kind==='exercise'));
- assert.deepEqual(runtime.state.workoutMethods,{});
+ assert.equal(JSON.stringify(runtime.state.workoutMethods),'{}');
 });
 
 test('ordinary plan edits preserve existing compound structure and IDs',()=>{
