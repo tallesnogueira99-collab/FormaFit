@@ -71,3 +71,11 @@ test('snapshot includes exercise identity and prescriptions',()=>{
  assert.equal(snap[0].components[0].name,'Supino');
  assert.equal(snap[0].components[1].name,'Crucifixo');
 });
+
+test('legacy groups with different series counts are not converted into a compound block',()=>{
+ const workouts=[{ex:[['A','3 séries'],['B','4 séries']]}];
+ const legacy={'0':{'a':{type:'superset',groupId:'A'},'b':{type:'superset',groupId:'A'}}};
+ const result=core.migrateLegacy(workouts,legacy,null,null);
+ assert.equal(result.structure['0'].length,2);
+ assert.ok(result.structure['0'].every(item=>item.kind==='exercise'));
+});
