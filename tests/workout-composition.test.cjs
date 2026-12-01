@@ -6,11 +6,11 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../js/19-workout-composition.js'), 'utf8');
 
-function load(workouts, workoutMethods = {}, extraState = {}) {
+function load(workouts, workoutMethods = {}, extraState = {}, saveResult = true) {
   const window = {};
   const state = { selected: 0, workoutMethods, workoutBlocksV2: {}, workoutExerciseIds: {}, ...extraState };
   const document = { readyState: 'loading', addEventListener() {}, getElementById() { return null; } };
-  vm.runInNewContext(source, { window, state, workouts, document, console, save() { return true; }, Math, Date, JSON, Number, String, Array, Map, Set }, { filename: '19-workout-composition.js' });
+  vm.runInNewContext(source, { window, state, workouts, document, console, save() { return saveResult; }, Math, Date, JSON, Number, String, Array, Map, Set }, { filename: '19-workout-composition.js' });
   return { api: window.FORMAWorkoutComposition, state };
 }
 
@@ -151,4 +151,14 @@ test('individual nodes may be split without requiring equal set counts', () => {
   ]);
   const node = { structure: 'individual', componentIds: ['a', 'b'], execution: { type: 'traditional', steps: [] } };
   assert.equal(api.validateNode(node, data), '');
+});
+
+test('rolls back in-memory plan changes when persistence fails', () => {
+  const workouts = [{ ex: [['Supino', '3 séries', '8–12 reps', '90 s']] }];
+  const original = JSON.stringify(workouts[0].ex);
+  const { api } = load(workouts, {}, {}, false);
+  const id = api.blocks(0)[0].componentIds[0];
+  const block = { id: 'rollback', structure: 'individual', componentIds: [id], settings: { rounds: 3 }, execution: { type: 'traditional', steps: [] } };
+  assert.equal(api.persistDay(0, [block], []), false);
+  assert.equal(JSON.stringify(workouts[0].ex), original);
 });
