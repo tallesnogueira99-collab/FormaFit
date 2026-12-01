@@ -21,7 +21,8 @@ function validateDraft(draft) {
   if(!String(item.name||'').trim())return 'Há um exercício sem nome.';
   if(!Number.isInteger(Number(item.sets))||Number(item.sets)<1||Number(item.sets)>12)return 'Confira as séries de '+item.name+': use de 1 a 12.';
   if(item.executionType==='time'){
-   if(item.method!=='none')return 'Para exercícios por tempo, mantenha o método tradicional nesta versão.';
+   if(GROUPED.has(item.method))return 'Exercícios por tempo não podem integrar bi-sets ou tri-sets.';
+   if(INTENSITY.has(item.method))return 'Para exercícios por tempo, mantenha o método tradicional nesta versão.';
    if(!Number.isInteger(Number(item.durationSeconds))||Number(item.durationSeconds)<1||Number(item.durationSeconds)>3600)return 'Confira a duração de '+item.name+': use de 1 a 3.600 segundos.';
   }else if(!Number.isInteger(Number(item.reps))||Number(item.reps)<1||Number(item.reps)>100)return 'Confira as repetições de '+item.name+': use de 1 a 100.';
   if(!Number.isInteger(Number(item.restSeconds))||Number(item.restSeconds)<0||Number(item.restSeconds)>900)return 'Confira o descanso de '+item.name+': use de 0 a 900 segundos.';
