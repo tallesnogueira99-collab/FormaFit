@@ -1,0 +1,26 @@
+/* FORMA — blocos estruturados de treino */
+.forma-plan-structure{display:grid;gap:12px;margin:12px 0}
+.forma-plan-structure-card{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:12px;display:grid;gap:10px;min-width:0}
+.forma-plan-structure-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.forma-plan-structure-title{font-weight:800;font-size:14px}
+.forma-plan-structure-sub{font-size:12px;color:var(--muted);line-height:1.45;margin-top:3px}
+.forma-plan-structure-components{display:grid;gap:8px}
+.forma-plan-structure-card .exercise-swipe-shell{margin:0;min-width:0}
+.forma-plan-structure-card .exercise-order-actions{display:none}
+.forma-structure-chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:4px 8px;font-size:10px;font-weight:800;letter-spacing:.03em}
+.forma-structure-config{border:1px solid var(--line);border-radius:13px;background:var(--panel2);padding:12px;display:grid;gap:10px;margin-top:10px}
+.forma-structure-config h4{margin:0;font-size:14px}
+.forma-structure-config p{margin:0;color:var(--muted);font-size:12px;line-height:1.45}
+.forma-structure-field{display:grid;gap:5px;min-width:0}
+.forma-structure-field label{font-size:12px;font-weight:700}
+.forma-structure-field input,.forma-structure-field select,.forma-structure-field textarea{width:100%;box-sizing:border-box;min-height:40px;border:1px solid var(--line);border-radius:9px;padding:9px;background:var(--card,var(--panel));color:var(--text);font:inherit}
+.forma-structure-field textarea{min-height:82px;resize:vertical}
+.forma-structure-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.forma-structure-checks{display:grid;gap:7px;max-height:220px;overflow:auto;padding:8px;border:1px solid var(--line);border-radius:10px}
+.forma-structure-check{display:flex;align-items:center;gap:8px;font-size:12px}
+.forma-structure-check input{width:18px;height:18px;min-height:18px;flex:0 0 auto}
+.forma-structure-actions{display:flex;gap:8px;flex-wrap:wrap}
+.forma-session-structure{border:1px solid var(--line);border-radius:13px;padding:12px;margin:10px 0;background:var(--panel2);display:grid;gap:5px}
+.forma-session-structure strong{font-size:13px}
+.forma-session-structure span{font-size:12px;color:var(--muted);line-height:1.4}
+@media(max-width:480px){.forma-structure-grid{grid-template-columns:1fr}.forma-plan-structure-card{padding:10px}}

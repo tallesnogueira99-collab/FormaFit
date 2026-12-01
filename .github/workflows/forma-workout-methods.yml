@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/metodos-treinamento-completo
+      - feat/workout-methods-redesign
   pull_request:
     branches:
       - main
@@ -13,7 +14,11 @@ on:
       - "js/02-inline-script-02.js"
       - "js/13-inline-script-13.js"
       - "js/18-workout-methods.js"
+      - "js/workout-structure-core.js"
+      - "js/19-workout-structure.js"
+      - "styles/17-workout-structure.css"
       - "tests/workout-methods.test.cjs"
+      - "tests/workout-structure.test.cjs"
       - ".github/workflows/forma-workout-methods.yml"
 
 permissions:
@@ -31,9 +36,11 @@ jobs:
           node --check js/02-inline-script-02.js
           node --check js/13-inline-script-13.js
           node --check js/18-workout-methods.js
+          node --check js/workout-structure-core.js
+          node --check js/19-workout-structure.js
           node --check sw.js
       - name: Run workout-method unit tests
-        run: node --test tests/workout-methods.test.cjs
+        run: node --test tests/workout-methods.test.cjs tests/workout-structure.test.cjs
       - name: Verify PWA loads the advanced methods module
         run: |
-          node -e "const fs=require('node:fs'); const html=fs.readFileSync('index.html','utf8'); const sw=fs.readFileSync('sw.js','utf8'); if(!html.includes('./js/18-workout-methods.js')) throw new Error('Métodos avançados não foram incluídos no HTML'); if(!sw.includes('./js/18-workout-methods.js')) throw new Error('Métodos avançados não foram incluídos no cache PWA');"
+          node -e "const fs=require('node:fs'); const html=fs.readFileSync('index.html','utf8'); const sw=fs.readFileSync('sw.js','utf8'); if(!html.includes('./js/18-workout-methods.js')) throw new Error('Métodos avançados não foram incluídos no HTML'); if(!sw.includes('./js/18-workout-methods.js')) throw new Error('Métodos avançados não foram incluídos no cache PWA'); if(!html.includes('./js/workout-structure-core.js')||!html.includes('./js/19-workout-structure.js')) throw new Error('Nova estrutura de treino não foi incluída no HTML'); if(!sw.includes('./js/workout-structure-core.js')||!sw.includes('./js/19-workout-structure.js')||!sw.includes('./styles/17-workout-structure.css')) throw new Error('Nova estrutura de treino não foi incluída no cache PWA');"
