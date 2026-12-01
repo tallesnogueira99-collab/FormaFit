@@ -203,6 +203,7 @@ function setupPlan(){
  if(typeof base!=='function'||base.__compositionWrapped)return;
  const wrapped=function(){
   base.apply(this,arguments);
+  if(window.__formaImportInProgress)return;
   const day=Number(state.selected);
   syncLegacy(day);
   document.querySelectorAll('.forma-method-editor').forEach(x=>x.remove());
@@ -309,7 +310,7 @@ function exportAndImport(){
   wrapped.__compositionWrapped=true;
   window.normalizeWorkoutImport=wrapped;
  }
- if(typeof window.importWorkoutPlan==='function'&&!window.importWorkoutPlan.__compositionWrapped){const base=window.importWorkoutPlan;const wrapped=function(){const parsed=typeof pendingWorkoutImport!=='undefined'?pendingWorkoutImport:null;const result=base.apply(this,arguments);if(parsed){if(!parsed.workoutBlocksV2&&state.workoutMethods&&Object.keys(state.workoutMethods).length)state.workoutMethodsLegacyV1=clone(state.workoutMethods);state.workoutBlocksV2=parsed.workoutBlocksV2||{};state.workoutExerciseIds=parsed.workoutExerciseIds||{};workouts.forEach((w,i)=>{migrateDay(i);syncLegacy(i);});save();renderWorkout();}return result;};wrapped.__compositionWrapped=true;window.importWorkoutPlan=wrapped;}
+ if(typeof window.importWorkoutPlan==='function'&&!window.importWorkoutPlan.__compositionWrapped){const base=window.importWorkoutPlan;const wrapped=function(){const parsed=typeof pendingWorkoutImport!=='undefined'?pendingWorkoutImport:null;window.__formaImportInProgress=true;let result;try{result=base.apply(this,arguments);}finally{window.__formaImportInProgress=false;}if(parsed){if(!parsed.workoutBlocksV2&&state.workoutMethods&&Object.keys(state.workoutMethods).length)state.workoutMethodsLegacyV1=clone(state.workoutMethods);state.workoutBlocksV2=parsed.workoutBlocksV2||{};state.workoutExerciseIds=parsed.workoutExerciseIds||{};workouts.forEach((w,i)=>{migrateDay(i);syncLegacy(i);});save();renderWorkout();}return result;};wrapped.__compositionWrapped=true;window.importWorkoutPlan=wrapped;}
 }
 function boot(){
  style();ensureModal();
