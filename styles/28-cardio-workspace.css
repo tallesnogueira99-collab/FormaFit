@@ -23,3 +23,5 @@
 .forma-cardio-empty-v2 span{font-size:10px;color:var(--muted);line-height:1.5}
 .cardio-live-estimate{grid-column:1/-1}
 @media(max-width:680px){.forma-cardio-v2-actions{grid-template-columns:1fr}.forma-cardio-v2-actions>*{width:100%}.forma-cardio-saved-v2{align-items:flex-start;flex-direction:column}.forma-cardio-saved-actions{width:100%;justify-content:flex-start}.forma-cardio-saved-actions .btn{flex:1}.forma-cardio-v2-icon{width:36px;height:36px;flex-basis:36px}}
+
+.cardio-planner-actions #cardioAddCurrent{display:none!important}
