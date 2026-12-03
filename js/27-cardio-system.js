@@ -30,10 +30,10 @@
   if(entries.length)return {kg:Number(entries[entries.length-1].weight),source:'última pesagem disponível'};
   return null;
  }
- function metFor(modality,rpe){
-  const m=norm(modality);let key='outro';
-  if(m.includes('caminhada'))key='caminhada';else if(m.includes('corrida'))key='corrida';else if(m.includes('bicicleta'))key='bicicleta';else if(m.includes('eliptico'))key='eliptico';else if(m.includes('escada'))key='escada';else if(m.includes('remo'))key='remo';else if(m.includes('natacao'))key='natacao';else if(m.includes('corda'))key='corda';else if(m.includes('hiit'))key='hiit';else if(m.includes('fitdance')||m.includes('danca'))key='fitdance';
-  let met=MET[key],eff=finite(rpe);
+ function metFor(modality,rpe,speed){
+  const m=norm(modality);let key='outro',speedValue=finite(speed);
+  if(speedValue>0&&/esteira|caminhada|corrida/.test(m)){key=speedValue<4?'caminhada':speedValue<5.5?'caminhada':speedValue<7?'caminhada':speedValue<8?'corrida':speedValue<10?'corrida':'corrida';}else if(m.includes('caminhada'))key='caminhada';else if(m.includes('corrida'))key='corrida';else if(m.includes('bicicleta'))key='bicicleta';else if(m.includes('eliptico'))key='eliptico';else if(m.includes('escada'))key='escada';else if(m.includes('remo'))key='remo';else if(m.includes('natacao'))key='natacao';else if(m.includes('corda'))key='corda';else if(m.includes('hiit'))key='hiit';else if(m.includes('fitdance')||m.includes('danca'))key='fitdance';
+  let met=MET[key],eff=finite(rpe);if(speedValue>0&&/esteira|caminhada|corrida/.test(m)){met=speedValue<4?2.8:speedValue<5.5?3.5:speedValue<7?5:speedValue<8?6.5:speedValue<10?8.3:9.8;}
   if(eff!==null){if(eff>=8)met*=1.18;else if(eff>=7)met*=1.1;else if(eff<=3)met*=.82;else if(eff<=4)met*=.92;}
   return Math.max(2,Math.min(12,met));
  }
@@ -62,8 +62,8 @@
   let result=isTreadmill?treadmill(step,weightKg,seconds):null;
   if(!result&&/bicicleta/.test(modality))result=cyclingPower(step,weightKg,seconds);
   if(!result){
-   const met=metFor(step.modality,step.targetRpe),minutes=seconds/60;
-   const speed=finite(step.parameters?.speed),pace=finite(step.parameters?.paceSeconds);let distanceKm=speed>0?speed*minutes/60:null;if(distanceKm===null&&pace>0&&modality.includes('remo'))distanceKm=seconds/pace*.5;if(distanceKm===null&&pace>0&&modality.includes('natacao'))distanceKm=seconds/pace*.1;
+   const speed=finite(step.parameters?.speed),met=metFor(step.modality,step.targetRpe,speed),minutes=seconds/60;
+   const pace=finite(step.parameters?.paceSeconds);let distanceKm=speed>0?speed*minutes/60:null;if(distanceKm===null&&pace>0&&modality.includes('remo'))distanceKm=seconds/pace*.5;if(distanceKm===null&&pace>0&&modality.includes('natacao'))distanceKm=seconds/pace*.1;
    result={kcal:met*3.5*weightKg/200*minutes,distanceKm,method:'MET · '+step.modality,detail:'duração, modalidade, esforço e peso',confidence:'estimativa aproximada'};
   }
   return {...result,kcal:Math.max(0,result.kcal),durationSeconds:seconds,modality:step.modality};
