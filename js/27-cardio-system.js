@@ -91,11 +91,11 @@
  function enrichSession(session,state){
   if(!session||typeof session!=='object')return false;
   const hasManual=session.calories!==null&&session.calories!==undefined&&session.calories!==''&&finite(session.calories)>0;
-  if(hasManual||session.calorieEstimate||session.estimatedCalories)return false;
   const estimate=estimateSession(session,state);if(!estimate)return false;
-  session.calorieEstimate=estimate;
-  if((session.distance===null||session.distance===undefined||session.distance==='')&&estimate.distanceKm!==null){session.distance=estimate.distanceKm;session.distanceSource='estimated-from-prescription';}
-  return true;
+  let changed=false;
+  if(!hasManual&&!session.calorieEstimate&&!session.estimatedCalories){session.calorieEstimate=estimate;changed=true;}
+  if((session.distance===null||session.distance===undefined||session.distance==='')&&estimate.distanceKm!==null){session.distance=estimate.distanceKm;session.distanceSource='estimated-from-prescription';changed=true;}
+  return changed;
  }
  function estimateActive(session,state,now=Date.now()){
   if(!session)return null;
@@ -166,6 +166,12 @@
   else {const remaining=session.running&&finite(session.endsAt)?Math.max(0,(session.endsAt-Date.now())/1000):finite(session.remainingSeconds)||0;seconds=Math.max(0,durationOf(step)-remaining);}
   if(seconds>=3)session.completedSteps.push({index,planned:{...step,durationSeconds:Math.round(seconds)},completedAt:Date.now(),partial:true});
  }
+ function wrapSaveForCardio(){
+  if(typeof root.save!=='function'||root.__formaCardioV2SaveWrapped)return;
+  const original=root.save;
+  root.save=function(){try{if(typeof state!=='undefined')enrichAll(state);}catch(error){console.warn('Falha ao calcular dados cardiovasculares antes de salvar.',error);}return original.apply(this,arguments);};
+  root.__formaCardioV2SaveWrapped=true;
+ }
  function refreshAll(){
   if(!state)return;
   const changed=enrichAll(state);if(changed&&typeof save==='function')save();
@@ -176,7 +182,7 @@
   document.addEventListener('change',e=>{if(e.target?.id==='cardioProgressPeriod')injectProgress();});
   const originalShow=root.showTab;
   if(typeof originalShow==='function'&&!root.__formaCardioV2ShowTab){root.showTab=function(){const result=originalShow.apply(this,arguments);if(arguments[0]==='progresso')refreshAll();return result;};root.__formaCardioV2ShowTab=true;}
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{attachRuntime();observeLiveClock();refreshLiveEstimate();refreshAll();},{once:true});else{attachRuntime();observeLiveClock();refreshLiveEstimate();refreshAll();}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{attachRuntime();observeLiveClock();wrapSaveForCardio();refreshLiveEstimate();refreshAll();},{once:true});else{attachRuntime();observeLiveClock();refreshLiveEstimate();refreshAll();}
  }
 
  const api={version:VERSION,normalizePlan,normalizeStep,weightAt,estimateStep,estimateSession,estimateActive,enrichSession,enrichAll,metFor};
