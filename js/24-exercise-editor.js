@@ -49,7 +49,7 @@ function saveEditor(){
   const next=[name,sets+' séries',timed?seconds+' s':reps+' reps',restSec+' s'];w.ex[i]=next;state.customWorkouts=state.customWorkouts||{};state.customWorkouts[d+'-'+i]=next.slice();
   state.workoutMethods=state.workoutMethods||{};state.workoutMethods[String(d)]=state.workoutMethods[String(d)]||{};const bucket=state.workoutMethods[String(d)],oldKey=norm(oldEx[0]),key=norm(name);
   const previousMethod=ctx.method||{};
-  if(GROUP.has(previousMethod.type)&&(type!==previousMethod.type||name!==oldName)){
+  if(GROUP.has(previousMethod.type)){
    (w.ex||[]).forEach((item,j)=>{if(j===i)return;const memberKey=norm(item[0]),member=bucket[memberKey];if(member&&member.type===previousMethod.type&&member.groupId===previousMethod.groupId)delete bucket[memberKey];});
   }
   if(oldKey!==key&&bucket[oldKey]){if(!bucket[key])bucket[key]=bucket[oldKey];delete bucket[oldKey];}
