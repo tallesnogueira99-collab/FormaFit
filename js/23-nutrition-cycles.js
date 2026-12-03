@@ -229,9 +229,9 @@
   var setStatus = function (date, status) {
     if (!parseDate(date)) return false;
     state.nutritionDayStatus = state.nutritionDayStatus || {};
+    var previous = state.nutritionDayStatus[date];
     if (status === 'unconfirmed') delete state.nutritionDayStatus[date];
-    else var previous = state.nutritionDayStatus[date];
-    state.nutritionDayStatus[date] = status;
+    else state.nutritionDayStatus[date] = status;
     if (save()) return true;
     if (previous === undefined) delete state.nutritionDayStatus[date]; else state.nutritionDayStatus[date] = previous;
     return false;
@@ -316,7 +316,7 @@
       var today = dateKey(), dates = cycleDates(cycle.startDate, cycle.endDate), elapsed = Math.max(0, Math.min(cycle.durationDays, Math.floor((parseDate(today) - parseDate(cycle.startDate)) / DAY) + 1)), completeCount = dates.filter(function (d) { return state.nutritionDayStatus[d] === 'complete' && getEntries(d, d).length > 0; }).length;
       var progress = Math.round(elapsed / Math.max(1, cycle.durationDays) * 100);
       var due = today >= cycle.endDate;
-      dashboard.innerHTML = '<div class="nutrition-cycle-active"><div class="nutrition-cycle-active-head"><div><span class="eyebrow">CICLO NUTRICIONAL ATIVO</span><h3>' + safe(cycle.durationDays) + ' dias · ' + safe(cycle.objective || 'Acompanhamento') + '</h3><p>' + safe(fmtDate(cycle.startDate)) + ' até ' + safe(fmtDate(cycle.endDate)) + '</p></div><span class="nutrition-cycle-state">' + (due ? 'Revisão prevista' : 'Em andamento') + '</span></div><div class="nutrition-cycle-progress-track"><i style="width:' + progress + '%"></i></div><div class="nutrition-cycle-progress-meta"><span>' + elapsed + ' de ' + cycle.durationDays + ' dias</span><span>' + completeCount + ' dias completos confirmados</span></div><div class="nutrition-cycle-active-actions"><button type="button" class="btn" id="nutritionCycleReviewNow">Encerrar e revisar ciclo</button><button type="button" class="btn ghost" id="nutritionCycleSetupOpen">Ver configuração</button></div><p class="progress-section-note">' + (due ? 'O período previsto terminou. Você pode revisar agora ou manter o ciclo ativo até concluir seus registros.' : 'A revisão pode ser feita antecipadamente; nesse caso, será identificada como parcial.') + '</p></div>';
+      dashboard.innerHTML = '<div class="nutrition-cycle-active"><div class="nutrition-cycle-active-head"><div><span class="eyebrow">CICLO NUTRICIONAL ATIVO</span><h3>' + safe(cycle.durationDays) + ' dias · ' + safe(objectiveLabel(cycle.objective)) + '</h3><p>' + safe(fmtDate(cycle.startDate)) + ' até ' + safe(fmtDate(cycle.endDate)) + '</p></div><span class="nutrition-cycle-state">' + (due ? 'Revisão prevista' : 'Em andamento') + '</span></div><div class="nutrition-cycle-progress-track"><i style="width:' + progress + '%"></i></div><div class="nutrition-cycle-progress-meta"><span>' + elapsed + ' de ' + cycle.durationDays + ' dias</span><span>' + completeCount + ' dias completos confirmados</span></div><div class="nutrition-cycle-active-actions"><button type="button" class="btn" id="nutritionCycleReviewNow">Encerrar e revisar ciclo</button></div><p class="progress-section-note">' + (due ? 'O período previsto terminou. Você pode revisar agora ou manter o ciclo ativo até concluir seus registros.' : 'A revisão pode ser feita antecipadamente; nesse caso, será identificada como parcial.') + '</p></div>';
     }
     var setup = $el('nutritionCycleSetup');
     if (setup) setup.hidden = true;
