@@ -138,3 +138,10 @@ test('legacy cardio library plans are converted into versioned structured stages
   assert.match(weekly,/schemaVersion:2,structureVersion:2/);
   assert.match(weekly,/startSession\(toStructuredPlan\(p\)\)/);
 });
+
+test('uses speed-aware MET estimates when treadmill speed is outside ACSM equation ranges',()=>{
+  const result=cardio.estimateStep({modality:'Esteira',durationSeconds:600,parameters:{speed:7.5,incline:1}},80);
+  assert.equal(result.method,'MET · Esteira');
+  assert.equal(result.distanceKm,1.25);
+  assert.ok(result.kcal>0);
+});
