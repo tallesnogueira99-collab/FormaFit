@@ -125,3 +125,16 @@ test('rowing and swimming pace can produce a distance estimate',()=>{
   assert.equal(row.distanceKm,2);
   assert.equal(swim.distanceKm,0.5);
 });
+
+test('estimates outdoor running distance from recorded average pace',()=>{
+  const result=cardio.estimateSession({date:'2026-02-15',type:'Corrida',duration:30,pace:'6:00'},profile(80));
+  assert.equal(result.distanceKm,5);
+  assert.equal(result.distanceSource,'estimated-from-recorded-pace');
+});
+
+test('legacy cardio library plans are converted into versioned structured stages',()=>{
+  const weekly=fs.readFileSync(path.join(root,'js/08-inline-script-08.js'),'utf8');
+  assert.match(weekly,/function toStructuredPlan/);
+  assert.match(weekly,/schemaVersion:2,structureVersion:2/);
+  assert.match(weekly,/startSession\(toStructuredPlan\(p\)\)/);
+});
