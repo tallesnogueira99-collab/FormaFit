@@ -70,6 +70,7 @@ function decoratePlan(){
   if(shell.parentElement!==unit)unit.appendChild(shell);
   units.push({first:i,node:unit});
  });
+ units.sort((a,b)=>a.first-b.first).forEach(unit=>list.appendChild(unit.node));
 }
 const originalRenderWorkout=renderWorkout;
 renderWorkout=function(){originalRenderWorkout();decoratePlan();};
