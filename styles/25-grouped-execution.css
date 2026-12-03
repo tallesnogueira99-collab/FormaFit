@@ -28,3 +28,41 @@
 .forma-session-group-member.is-complete .forma-session-member-status{color:var(--success,#16a34a)}
 .forma-session-group-rest{margin:10px 0 0;font-size:11px;line-height:1.45;color:var(--muted)}
 @media(max-width:520px){.forma-plan-prescription{gap:6px 9px}.forma-session-group-header{padding:10px}.forma-session-group-top{align-items:flex-start;flex-direction:column;gap:4px}}
+
+/* Redesign das fichas do plano: cartões compactos e conjuntos agrupados */
+#treino .forma-plan-unit{margin:9px 0;border:1px solid #2b3c52;border-radius:15px;background:linear-gradient(135deg,#142238,#101a29);overflow:hidden;box-shadow:0 4px 14px #00000012}
+#treino .forma-plan-unit .exercise-swipe-shell{margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:hidden}
+#treino .forma-plan-unit .exercise{margin:0!important;padding:12px 13px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+#treino .forma-plan-unit .exercise-swipe-shell+.exercise-swipe-shell .exercise{border-top:1px solid #2b3c52!important}
+#treino .forma-plan-unit .ex-top{display:flex;align-items:center;gap:10px}
+#treino .forma-plan-unit .ex-top>div:first-child{min-width:0;flex:1}
+#treino .forma-plan-unit .ex-name{font-size:13px!important;line-height:1.35!important;font-weight:800}
+#treino .forma-plan-unit .exercise-card-actions{flex-direction:row!important;align-items:center!important;gap:6px!important}
+#treino .forma-plan-unit .exercise-order-btn{width:29px!important;min-width:29px!important;height:31px!important}
+#treino .forma-plan-unit .edit-btn{min-height:32px!important;padding:6px 9px!important;font-size:10px!important}
+#treino .forma-plan-exercise-details{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+#treino .forma-plan-detail{display:inline-flex;align-items:center;min-height:25px;padding:4px 8px;border-radius:7px;background:#ffffff0b;color:var(--text);font-size:11px;font-weight:650;line-height:1.25}
+#treino .forma-plan-rest{color:var(--muted);font-weight:500}
+#treino .forma-plan-progress{margin-top:6px!important;font-size:10px!important}
+#treino .forma-plan-unit-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 13px;background:#ffffff08;border-bottom:1px solid #2b3c52}
+#treino .forma-plan-unit-method{font-size:11px;font-weight:850;letter-spacing:.045em;color:var(--accent)}
+#treino .forma-plan-unit-meta{font-size:10px;color:var(--muted)}
+#treino .forma-plan-unit-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 13px;border-top:1px solid #2b3c52;color:var(--muted);font-size:10px}
+#treino .forma-plan-unit-footer strong{font-size:11px;color:var(--text)}
+#treino .forma-plan-method-inline{display:flex;flex-wrap:wrap;align-items:center;gap:5px 9px;margin:7px 0 0;font-size:10px;color:var(--muted)}
+#treino .forma-plan-method-inline strong{color:var(--accent);font-size:10px}
+#treino .forma-plan-method-inline span{line-height:1.4}
+#treino .forma-plan-unit-single .forma-plan-unit-members{display:block}
+#treino .forma-plan-unit-single .exercise-swipe-shell{border-radius:14px!important}
+#treino .forma-plan-unit .exercise-swipe-delete{z-index:3}
+#treino .forma-plan-unit .exercise-swipe-shell.swipe-revealed .exercise{transform:translateX(-92px)}
+#treino .forma-plan-unit .exercise-editor{margin-top:12px}
+@media(max-width:520px){
+ #treino .forma-plan-unit{margin:8px 0;border-radius:13px}
+ #treino .forma-plan-unit .exercise{padding:11px 10px!important}
+ #treino .forma-plan-unit .ex-top{gap:7px}
+ #treino .forma-plan-unit .exercise-order-actions{gap:3px}
+ #treino .forma-plan-unit .exercise-order-btn{width:26px!important;min-width:26px!important;height:29px!important}
+ #treino .forma-plan-unit .edit-btn{padding:6px 7px!important;font-size:9px!important}
+ #treino .forma-plan-detail{font-size:10px;padding:4px 7px}
+}
