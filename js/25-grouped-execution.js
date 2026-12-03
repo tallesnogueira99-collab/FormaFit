@@ -4,7 +4,7 @@ if(window.__FORMA_GROUPED_EXECUTION_V1__)return;window.__FORMA_GROUPED_EXECUTION
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const GROUP=new Set(['superset','triset','giant_set']);
-const TYPES=window.FORMAWorkoutMethods?.types||{none:'Séries tradicionais',superset:'Bi-set',triset:'Tri-set',dropset:'Drop-set',pyramid_up:'Pirâmide crescente',pyramid_down:'Pirâmide decrescente',rest_pause:'Rest-pause'};
+const TYPES=window.FORMAWorkoutMethods?.types||{none:'Séries tradicionais',superset:'Bi-set',triset:'Tri-set',giant_set:'Super-set',dropset:'Drop-set',pyramid_up:'Pirâmide crescente',pyramid_down:'Pirâmide decrescente',rest_pause:'Rest-pause'};
 const method=(day,ex)=>window.FORMAWorkoutMethods?.getMethod?.(day,ex?.[0])||{type:'none'};
 const fmtRest=v=>{const n=Math.max(0,Number(v)||0);return n>=60&&n%60===0?(n/60)+' min':n+' s';};
 function members(day,m){return window.FORMAWorkoutMethods?.getGroupMembers?.(day,m)||[];}
