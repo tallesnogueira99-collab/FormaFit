@@ -3,15 +3,15 @@
 if(window.__FORMA_GROUPED_EXECUTION_V1__)return;window.__FORMA_GROUPED_EXECUTION_V1__=true;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-const GROUP=new Set(['superset','triset']);
-const TYPES=window.FORMAWorkoutMethods?.types||{none:'Séries tradicionais',superset:'Bi-set',triset:'Tri-set',dropset:'Drop-set',pyramid_up:'Pirâmide crescente',pyramid_down:'Pirâmide decrescente',rest_pause:'Rest-pause'};
+const GROUP=new Set(['superset','triset','giant_set']);
+const TYPES=window.FORMAWorkoutMethods?.types||{none:'Séries tradicionais',superset:'Bi-set',triset:'Tri-set',giant_set:'Super-set',dropset:'Drop-set',pyramid_up:'Pirâmide crescente',pyramid_down:'Pirâmide decrescente',rest_pause:'Rest-pause'};
 const method=(day,ex)=>window.FORMAWorkoutMethods?.getMethod?.(day,ex?.[0])||{type:'none'};
 const fmtRest=v=>{const n=Math.max(0,Number(v)||0);return n>=60&&n%60===0?(n/60)+' min':n+' s';};
 function members(day,m){return window.FORMAWorkoutMethods?.getGroupMembers?.(day,m)||[];}
 function planDetails(day,ex,index){
  const m=method(day,ex),base='<div class="forma-plan-prescription"><span>'+esc(ex[1])+'</span><span>'+esc(ex[2])+'</span><span>Descanso '+esc(ex[3])+'</span></div>';
  if(GROUP.has(m.type)){
-  const list=members(day,m),title=m.type==='superset'?'Bi-set':'Tri-set';
+  const list=members(day,m),title=m.type==='superset'?'Bi-set':m.type==='triset'?'Tri-set':'Super-set';
   return '<div class="forma-plan-method"><div class="forma-plan-method-title"><span class="forma-plan-method-icon">↔</span><strong>'+title+' · Grupo '+esc(m.groupId||'')+'</strong></div><div class="forma-plan-group-list">'+list.map((x,i)=>'<div class="forma-plan-group-item"><span class="forma-plan-group-letter">'+String.fromCharCode(65+i)+'</span><span><strong>'+esc(x.ex[0])+'</strong><small>'+esc(x.ex[1])+' · '+esc(x.ex[2])+'</small></span></div>').join('')+'</div><small class="forma-plan-method-note">Descanso após a rodada: '+fmtRest(m.restAfterRound??90)+'</small></div>';
  }
  if(m.type&&m.type!=='none'){
@@ -40,7 +40,7 @@ function decoratePlan(){
   details.innerHTML='<span class="forma-plan-detail">'+esc(ex[1]||'')+'</span><span class="forma-plan-detail">'+esc(timed?ex[2]+' por série':ex[2]||'')+'</span>'+(!isGroup?'<span class="forma-plan-detail forma-plan-rest">Descanso '+esc(ex[3]||'')+'</span>':'');
   const top=card.querySelector('.ex-top');if(top)top.insertAdjacentElement('afterend',details);
   if(saved)saved.classList.add('forma-plan-progress');
-  if(m.type&&!['none','superset','triset'].includes(m.type)){
+  if(m.type&&!['none','superset','triset','giant_set'].includes(m.type)){
    const info=document.createElement('div');info.className='forma-plan-method-inline';
    const rows=(m.prescriptions||[]).map((p,i)=>'S'+(i+1)+': '+p.reps+' reps · '+p.weight+' kg').join('  /  ');
    info.innerHTML='<strong>'+esc(TYPES[m.type]||m.type)+'</strong>'+(rows?'<span>'+esc(rows)+'</span>':'')+(m.type==='rest_pause'?'<span>Pausa '+fmtRest(m.restBetweenStages??15)+'</span>':'');
@@ -51,7 +51,7 @@ function decoratePlan(){
  for(const [key,group] of grouped){
   const valid=group.members.filter(x=>shells.has(x.index));if(!valid.length)continue;
   const unit=document.createElement('section');unit.className='forma-plan-unit forma-plan-unit-group';
-  const title=group.method.type==='superset'?'Bi-set':'Tri-set';
+  const title=group.method.type==='superset'?'Bi-set':group.method.type==='triset'?'Tri-set':'Super-set';
   unit.innerHTML='<header class="forma-plan-unit-header"><span class="forma-plan-unit-method">'+title+'</span><span class="forma-plan-unit-meta">'+valid.length+' exercícios</span></header><div class="forma-plan-unit-members"></div><footer class="forma-plan-unit-footer">Descanso após a rodada <strong>'+fmtRest(group.method.restAfterRound??90)+'</strong></footer>';
   const membersHost=unit.querySelector('.forma-plan-unit-members');
   valid.forEach((member,pos)=>{
@@ -106,7 +106,7 @@ function decorateSession(){
  const nav=document.getElementById('sessionExerciseNav');if(!nav)return;
  nav.innerHTML=entries.map((item,pos)=>{
   const group=item.type==='group',stats=item.members.map(x=>logState(x.index)),finished=group?Math.min(...stats.map(x=>x.completed)):stats[0].completed,planned=sessionSetCount(item.members[0].ex),done=group?stats.every(x=>x.done):stats[0].done,active=item.members.some(x=>x.index===index);
-  const label=group?(item.method.type==='superset'?'Bi-set':'Tri-set')+' '+item.method.groupId:item.members[0].ex[0];
+  const label=group?(item.method.type==='superset'?'Bi-set':item.method.type==='triset'?'Tri-set':'Super-set')+' '+item.method.groupId:item.members[0].ex[0];
   const detail=group?item.members.map(x=>x.ex[0]).join(' + '):finished+'/'+planned+' séries';
   return '<button type="button" class="session-nav-item forma-session-nav-unit '+(active?'active ':'')+(done?'done':'')+'" data-forma-unit="'+pos+'"><span class="session-nav-num">'+(done?'✓':pos+1)+'</span><span><span class="session-nav-name">'+esc(label)+'</span><span class="session-nav-focus">'+esc(detail)+'</span><span class="session-nav-count">'+(group?finished+'/'+planned+' rodadas':finished+'/'+planned+' séries')+'</span></span></button>';
  }).join('');
@@ -119,7 +119,7 @@ function decorateSession(){
  const panel=document.getElementById('sessionExercisePanel');if(!panel)return;
  const round=Math.max(0,Number(state.sessionSet)||0)+1,total=sessionSetCount(entry.members[0].ex);
  const groupHeader=document.createElement('section');groupHeader.className='forma-session-group-header';
- groupHeader.innerHTML='<div class="forma-session-group-top"><span class="forma-session-group-kicker">'+(entry.method.type==='superset'?'BI-SET':'TRI-SET')+' · GRUPO '+esc(entry.method.groupId)+'</span><span class="forma-session-group-round">Rodada '+round+' de '+total+'</span></div><div class="forma-session-group-members">'+entry.members.map((x,i)=>{
+ groupHeader.innerHTML='<div class="forma-session-group-top"><span class="forma-session-group-kicker">'+(entry.method.type==='superset'?'BI-SET':entry.method.type==='triset'?'TRI-SET':'SUPER-SET')+' · GRUPO '+esc(entry.method.groupId)+'</span><span class="forma-session-group-round">Rodada '+round+' de '+total+'</span></div><div class="forma-session-group-members">'+entry.members.map((x,i)=>{
   const st=logState(x.index),active=x.index===index,letter=String.fromCharCode(65+i);
   return '<div class="forma-session-group-member '+(active?'is-active ':'')+(st.completed>=round?'is-complete':'')+'"><span class="forma-session-member-letter">'+letter+'</span><span class="forma-session-member-copy"><strong>'+esc(x.ex[0])+'</strong><small>'+esc(x.ex[1])+' · '+esc(x.ex[2])+'</small></span><span class="forma-session-member-status">'+(st.completed>=round?'✓':active?'Agora':'A seguir')+'</span></div>';
  }).join('')+'</div><p class="forma-session-group-rest">Descanso após completar a rodada: '+fmtRest(entry.method.restAfterRound??90)+'. Os registros e o histórico permanecem separados por exercício.</p>';

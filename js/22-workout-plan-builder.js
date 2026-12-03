@@ -11,8 +11,8 @@ const clamp = (v,min,max,fallback) => Number.isFinite(Number(v)) ? Math.max(min,
 const number = value => { const m=String(value??'').match(/\d+(?:[.,]\d+)?/); return m?Number(m[0].replace(',','.')):0; };
 const parseRest = value => { const t=String(value||'').toLowerCase(),n=number(t); return Math.round(/min/.test(t)?n*60:n); };
 const formatRest = seconds => { const n=Math.max(0,Math.round(Number(seconds)||0)); return n>=60&&n%60===0?(n/60)+' min':n+' s'; };
-const METHODS=[['none','Tradicional'],['superset','Bi-set'],['triset','Tri-set'],['dropset','Drop-set'],['pyramid_up','Pirâmide crescente'],['pyramid_down','Pirâmide decrescente'],['rest_pause','Rest-pause']];
-const INTENSITY=new Set(['dropset','pyramid_up','pyramid_down','rest_pause']), GROUPED=new Set(['superset','triset']);
+const METHODS=[['none','Tradicional'],['superset','Bi-set'],['triset','Tri-set'],['giant_set','Super-set'],['dropset','Drop-set'],['pyramid_up','Pirâmide crescente'],['pyramid_down','Pirâmide decrescente'],['rest_pause','Rest-pause']];
+const INTENSITY=new Set(['dropset','pyramid_up','pyramid_down','rest_pause']), GROUPED=new Set(['superset','triset','giant_set']);
 function validateDraft(draft) {
  if(!draft||!String(draft.title||'').trim())return 'Dê um nome ao treino.';
  if(!Array.isArray(draft.exercises)||!draft.exercises.length)return 'Adicione pelo menos um exercício.';
@@ -21,14 +21,14 @@ function validateDraft(draft) {
   if(!String(item.name||'').trim())return 'Há um exercício sem nome.';
   if(!Number.isInteger(Number(item.sets))||Number(item.sets)<1||Number(item.sets)>12)return 'Confira as séries de '+item.name+': use de 1 a 12.';
   if(item.executionType==='time'){
-   if(GROUPED.has(item.method))return 'Exercícios por tempo não podem integrar bi-sets ou tri-sets.';
+   if(GROUPED.has(item.method))return 'Exercícios por tempo não podem integrar bi-sets, tri-sets ou super-sets.';
    if(INTENSITY.has(item.method))return 'Para exercícios por tempo, mantenha o método tradicional nesta versão.';
    if(!Number.isInteger(Number(item.durationSeconds))||Number(item.durationSeconds)<1||Number(item.durationSeconds)>3600)return 'Confira a duração de '+item.name+': use de 1 a 3.600 segundos.';
   }else if(!Number.isInteger(Number(item.reps))||Number(item.reps)<1||Number(item.reps)>100)return 'Confira as repetições de '+item.name+': use de 1 a 100.';
   if(!Number.isInteger(Number(item.restSeconds))||Number(item.restSeconds)<0||Number(item.restSeconds)>900)return 'Confira o descanso de '+item.name+': use de 0 a 900 segundos.';
   if(GROUPED.has(item.method)){
-   if(item.executionType==='time')return 'Exercícios por tempo ainda não podem integrar bi-sets ou tri-sets. Altere o método ou a modalidade de execução.';
-   if(!item.groupId)return 'Selecione um grupo para o '+(item.method==='superset'?'bi-set':'tri-set')+' de '+item.name+'.';
+   if(item.executionType==='time')return 'Exercícios por tempo ainda não podem integrar bi-sets, tri-sets ou super-sets. Altere o método ou a modalidade de execução.';
+   if(!item.groupId)return 'Selecione um grupo para o '+(item.method==='superset'?'bi-set':item.method==='triset'?'tri-set':'super-set')+' de '+item.name+'.';
    const key=item.method+':'+item.groupId, members=groups.get(key)||[];members.push(item);groups.set(key,members);
   }
   if(INTENSITY.has(item.method)){
@@ -40,7 +40,7 @@ function validateDraft(draft) {
    const issue=window.FORMAWorkoutMethods?.validatePrescriptions?.(item.method,prescriptions);if(issue)return issue;item._prescriptions=prescriptions;
   }else item._prescriptions=[];
  }
- for(const [key,members] of groups){const bits=key.split(':'),expected=bits[0]==='superset'?2:3;if(members.length!==expected)return 'O grupo '+bits[1]+' precisa conter exatamente '+expected+' exercícios. Atualmente: '+members.length+'.';if(!members.every(x=>Number(x.sets)===Number(members[0].sets)))return 'Os exercícios do grupo '+bits[1]+' precisam ter a mesma quantidade de séries.';}
+ for(const [key,members] of groups){const bits=key.split(':'),expected=bits[0]==='superset'?2:bits[0]==='triset'?3:2;if(bits[0]==='giant_set'?members.length<2:members.length!==expected)return 'O grupo '+bits[1]+(bits[0]==='giant_set'?' precisa conter pelo menos 2 exercícios.':' precisa conter exatamente '+expected+' exercícios.')+' Atualmente: '+members.length+'.';if(!members.every(x=>Number(x.sets)===Number(members[0].sets)))return 'Os exercícios do grupo '+bits[1]+' precisam ter a mesma quantidade de séries.';}
  return '';
 }
 function exerciseArray(item){return [String(item.name),Number(item.sets)+' '+(Number(item.sets)===1?'série':'séries'),item.executionType==='time'?Number(item.durationSeconds)+' s':Number(item.reps)+' reps',formatRest(item.restSeconds)];}
@@ -127,7 +127,7 @@ function renderExercises(){
   return "<article class='forma-builder-exercise' draggable='true' data-builder-exercise='"+esc(x.id)+"' data-index='"+i+"'><div class='forma-builder-exercise-top'><div class='forma-builder-order'><span class='forma-builder-drag'>⠿</span><span>"+(i+1)+"</span></div><div class='forma-builder-exercise-name'><strong>"+esc(x.name)+"</strong><small>"+esc(x.muscle||'Exercício da biblioteca')+"</small></div><div class='forma-builder-card-actions'><button type='button' data-action='up' aria-label='Mover para cima' "+(i===0?'disabled':'')+">↑</button><button type='button' data-action='down' aria-label='Mover para baixo' "+(i===list.length-1?'disabled':'')+">↓</button><button type='button' data-action='remove' aria-label='Remover exercício'>×</button></div></div>"+
   "<div class='forma-builder-config-grid'><label><span>Séries</span><input type='number' min='1' max='12' data-field='sets' value='"+Number(x.sets)+"'></label><label><span>Execução</span><select data-field='executionType'><option value='reps' "+(x.executionType!=='time'?'selected':'')+">Repetições</option><option value='time' "+(x.executionType==='time'?'selected':'')+">Por tempo</option></select></label><label><span>"+(x.executionType==='time'?'Duração (seg.)':'Repetições')+"</span><input type='number' min='1' max='"+(x.executionType==='time'?3600:100)+"' data-field='"+(x.executionType==='time'?'durationSeconds':'reps')+"' value='"+Number(x.executionType==='time'?x.durationSeconds:x.reps)+"'></label><label><span>Descanso (seg.)</span><input type='number' min='0' max='900' data-field='restSeconds' value='"+Number(x.restSeconds)+"'></label></div>"+
   "<div class='forma-builder-method-row'><label class='forma-builder-method-field'><span>Método de treinamento</span><select data-field='method'>"+methodOptions+"</select></label>"+(grouped?"<label class='forma-builder-method-field'><span>Vínculo</span><select data-field='groupId'>"+groups+"</select></label>":"")+"</div>"+
-  (grouped?"<label class='forma-builder-extra-field'><span>Descanso após a rodada (segundos)</span><input type='number' min='0' max='900' data-field='restAfterRound' value='"+Number(x.restAfterRound??90)+"'></label><p class='forma-builder-hint'>Associe 2 exercícios (bi-set) ou 3 (tri-set) ao mesmo grupo. O descanso ocorre ao final da rodada.</p>":"")+
+  (grouped?"<label class='forma-builder-extra-field'><span>Descanso após a rodada (segundos)</span><input type='number' min='0' max='900' data-field='restAfterRound' value='"+Number(x.restAfterRound??90)+"'></label><p class='forma-builder-hint'>Associe 2 ou mais exercícios ao mesmo grupo para executar um super-set livre. Bi-set exige 2 e tri-set exige 3. O descanso ocorre somente ao final da rodada.</p>":"")+
   (x.method==='rest_pause'?"<label class='forma-builder-extra-field'><span>Pausa entre mini-séries (segundos)</span><input type='number' min='0' max='120' data-field='restBetweenStages' value='"+Number(x.restBetweenStages??15)+"'></label>":"")+
   (intensity?"<label class='forma-builder-extra-field'><span>Etapas · repetições@carga (kg)</span><textarea rows='2' data-field='prescriptionText' placeholder='Ex.: 12@20; 10@15; 8@10'>"+esc(x.prescriptionText||'')+"</textarea></label>":"")+"</article>";
  }).join('');
