@@ -40,7 +40,7 @@ function decoratePlan(){
   details.innerHTML='<span class="forma-plan-detail">'+esc(ex[1]||'')+'</span><span class="forma-plan-detail">'+esc(timed?ex[2]+' por série':ex[2]||'')+'</span>'+(!isGroup?'<span class="forma-plan-detail forma-plan-rest">Descanso '+esc(ex[3]||'')+'</span>':'');
   const top=card.querySelector('.ex-top');if(top)top.insertAdjacentElement('afterend',details);
   if(saved)saved.classList.add('forma-plan-progress');
-  if(m.type&&!['none','superset','triset'].includes(m.type)){
+  if(m.type&&!['none','superset','triset','giant_set'].includes(m.type)){
    const info=document.createElement('div');info.className='forma-plan-method-inline';
    const rows=(m.prescriptions||[]).map((p,i)=>'S'+(i+1)+': '+p.reps+' reps · '+p.weight+' kg').join('  /  ');
    info.innerHTML='<strong>'+esc(TYPES[m.type]||m.type)+'</strong>'+(rows?'<span>'+esc(rows)+'</span>':'')+(m.type==='rest_pause'?'<span>Pausa '+fmtRest(m.restBetweenStages??15)+'</span>':'');
