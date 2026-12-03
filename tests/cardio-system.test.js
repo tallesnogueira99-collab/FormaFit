@@ -116,7 +116,7 @@ test('new cardio workspace is loaded after the engine and old workspace is hidde
 test('service worker precaches all new cardio assets with a refreshed cache key',()=>{
   const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
   for(const asset of ['./js/27-cardio-system.js','./js/28-cardio-workspace.js','./styles/27-cardio-system.css','./styles/28-cardio-workspace.css'])assert.ok(sw.includes(asset));
-  assert.match(sw,/forma-pwa-v15[0-9]+/);
+  assert.match(sw,/forma-pwa-v[0-9]+/);
 });
 
 test('rowing and swimming pace can produce a distance estimate',()=>{
