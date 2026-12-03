@@ -74,3 +74,14 @@ test('legacy manual cardio sessions remain estimable from modality, duration and
   assert.ok(result && result.kcal>0);
   assert.equal(result.durationMin,30);
 });
+
+test('fills a calculable distance without replacing manually entered calories',()=>{
+  const session={date:'2026-02-15',type:'Esteira',calories:250,distance:null,completedSteps:[
+    {index:0,planned:{modality:'Esteira',durationSeconds:600,parameters:{speed:6,incline:0}}}
+  ]};
+  assert.equal(cardio.enrichSession(session,profile(80)),true);
+  assert.equal(session.calories,250);
+  assert.equal(session.calorieEstimate,undefined);
+  assert.equal(session.distance,1);
+  assert.equal(session.distanceSource,'estimated-from-prescription');
+});
