@@ -58,7 +58,7 @@ const $=id=>document.getElementById(id);
 let saveWarningShown=false;
 let formaAuthUser=null,autoSyncTimer=null,autoSyncBusy=false,autoSyncPending=false,autoSyncReloading=false;
 function save(){
- const storageKeys=[STORE,PROFILE_STORE,ACTIVE_PROFILE_STORE,"formaLastLocalSaveV1"],before={};
+ const storageKeys=[STORE,PROFILE_STORE,ACTIVE_PROFILE_STORE,"formaLastLocalSaveV1","formaLocalDirtyV1"],before={};
  let previousProfileData=null,profileWasPresent=!!profiles[activeProfileId];
  try{
   storageKeys.forEach(k=>before[k]=localStorage.getItem(k));
@@ -68,6 +68,8 @@ function save(){
   localStorage.setItem(STORE,snapshot);
   localStorage.setItem(PROFILE_STORE,JSON.stringify(profiles));
   localStorage.setItem(ACTIVE_PROFILE_STORE,activeProfileId);
+  // Persist a durable dirty marker until the cloud confirms this exact snapshot.
+  if(formaAuthUser?.id&&localStorage.getItem("formaAccountOwnerV1")===formaAuthUser.id)localStorage.setItem("formaLocalDirtyV1","1");
   localStorage.setItem("formaLastLocalSaveV1",String(Date.now()));
   saveWarningShown=false;scheduleAutoSync();return true;
  }catch(e){
@@ -1653,11 +1655,15 @@ async function writeCloud(user,payload){
  if(!validFormaPayload(payload))throw new Error("Envio bloqueado: os dados locais não passaram na validação.");
  // A autenticação é assíncrona: nunca envie um snapshot que tenha ficado antigo enquanto ela era verificada.
  if(!localPayloadEqualsCloud(payload,collectFormaLocal())){autoSyncPending=true;return false;}
- const updatedAt=new Date().toISOString();const {error}=await formaSupabase.from("user_app_state").upsert({user_id:user.id,state_json:payload,updated_at:updatedAt},{onConflict:"user_id"});if(error)throw error;
+ const updatedAt=new Date().toISOString();
+ // Exigir a linha retornada evita tratar um upsert filtrado por RLS como sucesso silencioso.
+ const {data:savedRow,error}=await formaSupabase.from("user_app_state").upsert({user_id:user.id,state_json:payload,updated_at:updatedAt},{onConflict:"user_id"}).select("user_id,updated_at").single();
+ if(error)throw error;
+ if(!savedRow||savedRow.user_id!==user.id)throw new Error("A nuvem não confirmou a gravação dos dados desta conta.");
  // O usuário pode continuar digitando enquanto o upsert está em andamento. Se isso ocorrer,
  // marque a cópia local como mais recente e faça outra rodada, sem carimbar o snapshot antigo como atual.
- if(!localPayloadEqualsCloud(payload,collectFormaLocal())){localStorage.setItem("formaLastLocalSaveV1",String(Math.max(Date.now(),Date.parse(updatedAt)+1)));autoSyncPending=true;return false;}
- localStorage.setItem("formaLastLocalSaveV1",String(Date.parse(updatedAt)));return true;
+ if(!localPayloadEqualsCloud(payload,collectFormaLocal())){localStorage.setItem("formaLastLocalSaveV1",String(Math.max(Date.now(),Date.parse(updatedAt)+1)));localStorage.setItem("formaLocalDirtyV1","1");autoSyncPending=true;return false;}
+ localStorage.setItem("formaLastLocalSaveV1",String(Date.parse(savedRow.updated_at||updatedAt)));localStorage.removeItem("formaLocalDirtyV1");return true;
 }
 async function restoreCloudPayload(payload,cloudUpdatedAt){
  const keys=["formaAppV1","formaProfilesV1","formaActiveProfileV1"],previous={};
@@ -1667,7 +1673,7 @@ async function restoreCloudPayload(payload,cloudUpdatedAt){
  if(!st||typeof st!=="object"||Array.isArray(st)||!ps||typeof ps!=="object"||Array.isArray(ps)||!Object.keys(ps).length||typeof active!=="string"||!ps[active]||!ps[active].data)throw new Error("Os dados da nuvem não passaram na validação; nada foi alterado.");
  for(const k of keys)previous[k]=localStorage.getItem(k);
  localStorage.setItem("formaPreRestoreBackupV1",JSON.stringify({createdAt:new Date().toISOString(),data:previous}));
- try{for(const k of keys)localStorage.setItem(k,payload[k]);localStorage.setItem("formaLastLocalSaveV1",String(Date.parse(cloudUpdatedAt||"")||Date.now()));}
+ try{for(const k of keys)localStorage.setItem(k,payload[k]);localStorage.setItem("formaLastLocalSaveV1",String(Date.parse(cloudUpdatedAt||"")||Date.now()));localStorage.removeItem("formaLocalDirtyV1");}
  catch(e){for(const k of keys){if(previous[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,previous[k]);}throw e;}
 }
 const FORMA_ACCOUNT_OWNER_KEY="formaAccountOwnerV1",FORMA_ACCOUNT_BOUND_KEY="formaAccountBoundV1",FORMA_USER_CACHE_PREFIX="formaUserCacheV1:";
@@ -1697,6 +1703,7 @@ function resetLocalForSignedOut(reason="signed-out"){
   localStorage.removeItem("formaLastLocalSaveV1");
   localStorage.removeItem(FORMA_ACCOUNT_OWNER_KEY);
   localStorage.removeItem(FORMA_ACCOUNT_BOUND_KEY);
+  localStorage.removeItem("formaLocalDirtyV1");
   autoSyncReloading=true;
   location.reload();
   return true;
@@ -1736,11 +1743,11 @@ async function activateFormaAccount(user){
  if(!chosen)chosen=freshFormaPayload();
  // O backup de segurança fica separado e nunca é usado como fonte automática de outra conta.
  if(current&&(owner||row)){try{localStorage.setItem("formaPreAccountSwitchBackupV1",JSON.stringify({fromUserId:owner||null,toUserId:nextId,createdAt:new Date().toISOString(),data:current}));}catch(_){}}
- const previous={};for(const k of [...FORMA_SYNC_KEYS,"formaLastLocalSaveV1",FORMA_ACCOUNT_OWNER_KEY,FORMA_ACCOUNT_BOUND_KEY])previous[k]=localStorage.getItem(k);
+ const previous={};for(const k of [...FORMA_SYNC_KEYS,"formaLastLocalSaveV1",FORMA_ACCOUNT_OWNER_KEY,FORMA_ACCOUNT_BOUND_KEY,"formaLocalDirtyV1"])previous[k]=localStorage.getItem(k);
  try{
   for(const k of FORMA_SYNC_KEYS)localStorage.setItem(k,chosen[k]);
   localStorage.setItem("formaLastLocalSaveV1",String(Date.parse(cloudTime||"")||Date.now()));
-  localStorage.setItem(FORMA_ACCOUNT_OWNER_KEY,nextId);localStorage.setItem(FORMA_ACCOUNT_BOUND_KEY,"1");
+  localStorage.setItem(FORMA_ACCOUNT_OWNER_KEY,nextId);localStorage.setItem(FORMA_ACCOUNT_BOUND_KEY,"1");localStorage.removeItem("formaLocalDirtyV1");
  }catch(storageError){for(const k of Object.keys(previous)){try{if(previous[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,previous[k]);}catch(rollbackError){console.error("FORMA: falha ao restaurar dados após troca de conta",rollbackError);}}throw new Error("O navegador não conseguiu concluir a troca de conta por falta de espaço. Os dados anteriores foram restaurados quando possível.");}
  autoSyncReloading=true;syncStatus("Conta isolada com segurança. Abrindo os dados correspondentes…");location.reload();return true;
 }
@@ -1758,7 +1765,13 @@ async function syncWithCloud(reason="local-change"){
   if(!localPayloadEqualsCloud(local,latestLocal)||localRevision!==latestRevision){autoSyncPending=true;syncStatus("Há alterações recentes neste dispositivo. Vou sincronizar a versão mais atualizada.");return;}
   if(!row){syncStatus("Sincronizando os dados desta conta pela primeira vez…");if(!await writeCloud(user,latestLocal)){syncStatus("Há alterações recentes. A sincronização continuará com a versão mais atualizada.");return;}storeUserLocalCache(user.id,latestLocal);syncStatus("Sincronização automática ativa. Os dados desta conta estão na nuvem.");return;}
   if(!validFormaPayload(row.state_json))throw new Error("A cópia da nuvem está incompleta ou inválida. Nenhum dado foi substituído.");
-  if(localPayloadEqualsCloud(latestLocal,row.state_json)){if(row.updated_at)localStorage.setItem("formaLastLocalSaveV1",String(Date.parse(row.updated_at)||Date.now()));storeUserLocalCache(user.id,latestLocal);syncStatus("Tudo sincronizado.");return;}
+  if(localPayloadEqualsCloud(latestLocal,row.state_json)){if(row.updated_at)localStorage.setItem("formaLastLocalSaveV1",String(Date.parse(row.updated_at)||Date.now()));localStorage.removeItem("formaLocalDirtyV1");storeUserLocalCache(user.id,latestLocal);syncStatus("Tudo sincronizado.");return;}
+  // Uma gravação local pendente sempre vence a comparação por relógio: relógios de aparelhos distintos não são uma fonte confiável de ordem.
+  if(localStorage.getItem("formaLocalDirtyV1")==="1"){
+   syncStatus("Enviando alterações locais pendentes para a nuvem…");
+   if(!await writeCloud(user,latestLocal)){syncStatus("Há novas alterações locais. A sincronização continuará com a versão mais recente.");return;}
+   storeUserLocalCache(user.id,latestLocal);syncStatus("Alterações locais sincronizadas com sucesso.");return;
+  }
   const localTime=latestRevision,cloudTime=Date.parse(row.updated_at||"")||0;
   if(localTime>cloudTime){syncStatus("Enviando as alterações mais recentes desta conta…");if(!await writeCloud(user,latestLocal)){syncStatus("Há alterações recentes. A sincronização continuará com a versão mais atualizada.");return;}storeUserLocalCache(user.id,latestLocal);syncStatus("Tudo sincronizado automaticamente.");return;}
   // Durante uma sessão ativa, a nuvem nunca pode substituir o estado local nem recarregar a tela.
