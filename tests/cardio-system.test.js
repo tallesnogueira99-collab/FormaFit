@@ -85,3 +85,43 @@ test('fills a calculable distance without replacing manually entered calories',(
   assert.equal(session.distance,1);
   assert.equal(session.distanceSource,'estimated-from-prescription');
 });
+
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+
+test('cardio builder provides modality-aware templates and block repetition',()=>{
+  const builder=fs.readFileSync(path.join(root,'js/26-cardio-plan-builder.js'),'utf8');
+  assert.match(builder,/treadmill-hiit/);
+  assert.match(builder,/bike-interval/);
+  assert.match(builder,/function repeatSelectedBlock/);
+  assert.match(builder,/formaCardioRepeatBlock/);
+  assert.match(builder,/structureVersion:2/);
+});
+
+test('legacy runtime and weekly planner accept structured plan versions',()=>{
+  const runtime=fs.readFileSync(path.join(root,'js/07-inline-script-07.js'),'utf8');
+  const weekly=fs.readFileSync(path.join(root,'js/08-inline-script-08.js'),'utf8');
+  assert.match(runtime,/Number\(plan\.structureVersion\)>=1/);
+  assert.match(weekly,/Number\(p\?\.structureVersion\)>=1/);
+});
+
+test('new cardio workspace is loaded after the engine and old workspace is hidden',()=>{
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const css=fs.readFileSync(path.join(root,'styles/28-cardio-workspace.css'),'utf8');
+  assert.ok(html.indexOf('js/27-cardio-system.js')<html.indexOf('js/28-cardio-workspace.js'));
+  assert.match(css,/#cardioBuilderView\{display:none!important\}/);
+});
+
+test('service worker precaches all new cardio assets with a refreshed cache key',()=>{
+  const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+  for(const asset of ['./js/27-cardio-system.js','./js/28-cardio-workspace.js','./styles/27-cardio-system.css','./styles/28-cardio-workspace.css'])assert.ok(sw.includes(asset));
+  assert.match(sw,/forma-pwa-v15[0-9]+/);
+});
+
+test('rowing and swimming pace can produce a distance estimate',()=>{
+  const row=cardio.estimateStep({modality:'Remo',durationSeconds:600,parameters:{paceSeconds:150}},80);
+  const swim=cardio.estimateStep({modality:'Natação',durationSeconds:600,parameters:{paceSeconds:120}},80);
+  assert.equal(row.distanceKm,2);
+  assert.equal(swim.distanceKm,0.5);
+});
