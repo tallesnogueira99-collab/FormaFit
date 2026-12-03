@@ -116,5 +116,5 @@ test('failed save rolls back cycle status changes', () => {
   state.nutritionDayStatus['2026-12-03'] = 'partial';
   const ok = window.formaNutritionCycleAPI.startCycle('2026-12-03', 28, 'general');
   assert.equal(ok.ok, false);
-  assert.equal(state.nutritionCycle, undefined);
+  assert.equal(state.nutritionCycle, null);
 });
