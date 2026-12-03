@@ -39,12 +39,20 @@ function open(day,index){
  $('feeMethod').innerHTML=Object.entries(METHODS).map(([v,l])=>'<option value="'+v+'">'+esc(l)+'</option>').join('');$('feeSubtitle').textContent=(workouts[day].day||'Treino')+' · exercício '+(index+1);
  $('feeName').value=ex[0];$('feeSets').value=clamp(number(ex[1],3),1,12);$('feeType').value=e.type;$('feeReps').value=clamp(number(ex[2],10),1,100);$('feeTime').value=e.duration;$('feeRest').value=clamp(rest(ex[3]),0,900);$('feeMethod').value=m.type||'none';syncType();fields();modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.classList.add('fee-open');
 }
+function insertCompanion(day,index,exercise){
+ const w=workouts[day],custom=state.customWorkouts||{},next={};
+ Object.entries(custom).forEach(([key,value])=>{const m=key.match(/^(\d+)-(\d+)$/);if(!m||Number(m[1])!==Number(day)){next[key]=value;return;}const oldIndex=Number(m[2]);next[day+'-'+(oldIndex>=index?oldIndex+1:oldIndex)]=value;});
+ state.customWorkouts=next;
+ if(typeof weekKey==='function'&&state.logs){const prefix=weekKey()+'-'+day+'-',moves=Object.keys(state.logs).map(key=>({key,index:key.startsWith(prefix)?Number(key.slice(prefix.length)):NaN})).filter(x=>Number.isInteger(x.index)&&x.index>=index).sort((a,b)=>b.index-a.index);moves.forEach(x=>{state.logs[prefix+(x.index+1)]=state.logs[x.key];delete state.logs[x.key];});}
+ w.ex.splice(index,0,exercise);
+ w.ex.forEach((item,i)=>{state.customWorkouts[day+'-'+i]=item.slice();});
+}
 function saveEditor(){
  if(typeof guardWorkoutPlanEdit==='function'&&!guardWorkoutPlanEdit())return;const d=ctx.day,i=ctx.index,w=workouts[d],old=w?.ex?.[i];if(!old)return;
  const name=$('feeName').value.trim(),sets=Number($('feeSets').value),timed=$('feeType').value==='time',reps=Number($('feeReps').value),seconds=Number($('feeTime').value),restSec=Number($('feeRest').value),type=$('feeMethod').value;
  if(!name||name.length>90||!Number.isInteger(sets)||sets<1||sets>12||!Number.isInteger(restSec)||restSec<0||restSec>900||(timed?(!Number.isInteger(seconds)||seconds<1||seconds>3600):(!Number.isInteger(reps)||reps<1||reps>100))){alert('Confira nome, séries, execução e descanso.');return;}
  if(timed&&type!=='none'){alert('Para exercícios por duração, selecione o método tradicional.');return;}
- const snapshot=JSON.parse(JSON.stringify(state)),oldEx=old.slice();
+ const snapshot=JSON.parse(JSON.stringify(state)),previousExercises=w.ex.map(x=>x.slice());
  try{
   const next=[name,sets+' séries',timed?seconds+' s':reps+' reps',restSec+' s'];w.ex[i]=next;state.customWorkouts=state.customWorkouts||{};state.customWorkouts[d+'-'+i]=next.slice();
   state.workoutMethods=state.workoutMethods||{};state.workoutMethods[String(d)]=state.workoutMethods[String(d)]||{};const bucket=state.workoutMethods[String(d)],oldKey=norm(oldEx[0]),key=norm(name);
@@ -58,7 +66,7 @@ function saveEditor(){
    const picks=[...document.querySelectorAll('[data-fee-pick]:checked')].map(x=>String(x.value)),needed=type==='superset'?1:2,items=picks.map(id=>catalog().find(x=>String(x.id)===id)).filter(Boolean);
    if(items.length!==needed)throw new Error('Selecione exatamente '+needed+' exercício(s) da biblioteca.');
    const used=new Set(Object.values(bucket).filter(x=>GROUP.has(x.type)).map(x=>String(x.groupId||'')));const groupId=['A','B','C','D','E','F','G','H'].find(x=>!used.has(x));if(!groupId)throw new Error('Todos os grupos de bi-set/tri-set já estão ocupados. Remova ou reorganize um grupo antes de criar outro.');const roundRest=clamp($('feeRoundRest')?.value??90,0,900);
-   items.forEach(item=>{const added=[item.name,sets+' séries',reps+' reps',restSec+' s'],at=w.ex.length;w.ex.push(added);state.customWorkouts[d+'-'+at]=added.slice();bucket[norm(item.name)]={type,groupId,restAfterRound:roundRest,prescriptions:[]};});
+   items.forEach(item=>{const added=[item.name,sets+' séries',reps+' reps',restSec+' s'];insertCompanion(d,i+1+items.indexOf(item),added);bucket[norm(item.name)]={type,groupId,restAfterRound:roundRest,prescriptions:[]};});
    bucket[key]={type,groupId,restAfterRound:roundRest,prescriptions:[]};
   }else if(INTENSE.has(type)){
    let prescriptions=[];
@@ -71,7 +79,7 @@ function saveEditor(){
   else if(ctx.execution.id&&state.exerciseExecution)delete state.exerciseExecution[ctx.execution.id];
   if(!Object.keys(bucket).length)delete state.workoutMethods[String(d)];if(state.generatedWorkoutPlan?.[d])state.generatedWorkoutPlan[d]={...state.generatedWorkoutPlan[d],ex:w.ex.map(x=>x.slice())};
   if(!save())throw new Error('Não foi possível salvar.');renderWorkout();close();
- }catch(err){state=snapshot;w.ex[i]=oldEx;alert('Não foi possível salvar. Os dados anteriores foram restaurados. '+(err?.message||''));}
+ }catch(err){state=snapshot;w.ex.splice(0,w.ex.length,...previousExercises);alert('Não foi possível salvar. Os dados anteriores foram restaurados. '+(err?.message||''));}
 }
 function close(){if(!modal)return;modal.classList.remove('open');modal.setAttribute('aria-hidden','true');document.body.classList.remove('fee-open');ctx=null;}
 function compact(){
