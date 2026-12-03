@@ -61,7 +61,7 @@
  $('cardioDayPlan')?.addEventListener('click',e=>{
   const use=e.target.closest('[data-week-use]'),start=e.target.closest('[data-week-start]'),del=e.target.closest('[data-week-remove]');
   if(use){const p=dayItems()[Number(use.dataset.weekUse)];if(Number(p?.structureVersion)>=1&&window.FORMA_CardioBuilder){window.FORMA_CardioBuilder.open(p);return;}if(p)applyLibraryPlan(p);return;}
-  if(start){const p=dayItems()[Number(start.dataset.weekStart)];if(p&&typeof startSession==='function'){startSession({...p});$('cardioWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'});}return;}
+  if(start){const p=dayItems()[Number(start.dataset.weekStart)];if(p&&typeof startSession==='function'){startSession(toStructuredPlan(p));$('cardioWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'});}return;}
   if(del){const i=Number(del.dataset.weekRemove);if(Number.isInteger(i)&&confirm('Remover este exercício do plano semanal?')){dayItems().splice(i,1);safeSave();renderDays();}}
  });
  $('cardioLibraryGrid')?.addEventListener('click',e=>{
