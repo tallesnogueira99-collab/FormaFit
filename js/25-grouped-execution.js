@@ -21,22 +21,54 @@ function planDetails(day,ex,index){
  return base;
 }
 function decoratePlan(){
- const day=Number(state.selected);
- document.querySelectorAll('[data-exercise-card]').forEach(card=>{
-  const i=Number(card.dataset.exerciseCard),ex=workouts[day]?.ex?.[i];if(!ex)return;
-  const old=card.querySelector('.forma-plan-method');if(old)old.remove();
-  card.classList.remove('forma-plan-group-card','forma-plan-group-companion');
-  const summary=card.querySelector('.forma-exercise-summary');
-  if(summary){summary.style.minHeight='40px';summary.style.padding='10px 12px';summary.style.fontSize='13px';}
-  const m=method(day,ex),target=summary||card.querySelector('.ex-top')||card;
-  let markup=planDetails(day,ex,i);
-  if(GROUP.has(m.type)){
-   const list=members(day,m),position=list.findIndex(x=>x.index===i);
-   if(position>0){card.classList.add('forma-plan-group-companion');markup='<div class="forma-plan-method forma-plan-method-linked"><div class="forma-plan-method-title"><span class="forma-plan-method-icon">↳</span><strong>Integrante do '+(m.type==='superset'?'bi-set':'tri-set')+' · Grupo '+esc(m.groupId)+'</strong></div><small class="forma-plan-method-note">Associado a '+esc(list[0]?.ex?.[0]||'exercício principal')+'</small></div>';}
-   else card.classList.add('forma-plan-group-card');
+ const day=Number(state.selected),list=document.getElementById('exerciseList');if(!list)return;
+ const cards=[...list.querySelectorAll('[data-exercise-card]')],shells=new Map();
+ cards.forEach(card=>{const i=Number(card.dataset.exerciseCard),shell=card.closest('[data-swipe-shell]')||card;shells.set(i,shell);});
+ const grouped=new Map();
+ cards.forEach(card=>{const i=Number(card.dataset.exerciseCard),ex=workouts[day]?.ex?.[i];if(!ex)return;const m=method(day,ex);if(GROUP.has(m.type)&&m.groupId){const key=m.type+':'+m.groupId;if(!grouped.has(key))grouped.set(key,{method:m,members:members(day,m)});}});
+ const consumed=new Set();
+ const buildExerciseDetails=(card,ex,m,isGroup)=>{
+  card.classList.add('forma-plan-card-content');
+  card.querySelector('.forma-plan-method')?.remove();
+  card.querySelector('.forma-exercise-summary')?.remove();
+  const tags=card.querySelector('.muscle-tags'),meta=card.querySelector('.ex-meta'),saved=card.querySelector('.saved-sets');
+  if(tags)tags.hidden=true;if(meta)meta.hidden=true;
+  const name=card.querySelector('.ex-name');if(name)name.textContent=ex[0];
+  const actions=card.querySelector('.exercise-card-actions');if(actions){actions.classList.add('forma-plan-card-actions');const edit=actions.querySelector('[data-edit-ex]');if(edit){edit.textContent='✎ Editar';edit.classList.add('forma-plan-edit');}}
+  const details=document.createElement('div');details.className='forma-plan-exercise-details';
+  const timed=String(ex[2]||'').match(/s|seg|min/i)&&window.FORMAExerciseExecution?.getExerciseKeys?.(day)?.[Number(card.dataset.exerciseCard)]&&state.exerciseExecution?.[window.FORMAExerciseExecution.getExerciseKeys(day)[Number(card.dataset.exerciseCard)]]?.type==='time';
+  details.innerHTML='<span class="forma-plan-detail">'+esc(ex[1]||'')+'</span><span class="forma-plan-detail">'+esc(timed?ex[2]+' por série':ex[2]||'')+'</span>'+(!isGroup?'<span class="forma-plan-detail forma-plan-rest">Descanso '+esc(ex[3]||'')+'</span>':'');
+  const top=card.querySelector('.ex-top');if(top)top.insertAdjacentElement('afterend',details);
+  if(saved)saved.classList.add('forma-plan-progress');
+  if(m.type&&!['none','superset','triset'].includes(m.type)){
+   const info=document.createElement('div');info.className='forma-plan-method-inline';
+   const rows=(m.prescriptions||[]).map((p,i)=>'S'+(i+1)+': '+p.reps+' reps · '+p.weight+' kg').join('  /  ');
+   info.innerHTML='<strong>'+esc(TYPES[m.type]||m.type)+'</strong>'+(rows?'<span>'+esc(rows)+'</span>':'')+(m.type==='rest_pause'?'<span>Pausa '+fmtRest(m.restBetweenStages??15)+'</span>':'');
+   details.insertAdjacentElement('afterend',info);
   }
-  const holder=document.createElement('div');holder.innerHTML=markup;
-  target.insertAdjacentElement('afterend',holder.firstElementChild);
+ };
+ const wrapShell=(shell,parent)=>{if(shell&&shell.parentElement!==parent)parent.appendChild(shell);};
+ for(const [key,group] of grouped){
+  const valid=group.members.filter(x=>shells.has(x.index));if(!valid.length)continue;
+  const unit=document.createElement('section');unit.className='forma-plan-unit forma-plan-unit-group';
+  const title=group.method.type==='superset'?'Bi-set':'Tri-set';
+  unit.innerHTML='<header class="forma-plan-unit-header"><span class="forma-plan-unit-method">'+title+'</span><span class="forma-plan-unit-meta">'+valid.length+' exercícios</span></header><div class="forma-plan-unit-members"></div><footer class="forma-plan-unit-footer">Descanso após a rodada <strong>'+fmtRest(group.method.restAfterRound??90)+'</strong></footer>';
+  const membersHost=unit.querySelector('.forma-plan-unit-members');
+  valid.forEach((member,pos)=>{
+   const shell=shells.get(member.index),card=shell.querySelector('[data-exercise-card]'),ex=workouts[day].ex[member.index];
+   if(!card)return;consumed.add(member.index);shell.classList.add('forma-plan-member-shell');card.classList.add('forma-plan-group-member-card');
+   const num=card.querySelector('.ex-name');if(num)num.textContent=String.fromCharCode(65+pos)+' · '+ex[0];
+   buildExerciseDetails(card,ex,group.method,true);wrapShell(shell,membersHost);
+  });
+  const first=valid[0].index;const anchor=shells.get(first);if(anchor?.parentElement===list)list.insertBefore(unit,anchor);else list.appendChild(unit);
+ }
+ cards.forEach(card=>{
+  const i=Number(card.dataset.exerciseCard);if(consumed.has(i))return;
+  const ex=workouts[day]?.ex?.[i];if(!ex)return;const m=method(day,ex),shell=shells.get(i);if(!shell)return;
+  const unit=document.createElement('section');unit.className='forma-plan-unit forma-plan-unit-single';
+  buildExerciseDetails(card,ex,m,false);wrapShell(shell,unit);
+  if(shell.parentElement!==unit)unit.appendChild(shell);
+  const parent=unit.parentElement;if(parent!==list)list.appendChild(unit);else list.insertBefore(unit,shell);
  });
 }
 const originalRenderWorkout=renderWorkout;
