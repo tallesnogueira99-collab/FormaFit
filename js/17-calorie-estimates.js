@@ -78,6 +78,7 @@
   return {kcal:Math.max(0,vo2*weightKg/1000*5*minutes),method};
  }
  function estimateCardio(item){
+  if(window.FORMA_CardioSystem&&typeof state!=='undefined'){const unified=window.FORMA_CardioSystem.estimateSession(item,state);if(unified)return unified;}
   const date=String(item.date||'').slice(0,10),weight=profileWeightAt(date);if(!weight)return null;
   const structured=Array.isArray(item.completedSteps)&&item.completedSteps.length?item.completedSteps.map(x=>x.planned||x):null;
   if(structured){
