@@ -84,9 +84,10 @@
   }
   const estimates=steps.map(s=>estimateStep(s,weight.kg,session.type)).filter(Boolean);
   if(!estimates.length)return null;
-  const kcal=estimates.reduce((n,x)=>n+x.kcal,0),knownDistance=estimates.filter(x=>x.distanceKm!==null&&x.distanceKm!==undefined),distanceKm=knownDistance.length===estimates.length?knownDistance.reduce((n,x)=>n+x.distanceKm,0):null;
-  const seconds=estimates.reduce((n,x)=>n+x.durationSeconds,0);
-  return {version:VERSION,kcal:Math.round(kcal),distanceKm:distanceKm===null?null:round(distanceKm,3),durationMin:round(seconds/60,1),weightKg:weight.kg,weightSource:weight.source,method:[...new Set(estimates.map(x=>x.method))].join(' + '),confidence:[...new Set(estimates.map(x=>x.confidence))].join('; '),dataBasis:source,estimatedAt:new Date().toISOString(),grossEnergy:true};
+  const kcal=estimates.reduce((n,x)=>n+x.kcal,0),knownDistance=estimates.filter(x=>x.distanceKm!==null&&x.distanceKm!==undefined);let distanceKm=knownDistance.length===estimates.length?knownDistance.reduce((n,x)=>n+x.distanceKm,0):null,distanceSource=distanceKm!==null?'estimated-from-prescription':null;
+  const seconds=estimates.reduce((n,x)=>n+x.durationSeconds,0),pace=String(session.pace||'').trim().match(/^(\\d{1,2}):(\\d{2})$/);
+  if(distanceKm===null&&pace&&/caminhada|corrida|esteira/.test(norm(session.type))){const paceSeconds=Number(pace[1])*60+Number(pace[2]);if(paceSeconds>0){distanceKm=seconds/paceSeconds;distanceSource='estimated-from-recorded-pace';}}
+  return {version:VERSION,kcal:Math.round(kcal),distanceKm:distanceKm===null?null:round(distanceKm,3),distanceSource,durationMin:round(seconds/60,1),weightKg:weight.kg,weightSource:weight.source,method:[...new Set(estimates.map(x=>x.method))].join(' + '),confidence:[...new Set(estimates.map(x=>x.confidence))].join('; '),dataBasis:source,estimatedAt:new Date().toISOString(),grossEnergy:true};
  }
  function enrichSession(session,state){
   if(!session||typeof session!=='object')return false;
@@ -94,7 +95,7 @@
   const estimate=estimateSession(session,state);if(!estimate)return false;
   let changed=false;
   if(!hasManual&&!session.calorieEstimate&&!session.estimatedCalories){session.calorieEstimate=estimate;changed=true;}
-  if((session.distance===null||session.distance===undefined||session.distance==='')&&estimate.distanceKm!==null){session.distance=estimate.distanceKm;session.distanceSource='estimated-from-prescription';changed=true;}
+  if((session.distance===null||session.distance===undefined||session.distance==='')&&estimate.distanceKm!==null){session.distance=estimate.distanceKm;session.distanceSource=estimate.distanceSource||'estimated-from-prescription';changed=true;}
   return changed;
  }
  function estimateActive(session,state,now=Date.now()){
