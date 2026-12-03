@@ -30,6 +30,8 @@
   });
   listEvents();
   if(window.FORMA_CardioRuntime){const old=window.FORMA_CardioRuntime.renderSavedPlans;window.FORMA_CardioRuntime.renderSavedPlans=function(){const result=old?.apply(this,arguments);render();return result;};}
+  if(typeof window.save==='function'&&!window.__formaCardioWorkspaceV2Save){const oldSave=window.save;window.save=function(){const result=oldSave.apply(this,arguments);render();return result;};window.__formaCardioWorkspaceV2Save=true;}
+  if(typeof window.showTab==='function'&&!window.__formaCardioWorkspaceV2Tab){const oldShow=window.showTab;window.showTab=function(){const result=oldShow.apply(this,arguments);if(arguments[0]==='treino')render();return result;};window.__formaCardioWorkspaceV2Tab=true;}
   render();
  }
  function listEvents(){
