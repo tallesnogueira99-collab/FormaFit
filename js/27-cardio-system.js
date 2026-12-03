@@ -4,7 +4,7 @@
  */
 (function(root){
  'use strict';
- const VERSION=2;
+ const VERSION=2;\n const $=id=>typeof document!=='undefined'?document.getElementById(id):null;
  const finite=n=>Number.isFinite(Number(n))?Number(n):null;
  const round=(n,d=2)=>{const p=10**d;return Math.round((Number(n)||0)*p)/p;};
  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -117,7 +117,7 @@
  function injectProgress(){
   const root=$('progressCardioView');if(!root||!root.querySelector)return;
   let panel=$('formaCardioDashboardV2');
-  if(!panel){panel=document.createElement('section');panel.id='formaCardioDashboardV2';panel.className='cardio-v2-dashboard';const period=$('cardioProgressPeriod');root.insertBefore(panel,period?period.nextSibling:root.firstChild);}
+  if(!panel){panel=document.createElement('section');panel.id='formaCardioDashboardV2';panel.className='cardio-v2-dashboard';const period=$('cardioProgressPeriod'),periodCard=period?.closest('.cardio-progress-period');root.insertBefore(panel,periodCard?periodCard.nextSibling:root.firstChild);}
   const sessions=(Array.isArray(state?.cardioSessions)?state.cardioSessions:[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.createdAt||0)-(a.createdAt||0));
   const period=$('cardioProgressPeriod')?.value||'30',cutoff=period==='all'?null:new Date(Date.now()-Number(period)*86400000);
   const rows=sessions.filter(s=>!cutoff||!s.date||new Date(String(s.date).slice(0,10)+'T23:59:59')>=cutoff);
@@ -135,7 +135,7 @@
  function attachRuntime(){
   if(root.FORMA_CardioRuntime&&!root.__formaCardioV2Runtime){
    const runtime=root.FORMA_CardioRuntime,oldLive=runtime.renderLive,oldProgress=runtime.renderCardioProgress;
-   if(typeof oldLive==='function')runtime.renderLive=function(){const result=oldLive.apply(this,arguments);const session=state?.cardioActiveSession;if(session){let box=$('formaCardioLiveEstimate');const host=$('cardioLiveStats');if(host&&!box){box=document.createElement('div');box.id='formaCardioLiveEstimate';box.className='cardio-live-estimate';host.appendChild(box);}const estimate=estimateActive(session,state);if(box)box.innerHTML=estimate?'<span>Gasto estimado</span><strong>'+fmtKcal(estimate.kcal)+' kcal</strong><small>'+(estimate.distanceKm!==null?estimate.distanceKm.toLocaleString('pt-BR',{maximumFractionDigits:2})+' km estimados · ':'')+'não medido pelo aparelho</small>':'<span>Gasto estimado</span><strong>Calculando…</strong><small>Disponível após registrar tempo de atividade</small>'; }return result;};
+   if(typeof oldLive==='function')runtime.renderLive=function(){const result=oldLive.apply(this,arguments);const session=state?.cardioActiveSession;if(session){let box=$('formaCardioLiveEstimate');const host=document.querySelector('.cardio-live-stats');if(host&&!box){box=document.createElement('div');box.id='formaCardioLiveEstimate';box.className='cardio-live-estimate';host.appendChild(box);}const estimate=estimateActive(session,state);if(box)box.innerHTML=estimate?'<span>Gasto estimado</span><strong>'+fmtKcal(estimate.kcal)+' kcal</strong><small>'+(estimate.distanceKm!==null?estimate.distanceKm.toLocaleString('pt-BR',{maximumFractionDigits:2})+' km estimados · ':'')+'não medido pelo aparelho</small>':'<span>Gasto estimado</span><strong>Calculando…</strong><small>Disponível após registrar tempo de atividade</small>'; }return result;};
    if(typeof oldProgress==='function')runtime.renderCardioProgress=function(){const result=oldProgress.apply(this,arguments);injectProgress();return result;};
    root.__formaCardioV2Runtime=true;
   }
