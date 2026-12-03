@@ -16,3 +16,14 @@
 .forma-cardio-add-stage{margin:8px 0 18px}.forma-cardio-assign{padding:13px;border:1px solid var(--line);border-radius:12px}.forma-cardio-assign p{margin:0;font-size:11px}
 .forma-cardio-builder-dialog footer{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:18px}
 @media(max-width:620px){.forma-cardio-open-builder{width:100%;margin:12px 0 0}.forma-cardio-stage-grid,.forma-cardio-params{grid-template-columns:1fr 1fr}.forma-cardio-builder-dialog footer .btn{flex:1}.forma-cardio-stage{padding:11px}}
+
+.forma-cardio-template-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:9px;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--surface-2)}
+.forma-cardio-template-tools label,.forma-cardio-repeat label{display:grid;gap:6px;font-size:11px;color:var(--muted)}
+.forma-cardio-template-tools .btn{min-height:40px}
+.forma-cardio-stage-tools{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;gap:12px;margin:12px 0 18px}
+.forma-cardio-repeat{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px}
+.forma-cardio-stage-select{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--muted);white-space:nowrap}
+.forma-cardio-stage-select input{width:15px;height:15px;accent-color:var(--accent)}
+.forma-cardio-stage header>strong{margin-right:auto}
+.forma-cardio-stage header button[data-act="duplicate"]{font-size:10px;padding:6px 8px}
+@media(max-width:620px){.forma-cardio-template-tools,.forma-cardio-stage-tools{grid-template-columns:1fr}.forma-cardio-repeat{grid-template-columns:minmax(0,1fr) auto}.forma-cardio-repeat label{grid-column:1/-1}.forma-cardio-template-tools .btn{width:100%}.forma-cardio-stage header{flex-wrap:wrap}.forma-cardio-stage header>strong{margin-right:auto}}
