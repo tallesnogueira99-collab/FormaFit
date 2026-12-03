@@ -48,12 +48,16 @@ function saveEditor(){
  try{
   const next=[name,sets+' séries',timed?seconds+' s':reps+' reps',restSec+' s'];w.ex[i]=next;state.customWorkouts=state.customWorkouts||{};state.customWorkouts[d+'-'+i]=next.slice();
   state.workoutMethods=state.workoutMethods||{};state.workoutMethods[String(d)]=state.workoutMethods[String(d)]||{};const bucket=state.workoutMethods[String(d)],oldKey=norm(oldEx[0]),key=norm(name);
+  const previousMethod=ctx.method||{};
+  if(GROUP.has(previousMethod.type)&&(type!==previousMethod.type||name!==oldName)){
+   (w.ex||[]).forEach((item,j)=>{if(j===i)return;const memberKey=norm(item[0]),member=bucket[memberKey];if(member&&member.type===previousMethod.type&&member.groupId===previousMethod.groupId)delete bucket[memberKey];});
+  }
   if(oldKey!==key&&bucket[oldKey]){if(!bucket[key])bucket[key]=bucket[oldKey];delete bucket[oldKey];}
   if(type==='none')delete bucket[key];
   else if(GROUP.has(type)){
    const picks=[...document.querySelectorAll('[data-fee-pick]:checked')].map(x=>String(x.value)),needed=type==='superset'?1:2,items=picks.map(id=>catalog().find(x=>String(x.id)===id)).filter(Boolean);
    if(items.length!==needed)throw new Error('Selecione exatamente '+needed+' exercício(s) da biblioteca.');
-   const groupId=ctx.method.groupId||'A',roundRest=clamp($('feeRoundRest')?.value??90,0,900);
+   const used=new Set(Object.values(bucket).filter(x=>GROUP.has(x.type)).map(x=>String(x.groupId||'')));const groupId=['A','B','C','D','E','F','G','H'].find(x=>!used.has(x));if(!groupId)throw new Error('Todos os grupos de bi-set/tri-set já estão ocupados. Remova ou reorganize um grupo antes de criar outro.');const roundRest=clamp($('feeRoundRest')?.value??90,0,900);
    items.forEach(item=>{const added=[item.name,sets+' séries',reps+' reps',restSec+' s'],at=w.ex.length;w.ex.push(added);state.customWorkouts[d+'-'+at]=added.slice();bucket[norm(item.name)]={type,groupId,restAfterRound:roundRest,prescriptions:[]};});
    bucket[key]={type,groupId,restAfterRound:roundRest,prescriptions:[]};
   }else if(INTENSE.has(type)){
