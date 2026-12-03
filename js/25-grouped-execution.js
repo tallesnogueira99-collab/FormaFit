@@ -24,7 +24,7 @@ function decoratePlan(){
  const day=Number(state.selected),list=document.getElementById('exerciseList');if(!list)return;
  const cards=[...list.querySelectorAll('[data-exercise-card]')],shells=new Map();
  cards.forEach(card=>{const i=Number(card.dataset.exerciseCard),shell=card.closest('[data-swipe-shell]')||card;shells.set(i,shell);});
- const grouped=new Map();
+ const grouped=new Map(),units=[];
  cards.forEach(card=>{const i=Number(card.dataset.exerciseCard),ex=workouts[day]?.ex?.[i];if(!ex)return;const m=method(day,ex);if(GROUP.has(m.type)&&m.groupId){const key=m.type+':'+m.groupId;if(!grouped.has(key))grouped.set(key,{method:m,members:members(day,m)});}});
  const consumed=new Set();
  const buildExerciseDetails=(card,ex,m,isGroup)=>{
@@ -58,9 +58,9 @@ function decoratePlan(){
    const shell=shells.get(member.index),card=shell.querySelector('[data-exercise-card]'),ex=workouts[day].ex[member.index];
    if(!card)return;consumed.add(member.index);shell.classList.add('forma-plan-member-shell');card.classList.add('forma-plan-group-member-card');
    const num=card.querySelector('.ex-name');if(num)num.textContent=String.fromCharCode(65+pos)+' · '+ex[0];
-   buildExerciseDetails(card,ex,group.method,true);wrapShell(shell,membersHost);
+   buildExerciseDetails(card,ex,group.method,true);const memberName=card.querySelector('.ex-name');if(memberName)memberName.textContent=String.fromCharCode(65+pos)+' · '+ex[0];wrapShell(shell,membersHost);
   });
-  const first=valid[0].index;const anchor=shells.get(first);if(anchor?.parentElement===list)list.insertBefore(unit,anchor);else list.appendChild(unit);
+  const first=valid[0].index;units.push({first,node:unit});
  }
  cards.forEach(card=>{
   const i=Number(card.dataset.exerciseCard);if(consumed.has(i))return;
@@ -68,7 +68,7 @@ function decoratePlan(){
   const unit=document.createElement('section');unit.className='forma-plan-unit forma-plan-unit-single';
   buildExerciseDetails(card,ex,m,false);wrapShell(shell,unit);
   if(shell.parentElement!==unit)unit.appendChild(shell);
-  const parent=unit.parentElement;if(parent!==list)list.appendChild(unit);else list.insertBefore(unit,shell);
+  units.push({first:i,node:unit});
  });
 }
 const originalRenderWorkout=renderWorkout;
