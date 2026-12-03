@@ -78,10 +78,13 @@ function decorateSession(){
   return '<button type="button" class="session-nav-item forma-session-nav-unit '+(active?'active ':'')+(done?'done':'')+'" data-forma-unit="'+pos+'"><span class="session-nav-num">'+(done?'✓':pos+1)+'</span><span><span class="session-nav-name">'+esc(label)+'</span><span class="session-nav-focus">'+esc(detail)+'</span><span class="session-nav-count">'+(group?finished+'/'+planned+' rodadas':finished+'/'+planned+' séries')+'</span></span></button>';
  }).join('');
  nav.querySelectorAll('[data-forma-unit]').forEach(btn=>btn.onclick=()=>{const item=entries[Number(btn.dataset.formaUnit)];if(!item)return;const next=item.members.find(x=>!logState(x.index).done)||item.members[0];selectExercise(next.index);});
+ const pos=entry?entries.indexOf(entry):-1,prev=document.getElementById('sessionPrevExercise'),nextButton=document.getElementById('sessionNextExercise');
+ const moveUnit=delta=>{const target=entries[pos+delta];if(!target)return;selectExercise(target.first);};
+ if(prev){prev.disabled=pos<=0;prev.onclick=()=>moveUnit(-1);}
+ if(nextButton){nextButton.textContent=pos>=entries.length-1?'Voltar ao primeiro ↺':'Próxima unidade →';nextButton.onclick=()=>{if(pos>=entries.length-1)selectExercise(entries[0].first);else moveUnit(1);};}
  if(!entry||entry.type!=='group')return;
  const panel=document.getElementById('sessionExercisePanel');if(!panel)return;
  const round=Math.max(0,Number(state.sessionSet)||0)+1,total=sessionSetCount(entry.members[0].ex);
- const currentPos=entry.members.findIndex(x=>x.index===index);
  const groupHeader=document.createElement('section');groupHeader.className='forma-session-group-header';
  groupHeader.innerHTML='<div class="forma-session-group-top"><span class="forma-session-group-kicker">'+(entry.method.type==='superset'?'BI-SET':'TRI-SET')+' · GRUPO '+esc(entry.method.groupId)+'</span><span class="forma-session-group-round">Rodada '+round+' de '+total+'</span></div><div class="forma-session-group-members">'+entry.members.map((x,i)=>{
   const st=logState(x.index),active=x.index===index,letter=String.fromCharCode(65+i);
@@ -89,10 +92,6 @@ function decorateSession(){
  }).join('')+'</div><p class="forma-session-group-rest">Descanso após completar a rodada: '+fmtRest(entry.method.restAfterRound??90)+'. Os registros e o histórico permanecem separados por exercício.</p>';
  panel.insertBefore(groupHeader,panel.firstChild);
  panel.classList.add('forma-session-group-panel');
- const prev=document.getElementById('sessionPrevExercise'),next=document.getElementById('sessionNextExercise');
- const pos=entries.indexOf(entry),moveUnit=delta=>{const target=entries[pos+delta];if(!target)return;selectExercise(target.first);};
- if(prev){prev.disabled=pos===0;prev.onclick=()=>moveUnit(-1);}
- if(next){next.textContent=pos>=entries.length-1?'Voltar ao primeiro ↺':'Próxima unidade →';next.onclick=()=>{if(pos>=entries.length-1)selectExercise(entries[0].first);else moveUnit(1);};}
 }
 const originalRenderWorkoutSession=renderWorkoutSession;
 renderWorkoutSession=function(){originalRenderWorkoutSession();decorateSession();};
