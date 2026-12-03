@@ -269,7 +269,7 @@
   };
   var renderReport = function (cycle, report, host, allowReplan) {
     if (!host || !report) return;
-    var a = report.assessments || {}, avg = report.averages || {}, quality = report.dataQuality || {}, body = report.body || {};
+    var a = report.assessments || {}, avg = report.averages || {}, quality = report.dataQuality || {}, body = report.body || {}, target = report.targets || {};
     var cards = [
       ['Energia', a.energy], ['Proteína', a.protein], ['Carboidratos', a.carbohydrates], ['Gorduras', a.fat], ['Fibras', a.fiber]
     ].map(function (pair) {
