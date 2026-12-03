@@ -171,7 +171,7 @@
  function wrapSaveForCardio(){
   if(typeof root.save!=='function'||root.__formaCardioV2SaveWrapped)return;
   const original=root.save;
-  root.save=function(){try{if(typeof state!=='undefined')enrichAll(state);}catch(error){console.warn('Falha ao calcular dados cardiovasculares antes de salvar.',error);}return original.apply(this,arguments);};
+  root.save=function(){try{if(typeof state!=='undefined')enrichAll(state);}catch(error){console.warn('Falha ao calcular dados cardiovasculares antes de salvar.',error);}const result=original.apply(this,arguments);if($('progressCardioView')&&!$('progressCardioView').hidden)injectProgress();return result;};
   root.__formaCardioV2SaveWrapped=true;
  }
  function refreshAll(){
