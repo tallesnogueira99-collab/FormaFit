@@ -104,7 +104,7 @@
  function saveSafe(){if(typeof save==='function')return save();return false;}
  function startSession(plan){
   const steps=makeSteps(plan);if(!steps.length)return;
-  const openEnded=plan.format==='free';state.cardioActiveSession={id:'cardio_live_'+Date.now().toString(36),plan:{...plan},steps,currentStep:0,remainingSeconds:openEnded?0:steps[0].duration,running:true,openEnded,endsAt:openEnded?0:Date.now()+steps[0].duration*1000,resumeAt:Date.now(),elapsedSeconds:0,startedAt:Date.now(),effort:null};
+  const openEnded=plan.format==='free';state.cardioActiveSession={id:'cardio_live_'+Date.now().toString(36),plan:{...plan},steps,currentStep:0,completedSteps:[],remainingSeconds:openEnded?0:steps[0].duration,running:true,openEnded,endsAt:openEnded?0:Date.now()+steps[0].duration*1000,resumeAt:Date.now(),elapsedSeconds:0,startedAt:Date.now(),effort:null};
   lastCardioMessage='';saveSafe();showLive();renderLive();ensureTicker();requestCardioWakeLock();
  }
  function finishSession(auto=false,elapsedOverride=null){
@@ -123,7 +123,8 @@
   const now=Date.now();let guard=0,advanced=false;
   // A tela pode ficar suspensa por vários minutos. Recuperar as etapas vencidas em uma única passagem.
   while(session&&session.running&&session.endsAt&&now>=session.endsAt&&guard++<session.steps.length+1){
-   const endedAt=session.endsAt,next=session.currentStep+1;
+   const endedAt=session.endsAt,current=session.steps[session.currentStep],next=session.currentStep+1;
+   session.completedSteps=Array.isArray(session.completedSteps)?session.completedSteps:[];if(current&&!session.completedSteps.some(x=>x.index===session.currentStep))session.completedSteps.push({index:session.currentStep,planned:{...current},completedAt:endedAt});
    if(next>=session.steps.length){
     // Registrar o tempo no instante lógico do fim, não o tempo extra até reabrir o PWA.
     const elapsedAtCompletion=Math.max(0,Number(session.elapsedSeconds)||0)+(session.resumeAt?Math.max(0,(endedAt-Number(session.resumeAt))/1000):0);
