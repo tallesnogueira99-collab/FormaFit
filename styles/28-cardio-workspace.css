@@ -25,3 +25,11 @@
 @media(max-width:680px){.forma-cardio-v2-actions{grid-template-columns:1fr}.forma-cardio-v2-actions>*{width:100%}.forma-cardio-saved-v2{align-items:flex-start;flex-direction:column}.forma-cardio-saved-actions{width:100%;justify-content:flex-start}.forma-cardio-saved-actions .btn{flex:1}.forma-cardio-v2-icon{width:36px;height:36px;flex-basis:36px}}
 
 .cardio-planner-actions #cardioAddCurrent{display:none!important}
+
+.cardio-live-targets{margin:12px 0}
+.cardio-live-target-card{display:grid;gap:8px;padding:14px;border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line));border-radius:14px;background:color-mix(in srgb,var(--accent) 5%,var(--surface))}
+.cardio-live-target-card>span{font-size:9px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
+.cardio-live-target-card>strong{font-size:15px;letter-spacing:-.2px}
+.cardio-live-target-values{display:flex;flex-wrap:wrap;gap:7px}
+.cardio-live-target-values span{display:inline-flex;align-items:center;padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);font-size:11px;font-weight:700;font-variant-numeric:tabular-nums}
+.cardio-live-target-card small{font-size:10px;color:var(--muted);line-height:1.45}
