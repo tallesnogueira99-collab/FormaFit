@@ -138,7 +138,8 @@
    const runtime=root.FORMA_CardioRuntime,oldLive=runtime.renderLive,oldProgress=runtime.renderCardioProgress,oldGlobalProgress=root.renderFormaCardioProgress;
    if(typeof oldLive==='function')runtime.renderLive=function(){const result=oldLive.apply(this,arguments);const session=state?.cardioActiveSession;if(session){let box=$('formaCardioLiveEstimate');const host=document.querySelector('.cardio-live-stats');if(host&&!box){box=document.createElement('div');box.id='formaCardioLiveEstimate';box.className='cardio-live-estimate';host.appendChild(box);}const estimate=estimateActive(session,state);if(box)box.innerHTML=estimate?'<span>Gasto estimado</span><strong>'+fmtKcal(estimate.kcal)+' kcal</strong><small>'+(estimate.distanceKm!==null?estimate.distanceKm.toLocaleString('pt-BR',{maximumFractionDigits:2})+' km estimados · ':'')+'não medido pelo aparelho</small>':'<span>Gasto estimado</span><strong>Calculando…</strong><small>Disponível após registrar tempo de atividade</small>'; }return result;};
    if(typeof oldProgress==='function')runtime.renderCardioProgress=function(){const result=oldProgress.apply(this,arguments);injectProgress();return result;};
-   if(typeof oldGlobalProgress==='function')root.renderFormaCardioProgress=function(){const result=oldGlobalProgress.apply(this,arguments);injectProgress();return result;};\n   root.__formaCardioV2Runtime=true;
+   if(typeof oldGlobalProgress==='function')root.renderFormaCardioProgress=function(){const result=oldGlobalProgress.apply(this,arguments);injectProgress();return result;};
+   root.__formaCardioV2Runtime=true;
   }
  }
  function fmtKcal(n){return Math.round(Number(n)||0).toLocaleString('pt-BR');}
