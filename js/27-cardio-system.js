@@ -10,7 +10,7 @@
  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const MET={caminhada:3.5,corrida:8.3,bicicleta:5.5,eliptico:5,escada:6.5,remo:6,natacao:6,corda:9,hiit:7,fitdance:5.5,outro:4};
  function modalityOf(s){return String(s?.modality||s?.type||s?.plan?.type||'Outra modalidade');}
- function durationOf(s){const sec=finite(s?.durationSeconds);if(sec!==null&&sec>0)return sec;const legacy=finite(s?.duration);if(legacy!==null&&legacy>0)return legacy>360?legacy:legacy*60;return 0;}
+ function durationOf(s){const sec=finite(s?.durationSeconds);if(sec!==null&&sec>0)return sec;const legacy=finite(s?.duration);if(legacy!==null&&legacy>0)return s?.hint||s?.completedAt||legacy>360?legacy:legacy*60;return 0;}
  function normalizeStep(step,index=0,plan={}){
   const seconds=durationOf(step);
   return {id:String(step?.id||'stage-'+(index+1)),name:String(step?.name||'Etapa '+(index+1)),modality:modalityOf({...step,type:step?.type||plan.type}),durationSeconds:Math.max(0,Math.round(seconds)),targetRpe:finite(step?.targetRpe??step?.rpe??plan.effort),parameters:step?.parameters&&typeof step.parameters==='object'?{...step.parameters}:{},notes:String(step?.notes||step?.hint||'')};
@@ -68,7 +68,7 @@
   return {...result,kcal:Math.max(0,result.kcal),durationSeconds:seconds,modality:step.modality};
  }
  function executedSteps(session){
-  const rows=Array.isArray(session?.completedSteps)?session.completedSteps.map(x=>({...x.planned,...x.planned?.parameters?{parameters:x.planned.parameters}:{},durationSeconds:durationOf(x.planned||x)})):[];
+  const rows=Array.isArray(session?.completedSteps)?session.completedSteps.map(x=>{const planned=x.planned||x;return {...planned,durationSeconds:durationOf(planned)};}):[];
   return rows.filter(x=>durationOf(x)>0);
  }
  function estimateSession(session,state){
