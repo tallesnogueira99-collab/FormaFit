@@ -84,7 +84,10 @@
       });
       var snap = getFoodSnapshot(entry);
       var fiber = metricValue(entry, 'fiber');
-      if (fiber === null) fiber = numberOrNull(snap.fiber);
+      if (fiber === null) {
+        var rawFiber = numberOrNull(snap.fiber), amountForFiber = numberOrNull(entry.amount), basisForFiber = numberOrNull(snap.basisAmount) || 100;
+        if (rawFiber !== null && amountForFiber !== null) fiber = rawFiber * amountForFiber / basisForFiber;
+      }
       if (fiber !== null) day.sums.fiber += fiber;
       if (fiber !== null) day.counts.fiber++;
       var name = String(entry.name || snap.name || entry.foodKey || '').trim();
@@ -226,8 +229,11 @@
     if (!parseDate(date)) return false;
     state.nutritionDayStatus = state.nutritionDayStatus || {};
     if (status === 'unconfirmed') delete state.nutritionDayStatus[date];
-    else state.nutritionDayStatus[date] = status;
-    return save();
+    else var previous = state.nutritionDayStatus[date];
+    state.nutritionDayStatus[date] = status;
+    if (save()) return true;
+    if (previous === undefined) delete state.nutritionDayStatus[date]; else state.nutritionDayStatus[date] = previous;
+    return false;
   };
   var startCycle = function (start, duration, objective) {
     if (getActive()) return { ok: false, message: 'Já existe um ciclo nutricional ativo.' };
@@ -343,8 +349,6 @@
     if (typeof state === 'undefined' || typeof save !== 'function') return;
     state.nutritionCycles = Array.isArray(state.nutritionCycles) ? state.nutritionCycles : [];
     state.nutritionDayStatus = state.nutritionDayStatus && typeof state.nutritionDayStatus === 'object' ? state.nutritionDayStatus : {};
-    var startButton = $el('nutritionCycleStartOpen');
-    if (startButton) startButton.addEventListener('click', renderSetup);
     document.addEventListener('click', function (event) {
       var target = event.target.closest('[id], [data-cycle-export]');
       if (!target) return;
