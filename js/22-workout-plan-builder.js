@@ -28,7 +28,7 @@ function validateDraft(draft) {
   if(!Number.isInteger(Number(item.restSeconds))||Number(item.restSeconds)<0||Number(item.restSeconds)>900)return 'Confira o descanso de '+item.name+': use de 0 a 900 segundos.';
   if(GROUPED.has(item.method)){
    if(item.executionType==='time')return 'Exercícios por tempo ainda não podem integrar bi-sets, tri-sets ou super-sets. Altere o método ou a modalidade de execução.';
-   if(!item.groupId)return 'Selecione um grupo para o '+(item.method==='superset'?'bi-set':'tri-set')+' de '+item.name+'.';
+   if(!item.groupId)return 'Selecione um grupo para o '+(item.method==='superset'?'bi-set':item.method==='triset'?'tri-set':'super-set')+' de '+item.name+'.';
    const key=item.method+':'+item.groupId, members=groups.get(key)||[];members.push(item);groups.set(key,members);
   }
   if(INTENSITY.has(item.method)){
