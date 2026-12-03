@@ -133,7 +133,7 @@
     var weights = latestWeight(start, end), firstWeight = weights[0] || null, lastWeight = weights[weights.length - 1] || null;
     var weightDelta = firstWeight && lastWeight && firstWeight !== lastWeight ? Number(lastWeight.weight) - Number(firstWeight.weight) : null;
     var body = (Array.isArray(state.bioimpedance) ? state.bioimpedance : []).filter(function (x) { return x && x.date >= start && x.date <= end; }).sort(function (a, b) { return a.date.localeCompare(b.date); });
-    var profile = state.profileData || {};
+    var profile = cycle.snapshot && cycle.snapshot.profile ? cycle.snapshot.profile : (state.profileData || {});
     var weightNow = lastWeight ? Number(lastWeight.weight) : Number(profile.weight || cycle.snapshot && cycle.snapshot.weight || 0);
     var proteinTarget = numberOrNull(target.protein);
     if (proteinTarget === null && weightNow > 0 && (profile.goal === 'fatloss' || profile.goal === 'recomp' || profile.goal === 'muscle')) proteinTarget = weightNow * 1.4;
@@ -196,7 +196,7 @@
     if (weightDelta !== null) findings.push({ type: 'info', title: 'Tendência de peso', text: 'Entre a primeira e a última pesagem do ciclo, a variação registrada foi de ' + (weightDelta > 0 ? '+' : '') + fmt(weightDelta) + ' kg. Interprete junto à frequência das pesagens e às condições de medição.' });
     if (!findings.length) findings.push({ type: 'good', title: 'Sem alertas relevantes nos indicadores disponíveis', text: 'Os dados avaliados não apontaram desvios importantes em relação às faixas de planejamento utilizadas. Isso não substitui uma avaliação nutricional clínica.' });
     return {
-      version: 1, generatedAt: new Date().toISOString(), period: { start: start, end: end, days: days.length },
+      version: 1, generatedAt: new Date().toISOString(), reviewType: dateKey() < end ? 'preliminar' : 'final', period: { start: start, end: end, days: days.length },
       dataQuality: { recordedDays: recorded.length, completeDays: complete.length, daysWithAllMacros: daysWithAllMacros, confidence: confidence, uniqueFoods: Object.keys(uniqueFoods).length },
       averages: { kcal: kcal, protein: protein, carbs: carbs, fat: fat, fiber: fiber },
       targets: JSON.parse(JSON.stringify(target || {})),
@@ -224,6 +224,7 @@
       nutritionAssessment: JSON.parse(JSON.stringify(state.nutritionAssessment || null))
     };
   };
+  var objectiveLabel = function (value) { return ({ fatloss: 'Perda de gordura', recomp: 'Recomposição corporal', muscle: 'Ganho de massa muscular', strength: 'Força e desempenho', maintenance: 'Manutenção', general: 'Saúde e organização alimentar' })[value] || 'Acompanhamento geral'; };
   var getActive = function () { return state.nutritionCycle && state.nutritionCycle.status === 'active' ? state.nutritionCycle : null; };
   var setStatus = function (date, status) {
     if (!parseDate(date)) return false;
@@ -266,7 +267,7 @@
       return '<div class="nutrition-cycle-finding ' + safe(item.type) + '"><strong>' + safe(item.title) + '</strong><p>' + safe(item.text) + '</p></div>';
     }).join('');
   };
-  var renderReport = function (cycle, report, host) {
+  var renderReport = function (cycle, report, host, allowReplan) {
     if (!host || !report) return;
     var a = report.assessments || {}, avg = report.averages || {}, quality = report.dataQuality || {}, body = report.body || {};
     var cards = [
@@ -280,12 +281,13 @@
     }).join('') : '<p class="progress-section-note">Não há cobertura suficiente de micronutrientes nos alimentos registrados para estimar ingestões neste ciclo.</p>';
     var bodyText = body.weightDelta === null ? 'Não há duas pesagens no período para estimar uma tendência.' : 'Variação entre a primeira e a última pesagem: <strong>' + (body.weightDelta > 0 ? '+' : '') + fmt(body.weightDelta) + ' kg</strong>.';
     host.innerHTML =
-      '<div class="nutrition-cycle-report-head"><div><span class="eyebrow">REVISÃO NUTRICIONAL · ' + safe(fmtDate(cycle.startDate)) + ' a ' + safe(fmtDate(cycle.endDate)) + '</span><h3>Revisão do ciclo</h3><p>Relatório estruturado a partir dos registros deste perfil. As classificações são interpretativas e contextualizadas.</p></div><span class="nutrition-cycle-confidence">' + safe(quality.confidence || 'Insuficiente') + ' confiança</span></div>' +
+      '<div class="nutrition-cycle-report-head"><div><span class="eyebrow">' + (report.reviewType === 'preliminar' ? 'REVISÃO PRELIMINAR' : 'REVISÃO NUTRICIONAL') + ' · ' + safe(fmtDate(cycle.startDate)) + ' a ' + safe(fmtDate(cycle.endDate)) + '</span><h3>Revisão do ciclo</h3><p>Relatório estruturado a partir dos registros deste perfil. As classificações são interpretativas e contextualizadas.</p></div><span class="nutrition-cycle-confidence">' + safe(quality.confidence || 'Insuficiente') + ' confiabilidade</span></div>' +
       '<div class="nutrition-cycle-summary-grid"><div><strong>' + quality.completeDays + '</strong><span>dias confirmados completos</span></div><div><strong>' + quality.recordedDays + '</strong><span>dias com registros</span></div><div><strong>' + quality.uniqueFoods + '</strong><span>alimentos distintos</span></div><div><strong>' + (avg.kcal === null ? '—' : fmt(avg.kcal)) + '</strong><span>kcal/dia · dias completos</span></div></div>' +
       '<section class="nutrition-cycle-report-section"><h4>Adequação em relação ao planejamento</h4><p class="progress-section-note">As faixas abaixo descrevem alinhamento com suas metas registradas, não um diagnóstico de saúde nem um limite rígido diário.</p><div class="nutrition-cycle-assessments">' + cards + '</div></section>' +
       '<section class="nutrition-cycle-report-section"><h4>Qualidade e cobertura dos dados</h4><p>' + quality.daysWithAllMacros + ' dia(s) completo(s) tiveram todos os macronutrientes informados em todos os itens. A variedade registrada foi de ' + quality.uniqueFoods + ' alimento(s) distinto(s).</p><p>' + bodyText + '</p><p>' + report.activity.strengthSessions + ' sessão(ões) de musculação e ' + report.activity.cardioSessions + ' sessão(ões) de cardio identificadas no período.</p></section>' +
       '<section class="nutrition-cycle-report-section"><h4>Micronutrientes disponíveis</h4><div class="nutrition-cycle-micros">' + micros + '</div><p class="progress-section-note">Os valores são somatórios estimados dos dados cadastrados, não uma avaliação completa de adequação. Unidades e cobertura precisam estar corretas para interpretação.</p></section>' +
       '<section class="nutrition-cycle-report-section"><h4>Interpretação e pontos de atenção</h4><div class="nutrition-cycle-findings">' + renderFindings(report.findings) + '</div></section>' +
+      (allowReplan ? '<section class="nutrition-cycle-report-section"><h4>Replanejamento para o próximo período</h4><p>Revise as metas sugeridas ou mantenha os valores atuais. Nada será alterado até você confirmar.</p><div class="nutrition-cycle-form-grid nutrition-cycle-replan-grid"><div class="field"><label for="nutritionCycleTargetKcal">Calorias (kcal)</label><input id="nutritionCycleTargetKcal" type="number" min="800" max="6000" step="25" value="' + safe(target.kcal || '') + '"></div><div class="field"><label for="nutritionCycleTargetProtein">Proteínas (g)</label><input id="nutritionCycleTargetProtein" type="number" min="0" max="400" step="1" value="' + safe(target.protein || '') + '"></div><div class="field"><label for="nutritionCycleTargetCarbs">Carboidratos (g)</label><input id="nutritionCycleTargetCarbs" type="number" min="0" max="800" step="1" value="' + safe(target.carbs || '') + '"></div><div class="field"><label for="nutritionCycleTargetFat">Gorduras (g)</label><input id="nutritionCycleTargetFat" type="number" min="0" max="300" step="1" value="' + safe(target.fat || '') + '"></div></div><div class="nutrition-cycle-report-actions"><button type="button" class="btn" id="nutritionCycleApplyTargets">Salvar metas no planejamento</button></div><p class="nutrition-cycle-setup-status" id="nutritionCycleApplyTargetsStatus" role="status" aria-live="polite"></p></section>' : '') +
       '<details class="nutrition-cycle-limitations"><summary>Critérios e limitações desta revisão</summary><ul>' + report.limitations.map(function (line) { return '<li>' + safe(line) + '</li>'; }).join('') + '</ul></details>' +
       '<div class="nutrition-cycle-report-actions"><button type="button" class="btn" data-cycle-export="' + safe(cycle.id) + '">↓ Exportar revisão JSON</button></div>';
   };
@@ -323,6 +325,7 @@
     var statusText = $el('nutritionDayStatusHint');
     if (statusText && statusDate) {
       var status = state.nutritionDayStatus[statusDate.value] || 'unconfirmed', count = getEntries(statusDate.value, statusDate.value).length;
+      var statusSelect = $el('nutritionDayStatusValue'); if (statusSelect) statusSelect.value = status;
       statusText.textContent = count ? (status === 'complete' ? 'Dia confirmado como completo.' : status === 'partial' ? 'Dia marcado como parcial.' : count + ' registro(s), aguardando sua confirmação de completude.') : 'Nenhum alimento registrado nesta data. Não será tratada como consumo zero.';
     }
     renderHistory();
@@ -360,7 +363,6 @@
         if (status) status.textContent = result.ok ? 'Ciclo iniciado e salvo neste perfil.' : result.message;
         if (result.ok) { render(); }
       }
-      if (target.id === 'nutritionCycleSetupOpen') renderSetup();
       if (target.id === 'nutritionCycleReviewNow') {
         var ok = window.confirm('Encerrar este ciclo e gerar uma revisão com os dados registrados? O histórico será preservado e o ciclo não poderá ser reaberto.');
         if (!ok) return;
@@ -368,7 +370,22 @@
         if (!result.ok) { window.alert(result.message); return; }
         render();
         var panel = $el('nutritionCycleReviewPanel');
-        if (panel) { panel.hidden = false; renderReport(result.cycle, result.report, panel); panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        if (panel) { panel.hidden = false; renderReport(result.cycle, result.report, panel, true); panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      }
+      if (target.id === 'nutritionCycleApplyTargets') {
+        var ids = ['Kcal', 'Protein', 'Carbs', 'Fat'], keys = ['kcal', 'protein', 'carbs', 'fat'], next = {};
+        for (var ti = 0; ti < ids.length; ti++) {
+          var input = $el('nutritionCycleTarget' + ids[ti]), raw = input ? input.value : '';
+          if (raw === '') { next[keys[ti]] = null; continue; }
+          var value = Number(raw), max = [6000, 400, 800, 300][ti], min = ti === 0 ? 800 : 0;
+          if (!Number.isFinite(value) || value < min || value > max) { window.alert('Confira os valores das metas antes de salvar.'); return; }
+          next[keys[ti]] = value;
+        }
+        var previousTargets = JSON.parse(JSON.stringify(state.targets || {}));
+        state.targets = Object.assign({}, previousTargets, next);
+        var targetStatus = $el('nutritionCycleApplyTargetsStatus');
+        if (save()) { if (targetStatus) targetStatus.textContent = 'Metas atualizadas no planejamento nutricional. O histórico do ciclo revisado permaneceu intacto.'; if (typeof renderNutritionOverview === 'function') renderNutritionOverview(); }
+        else { state.targets = previousTargets; if (targetStatus) targetStatus.textContent = 'Não foi possível salvar as metas. Os valores anteriores foram restaurados.'; }
       }
       if (target.id === 'nutritionDayStatusSave') {
         var date = $el('nutritionDayStatusDate') && $el('nutritionDayStatusDate').value;
