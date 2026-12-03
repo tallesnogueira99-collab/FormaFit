@@ -145,3 +145,13 @@ test('uses speed-aware MET estimates when treadmill speed is outside ACSM equati
   assert.equal(result.distanceKm,1.25);
   assert.ok(result.kcal>0);
 });
+
+test('live cardio execution shows the current stage prescription separately',()=>{
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  const runtime=fs.readFileSync(path.join(root,'js/07-inline-script-07.js'),'utf8');
+  const css=fs.readFileSync(path.join(root,'styles/28-cardio-workspace.css'),'utf8');
+  assert.match(html,/id="cardioLiveTargets"/);
+  assert.match(runtime,/const targetText=targetStep/);
+  assert.match(runtime,/Velocidade \$\{p\.speed\} km\/h/);
+  assert.match(css,/\.cardio-live-target-card/);
+});
