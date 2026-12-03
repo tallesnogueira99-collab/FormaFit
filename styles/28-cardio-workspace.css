@@ -1,0 +1,27 @@
+/* FORMA — novo espaço cardiovascular */
+#cardioBuilderView{display:none!important}
+.forma-cardio-workspace-v2{margin:8px 0 18px;padding:clamp(14px,2.8vw,21px);border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,color-mix(in srgb,var(--surface) 97%,var(--accent) 3%),var(--surface))}
+.forma-cardio-v2-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.forma-cardio-v2-intro h3{margin:4px 0;font-size:18px;letter-spacing:-.35px}
+.forma-cardio-v2-intro p{margin:0;max-width:650px;color:var(--muted);font-size:11px;line-height:1.55}
+.forma-cardio-v2-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line));border-radius:13px;background:color-mix(in srgb,var(--accent) 9%,var(--surface));color:var(--accent);font-size:20px}
+.forma-cardio-v2-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,.8fr) auto;align-items:end;gap:9px;margin:16px 0}
+.forma-cardio-v2-actions label{display:grid;gap:5px;font-size:10px;color:var(--muted)}
+.forma-cardio-v2-actions select{min-width:0;width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--text);font:inherit}
+.forma-cardio-v2-saved-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:18px 0 9px}
+.forma-cardio-v2-saved-head h4{margin:0;font-size:14px}
+.forma-cardio-v2-saved-head p{margin:3px 0 0;color:var(--muted);font-size:10px}
+.forma-cardio-v2-saved-head span{color:var(--muted);font-size:10px}
+.forma-cardio-saved-v2{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.forma-cardio-saved-copy{display:grid;gap:4px;min-width:0}
+.forma-cardio-saved-copy strong{font-size:12px;line-height:1.4}
+.forma-cardio-saved-copy span{color:var(--muted);font-size:10px;line-height:1.4}
+.forma-cardio-saved-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;flex-shrink:0}
+.forma-cardio-saved-actions .btn{padding:7px 9px;font-size:10px}
+.forma-cardio-empty-v2{display:grid;gap:5px;padding:15px;border:1px dashed var(--line);border-radius:12px}
+.forma-cardio-empty-v2 strong{font-size:12px}
+.forma-cardio-empty-v2 span{font-size:10px;color:var(--muted);line-height:1.5}
+.cardio-live-estimate{grid-column:1/-1}
+@media(max-width:680px){.forma-cardio-v2-actions{grid-template-columns:1fr}.forma-cardio-v2-actions>*{width:100%}.forma-cardio-saved-v2{align-items:flex-start;flex-direction:column}.forma-cardio-saved-actions{width:100%;justify-content:flex-start}.forma-cardio-saved-actions .btn{flex:1}.forma-cardio-v2-icon{width:36px;height:36px;flex-basis:36px}}
+
+.cardio-planner-actions #cardioAddCurrent{display:none!important}

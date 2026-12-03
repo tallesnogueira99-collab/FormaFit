@@ -1,0 +1,43 @@
+name: Cardio system tests
+
+on:
+  pull_request:
+    paths:
+      - "js/07-inline-script-07.js"
+      - "js/08-inline-script-08.js"
+      - "js/17-calorie-estimates.js"
+      - "js/26-cardio-plan-builder.js"
+      - "js/27-cardio-system.js"
+      - "js/28-cardio-workspace.js"
+      - "styles/26-cardio-plan-builder.css"
+      - "styles/27-cardio-system.css"
+      - "styles/28-cardio-workspace.css"
+      - "tests/**"
+      - "index.html"
+      - "sw.js"
+  push:
+    branches:
+      - main
+      - feat/cardio-system-rebuild
+
+permissions:
+  contents: read
+
+jobs:
+  cardio-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: |
+          for file in js/07-inline-script-07.js js/08-inline-script-08.js js/17-calorie-estimates.js js/26-cardio-plan-builder.js js/27-cardio-system.js js/28-cardio-workspace.js; do
+            node --check "$file"
+          done
+      - name: Run cardiovascular unit and integration tests
+        run: node --test tests/cardio-system.test.js

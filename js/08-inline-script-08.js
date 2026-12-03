@@ -19,6 +19,18 @@
   {name:'Pedalada ao ar livre',type:'Bicicleta ao ar livre',category:'outdoor',sub:'Contínuo · ao ar livre',duration:40,intensity:'Moderado',effort:5,format:'continuous',impact:'Baixo impacto',desc:'Planeje um percurso seguro e ajuste o ritmo às condições do trajeto.'},
   {name:'Corrida intervalada',type:'Corrida',category:'interval',sub:'Intervalado · corrida',duration:20,intensity:'Vigoroso',effort:7,format:'interval',workSeconds:60,recoverySeconds:90,impact:'Alto impacto',desc:'Alterne períodos de corrida mais intensa e recuperação leve.'}
  ];
+ function toStructuredPlan(p){
+  if(Number(p?.structureVersion)>=1&&Array.isArray(p.steps))return {...p,schemaVersion:2,structureVersion:2};
+  const total=Math.max(60,Math.round((Number(p.duration)||20)*60)),type=p.type||'Caminhada',effort=Number(p.effort)||5,steps=[];
+  if(p.format==='interval'){
+   const warm=Math.min(300,Math.floor(total*.18)),cool=Math.min(300,Math.floor(total*.18)),main=Math.max(15,total-warm-cool);
+   if(warm)steps.push({name:'Aquecimento',modality:type,durationSeconds:warm,targetRpe:Math.max(3,effort-2),parameters:{}});
+   let remaining=main,cycle=1;const work=Math.max(15,Number(p.workSeconds)||60),recovery=Math.max(15,Number(p.recoverySeconds)||90);
+   while(remaining>0){const w=Math.min(work,remaining);steps.push({name:'Esforço '+cycle,modality:type,durationSeconds:w,targetRpe:effort,parameters:{}});remaining-=w;if(remaining>0){const rest=Math.min(recovery,remaining);steps.push({name:'Recuperação '+cycle,modality:type,durationSeconds:rest,targetRpe:Math.max(3,effort-3),parameters:{}});remaining-=rest;}cycle++;}
+   if(cool)steps.push({name:'Desaquecimento',modality:type,durationSeconds:cool,targetRpe:3,parameters:{}});
+  }else steps.push({name:'Ritmo contínuo',modality:type,durationSeconds:total,targetRpe:effort,parameters:{}});
+  return {...p,schemaVersion:2,structureVersion:2,protocol:p.format||'continuous',format:p.format||'continuous',steps};
+ }
  let selectedDay=0;
  if(!state.cardioWeeklyPlan||typeof state.cardioWeeklyPlan!=='object')state.cardioWeeklyPlan={days:{},restDays:[]};
  const week=()=>state.cardioWeeklyPlan;
@@ -42,32 +54,20 @@
   const items=cardioCatalog.filter(x=>(cat==='all'||x.category===cat)&&(!q||`${x.name} ${x.type} ${x.sub} ${x.desc}`.toLocaleLowerCase('pt-BR').includes(q)));
   root.innerHTML=items.length?items.map((p,i)=>`<article class="cardio-library-item"><div class="eyebrow">${esc(p.impact)}</div><h4>${esc(p.name)}</h4><p>${esc(p.desc)}</p><p><strong>${p.duration} min</strong> · ${esc(p.sub)}</p><div class="cardio-library-item-actions"><button class="btn secondary" type="button" data-library-use="${cardioCatalog.indexOf(p)}">Personalizar</button><button class="btn" type="button" data-library-add="${cardioCatalog.indexOf(p)}">＋ Plano semanal</button></div></article>`).join(''):'<div class="cardio-empty">Nenhum treino encontrado. Tente outro termo ou tipo.</div>';
  }
- function applyLibraryPlan(p){
-  if(typeof applyPlan==='function')applyPlan({...p,name:p.name,goal:'custom'});
-  $('cardioPlanName').value=p.name;
-  $('cardioPlanType').value=p.type;
-  $('cardioPlanFormat').value=p.format;
-  $('cardioPlanDuration').value=p.duration;
-  $('cardioPlanIntensity').value=p.intensity;
-  $('cardioPlanEffort').value=String(p.effort||5);
-  if(p.workSeconds)$('cardioWorkSeconds').value=p.workSeconds;
-  if(p.recoverySeconds)$('cardioRecoverySeconds').value=p.recoverySeconds;
-  if(typeof renderPreview==='function')renderPreview();
-  $('cardioWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'});
- }
+ function applyLibraryPlan(p){const plan=toStructuredPlan({...p,goal:'custom'});window.FORMA_CardioBuilder?.open(plan);$('cardioWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'});}
  $('cardioWeekdayTabs')?.addEventListener('click',e=>{const b=e.target.closest('[data-cardio-day]');if(!b)return;selectedDay=Number(b.dataset.cardioDay);renderDays();});
  $('cardioAddCurrent')?.addEventListener('click',()=>{if(typeof getBuilder!=='function')return;const p=getBuilder();if(p.format!=='free'&&(!Number.isFinite(p.duration)||p.duration<5||p.duration>180)){alert('Escolha uma duração entre 5 e 180 minutos no configurador antes de adicionar.');return;}p.id='cardioweek_'+Date.now().toString(36);p.name=p.name||p.type||'Treino cardiovascular';dayItems().push({...p});week().restDays=(week().restDays||[]).filter(d=>d!==selectedDay);safeSave();renderDays();});
  $('cardioRestDay')?.addEventListener('click',()=>{week().restDays=week().restDays||[];if(week().restDays.includes(selectedDay))week().restDays=week().restDays.filter(d=>d!==selectedDay);else week().restDays.push(selectedDay);safeSave();renderDays();});
  $('cardioDayPlan')?.addEventListener('click',e=>{
   const use=e.target.closest('[data-week-use]'),start=e.target.closest('[data-week-start]'),del=e.target.closest('[data-week-remove]');
-  if(use){const p=dayItems()[Number(use.dataset.weekUse)];if(p?.structureVersion===1&&window.FORMA_CardioBuilder){window.FORMA_CardioBuilder.open(p);return;}if(p)applyLibraryPlan(p);return;}
-  if(start){const p=dayItems()[Number(start.dataset.weekStart)];if(p&&typeof startSession==='function'){startSession({...p});$('cardioWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'});}return;}
+  if(use){const p=dayItems()[Number(use.dataset.weekUse)];if(Number(p?.structureVersion)>=1&&window.FORMA_CardioBuilder){window.FORMA_CardioBuilder.open(p);return;}if(p)applyLibraryPlan(p);return;}
+  if(start){const p=dayItems()[Number(start.dataset.weekStart)];if(p&&typeof startSession==='function'){startSession(toStructuredPlan(p));$('cardioWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'});}return;}
   if(del){const i=Number(del.dataset.weekRemove);if(Number.isInteger(i)&&confirm('Remover este exercício do plano semanal?')){dayItems().splice(i,1);safeSave();renderDays();}}
  });
  $('cardioLibraryGrid')?.addEventListener('click',e=>{
   const use=e.target.closest('[data-library-use]'),add=e.target.closest('[data-library-add]');
   if(use){const p=cardioCatalog[Number(use.dataset.libraryUse)];if(p)applyLibraryPlan(p);return;}
-  if(add){const p=cardioCatalog[Number(add.dataset.libraryAdd)];if(!p)return;dayItems().push({...p,id:'cardioweek_'+Date.now().toString(36),name:p.name,goal:'custom'});week().restDays=(week().restDays||[]).filter(d=>d!==selectedDay);safeSave();renderDays();}
+  if(add){const p=cardioCatalog[Number(add.dataset.libraryAdd)];if(!p)return;dayItems().push({...toStructuredPlan({...p,goal:'custom'}),id:'cardioweek_'+Date.now().toString(36),name:p.name,goal:'custom'});week().restDays=(week().restDays||[]).filter(d=>d!==selectedDay);safeSave();renderDays();}
  });
  $('cardioLibraryCategory')?.addEventListener('change',renderLibrary);$('cardioLibrarySearch')?.addEventListener('input',renderLibrary);
  if(state.cardioActiveSession){showLive();renderLive();if(state.cardioActiveSession.running){ensureTicker();requestCardioWakeLock();}}
