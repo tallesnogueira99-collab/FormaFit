@@ -63,7 +63,7 @@
   if(!result&&/bicicleta/.test(modality))result=cyclingPower(step,weightKg,seconds);
   if(!result){
    const met=metFor(step.modality,step.targetRpe),minutes=seconds/60;
-   const speed=finite(step.parameters?.speed),distanceKm=speed>0?speed*minutes/60:null;
+   const speed=finite(step.parameters?.speed),pace=finite(step.parameters?.paceSeconds);let distanceKm=speed>0?speed*minutes/60:null;if(distanceKm===null&&pace>0&&modality.includes('remo'))distanceKm=seconds/pace*.5;if(distanceKm===null&&pace>0&&modality.includes('natacao'))distanceKm=seconds/pace*.1;
    result={kcal:met*3.5*weightKg/200*minutes,distanceKm,method:'MET · '+step.modality,detail:'duração, modalidade, esforço e peso',confidence:'estimativa aproximada'};
   }
   return {...result,kcal:Math.max(0,result.kcal),durationSeconds:seconds,modality:step.modality};
