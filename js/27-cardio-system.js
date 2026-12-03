@@ -4,7 +4,8 @@
  */
 (function(root){
  'use strict';
- const VERSION=2;\n const $=id=>typeof document!=='undefined'?document.getElementById(id):null;
+ const VERSION=2;
+ const $=id=>typeof document!=='undefined'?document.getElementById(id):null;
  const finite=n=>Number.isFinite(Number(n))?Number(n):null;
  const round=(n,d=2)=>{const p=10**d;return Math.round((Number(n)||0)*p)/p;};
  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
