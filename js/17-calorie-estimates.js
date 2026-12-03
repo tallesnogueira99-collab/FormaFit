@@ -69,7 +69,7 @@
   return {kcal,met,weightKg:weight.kg,weightSource:weight.source,durationMin:Math.round(minutes*10)/10,method:'MET · musculação geral moderada',confidence:'estimativa aproximada',version:VERSION,calculatedAt:new Date().toISOString()};
  }
  function treadmillKcal(step,weightKg){
-  const p=step.parameters||{},speed=Number(p.speed),grade=Number(p.incline||0)/100,minutes=Number(step.duration||step.durationSeconds/60);
+  const p=step.parameters||{},speed=Number(p.speed),grade=Number(p.incline||0)/100,minutes=Number(step.durationSeconds)>0?Number(step.durationSeconds)/60:(Number(step.duration)>0?Number(step.duration)/60:0);
   if(!(speed>0)||!(minutes>0))return null;
   const mpm=speed*1000/60;let vo2=null,method='';
   if(mpm>=50&&mpm<=100){vo2=3.5+.1*mpm+1.8*mpm*grade;method='ACSM caminhada';}
@@ -82,7 +82,7 @@
   const structured=Array.isArray(item.completedSteps)&&item.completedSteps.length?item.completedSteps.map(x=>x.planned||x):null;
   if(structured){
    let kcal=0,used=0,methods=new Set();
-   structured.forEach(step=>{const modality=String(step.modality||item.type||'').toLocaleLowerCase('pt-BR'),mins=Number(step.duration||step.durationSeconds/60);if(!(mins>0))return;
+   structured.forEach(step=>{const modality=String(step.modality||item.type||'').toLocaleLowerCase('pt-BR'),mins=Number(step.durationSeconds)>0?Number(step.durationSeconds)/60:(Number(step.duration)>0?Number(step.duration)/60:0);if(!(mins>0))return;
     const treadmill=/esteira|caminhada|corrida/.test(modality),walk=Number(step.parameters?.speed)*1000/60;
     const exact=treadmill&&(walk>=50&&walk<=100||walk>=134&&walk<=268)?treadmillKcal(step,weight.kg):null;
     if(exact){kcal+=exact.kcal;methods.add(exact.method);used+=mins;}
