@@ -25,12 +25,18 @@ function decoratePlan(){
  document.querySelectorAll('[data-exercise-card]').forEach(card=>{
   const i=Number(card.dataset.exerciseCard),ex=workouts[day]?.ex?.[i];if(!ex)return;
   const old=card.querySelector('.forma-plan-method');if(old)old.remove();
+  card.classList.remove('forma-plan-group-card','forma-plan-group-companion');
   const summary=card.querySelector('.forma-exercise-summary');
-  if(summary){summary.style.minHeight='34px';summary.style.padding='9px 11px';summary.style.fontSize='12px';}
-  const target=summary||card.querySelector('.ex-top')||card;
-  const holder=document.createElement('div');holder.innerHTML=planDetails(day,ex,i);
+  if(summary){summary.style.minHeight='40px';summary.style.padding='10px 12px';summary.style.fontSize='13px';}
+  const m=method(day,ex),target=summary||card.querySelector('.ex-top')||card;
+  let markup=planDetails(day,ex,i);
+  if(GROUP.has(m.type)){
+   const list=members(day,m),position=list.findIndex(x=>x.index===i);
+   if(position>0){card.classList.add('forma-plan-group-companion');markup='<div class="forma-plan-method forma-plan-method-linked"><div class="forma-plan-method-title"><span class="forma-plan-method-icon">↳</span><strong>Integrante do '+(m.type==='superset'?'bi-set':'tri-set')+' · Grupo '+esc(m.groupId)+'</strong></div><small class="forma-plan-method-note">Associado a '+esc(list[0]?.ex?.[0]||'exercício principal')+'</small></div>';}
+   else card.classList.add('forma-plan-group-card');
+  }
+  const holder=document.createElement('div');holder.innerHTML=markup;
   target.insertAdjacentElement('afterend',holder.firstElementChild);
-  card.classList.toggle('forma-plan-group-card',GROUP.has(method(day,ex).type));
  });
 }
 const originalRenderWorkout=renderWorkout;
