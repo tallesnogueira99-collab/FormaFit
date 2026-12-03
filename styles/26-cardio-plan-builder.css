@@ -1,0 +1,18 @@
+/* FORMA — interface do construtor cardiovascular */
+.forma-cardio-open-builder{margin-left:auto;white-space:nowrap}
+.forma-cardio-builder-modal{position:fixed;inset:0;z-index:10080;background:rgba(4,10,20,.82);display:grid;place-items:center;padding:16px;overflow:auto}
+.forma-cardio-builder-modal[hidden]{display:none}
+.forma-cardio-builder-dialog{width:min(900px,100%);max-height:min(92vh,1000px);overflow:auto;background:var(--surface,#111c2d);color:var(--text,#fff);border:1px solid var(--line,#334155);border-radius:18px;padding:clamp(16px,3vw,26px);box-shadow:0 24px 80px rgba(0,0,0,.45)}
+.forma-cardio-builder-head,.forma-cardio-stage-heading,.forma-cardio-stage header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.forma-cardio-builder-head{margin-bottom:18px}.forma-cardio-builder-head h2{margin:4px 0}.forma-cardio-builder-head p,.forma-cardio-stage-heading p{margin:4px 0;color:var(--muted);font-size:13px}
+.forma-cardio-builder-head>button,.forma-cardio-stage header button{border:1px solid var(--line);background:var(--surface-2,#182337);color:var(--text);border-radius:9px;padding:7px 11px;font-size:18px}
+.forma-cardio-plan-title,.forma-cardio-stage-grid label,.forma-cardio-params label,.forma-cardio-assign{display:grid;gap:6px;font-size:12px;color:var(--muted)}
+.forma-cardio-plan-title{margin-bottom:18px}.forma-cardio-builder-dialog input,.forma-cardio-builder-dialog select{width:100%;min-width:0;background:var(--surface-2,#182337);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px;font:inherit}
+.forma-cardio-stage-heading{margin:16px 0 10px}.forma-cardio-stage-heading h3{margin:0}.forma-cardio-stage-heading strong{font-size:12px;color:var(--accent)}
+.forma-cardio-stage{padding:14px;margin:10px 0;border:1px solid var(--line);border-radius:13px;background:var(--surface-2,rgba(255,255,255,.025))}
+.forma-cardio-stage header{margin-bottom:12px}.forma-cardio-stage header>div{display:flex;gap:5px}.forma-cardio-stage header button{padding:5px 9px;cursor:pointer}.forma-cardio-stage header button:disabled{opacity:.35}
+.forma-cardio-stage-grid,.forma-cardio-params{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.forma-cardio-params{margin-top:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.forma-cardio-add-stage{margin:8px 0 18px}.forma-cardio-assign{padding:13px;border:1px solid var(--line);border-radius:12px}.forma-cardio-assign p{margin:0;font-size:11px}
+.forma-cardio-builder-dialog footer{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:18px}
+@media(max-width:620px){.forma-cardio-open-builder{width:100%;margin:12px 0 0}.forma-cardio-stage-grid,.forma-cardio-params{grid-template-columns:1fr 1fr}.forma-cardio-builder-dialog footer .btn{flex:1}.forma-cardio-stage{padding:11px}}
