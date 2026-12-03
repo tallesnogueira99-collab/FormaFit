@@ -8,6 +8,7 @@
  function render(){
   if(!root||typeof state==='undefined')return;
   const plans=Array.isArray(state.cardioPlans)?state.cardioPlans:[];
+  const count=$('formaCardioPlanCountV2');if(count)count.textContent=plans.length+' plano(s)';
   const list=$('formaCardioSavedPlansV2');if(!list)return;
   if(!plans.length){list.innerHTML='<div class="forma-cardio-empty-v2"><strong>Você ainda não tem planos salvos</strong><span>Crie um plano para organizar as etapas, a intensidade e os parâmetros de cada modalidade.</span></div>';return;}
   list.innerHTML=plans.map(p=>{const seconds=planDuration(p),steps=Array.isArray(p.steps)?p.steps.length:0,kind=p.format==='free'?'Livre':p.structureVersion>=1?'Por etapas':p.format==='interval'?'Intervalado':'Contínuo';return '<article class="forma-cardio-saved-v2"><div class="forma-cardio-saved-copy"><strong>'+esc(p.name||p.type||'Plano cardiovascular')+'</strong><span>'+esc(p.type||'Cardio')+' · '+(seconds?Math.round(seconds/60)+' min':'Duração livre')+' · '+kind+(steps?' · '+steps+' etapas':'')+'</span></div><div class="forma-cardio-saved-actions"><button type="button" class="btn secondary" data-v2-edit="'+esc(p.id)+'">Editar</button><button type="button" class="btn" data-v2-start="'+esc(p.id)+'">Iniciar</button><button type="button" class="btn ghost" data-v2-delete="'+esc(p.id)+'">Excluir</button></div></article>';}).join('');
