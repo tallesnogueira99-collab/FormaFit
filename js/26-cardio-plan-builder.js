@@ -34,7 +34,7 @@ const plan={...draft,id:'cardiostruct_'+Date.now().toString(36),name:draft.name.
 state.cardioPlans=Array.isArray(state.cardioPlans)?state.cardioPlans:[];state.cardioPlans.unshift(plan);state.cardioPlans=state.cardioPlans.slice(0,50);
 const day=$('formaCardioAssignDay').value;if(day!==''){state.cardioWeeklyPlan=state.cardioWeeklyPlan||{days:{},restDays:[]};state.cardioWeeklyPlan.days=state.cardioWeeklyPlan.days||{};state.cardioWeeklyPlan.days[day]=Array.isArray(state.cardioWeeklyPlan.days[day])?state.cardioWeeklyPlan.days[day]:[];state.cardioWeeklyPlan.days[day].push({...plan});state.cardioWeeklyPlan.restDays=(state.cardioWeeklyPlan.restDays||[]).filter(x=>Number(x)!==Number(day));}
 if(typeof save==='function'&&save()===false)return alert('Não foi possível salvar o plano.');window.FORMA_CardioRuntime?.renderSavedPlans?.();window.FORMA_CardioWeekly?.refresh?.();if(start)window.FORMA_CardioRuntime?.startSession?.(plan);close();}
-function open(){draft=fresh();create();modal.hidden=false;render();$('formaCardioPlanName').focus();}
+function open(plan){draft=plan?JSON.parse(JSON.stringify(plan)):fresh();create();modal.hidden=false;render();$('formaCardioPlanName').focus();}
 function close(){if(modal)modal.hidden=true;draft=null;}
 function attach(){const h=$('cardioWorkspaceTitle')?.closest('.cardio-workspace-head');if(!h||$('formaCardioOpenBuilder'))return;const b=document.createElement('button');b.type='button';b.id='formaCardioOpenBuilder';b.className='btn forma-cardio-open-builder';b.textContent='＋ Montar plano por etapas';b.onclick=open;h.append(b);}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attach,{once:true});else attach();
