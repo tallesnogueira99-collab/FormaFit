@@ -11,7 +11,7 @@ function members(day,m){return window.FORMAWorkoutMethods?.getGroupMembers?.(day
 function planDetails(day,ex,index){
  const m=method(day,ex),base='<div class="forma-plan-prescription"><span>'+esc(ex[1])+'</span><span>'+esc(ex[2])+'</span><span>Descanso '+esc(ex[3])+'</span></div>';
  if(GROUP.has(m.type)){
-  const list=members(day,m),title=m.type==='superset'?'Bi-set':'Tri-set';
+  const list=members(day,m),title=m.type==='superset'?'Bi-set':m.type==='triset'?'Tri-set':'Super-set';
   return '<div class="forma-plan-method"><div class="forma-plan-method-title"><span class="forma-plan-method-icon">↔</span><strong>'+title+' · Grupo '+esc(m.groupId||'')+'</strong></div><div class="forma-plan-group-list">'+list.map((x,i)=>'<div class="forma-plan-group-item"><span class="forma-plan-group-letter">'+String.fromCharCode(65+i)+'</span><span><strong>'+esc(x.ex[0])+'</strong><small>'+esc(x.ex[1])+' · '+esc(x.ex[2])+'</small></span></div>').join('')+'</div><small class="forma-plan-method-note">Descanso após a rodada: '+fmtRest(m.restAfterRound??90)+'</small></div>';
  }
  if(m.type&&m.type!=='none'){
