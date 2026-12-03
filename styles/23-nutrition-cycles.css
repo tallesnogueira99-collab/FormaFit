@@ -1,0 +1,81 @@
+.nutrition-cycle-section{display:grid;gap:14px;margin:0 0 16px}
+.nutrition-cycle-dashboard,.nutrition-cycle-day-card,.nutrition-cycle-review-panel,.nutrition-cycle-history-card{padding:clamp(15px,2.5vw,21px)}
+.nutrition-cycle-empty,.nutrition-cycle-active-head,.nutrition-cycle-report-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+.nutrition-cycle-empty h3,.nutrition-cycle-active h3,.nutrition-cycle-report-head h3{margin:5px 0 7px;font-size:clamp(18px,2.5vw,22px);letter-spacing:-.35px}
+.nutrition-cycle-empty p,.nutrition-cycle-active-head p,.nutrition-cycle-report-head p{margin:0;color:var(--muted);font-size:13px;line-height:1.55;max-width:660px}
+.nutrition-cycle-state,.nutrition-cycle-confidence{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:#17263a;color:var(--lime);font-size:10px;font-weight:800;letter-spacing:.04em}
+.nutrition-cycle-progress-track{height:9px;margin:19px 0 8px;overflow:hidden;border-radius:999px;background:#0b1524}
+.nutrition-cycle-progress-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--lime));transition:width .2s}
+.nutrition-cycle-progress-meta{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:11px}
+.nutrition-cycle-active-actions,.nutrition-cycle-report-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.nutrition-cycle-active .progress-section-note{margin:12px 0 0}
+.nutrition-cycle-setup{margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:15px;background:#0e1928}
+.nutrition-cycle-setup[hidden],.nutrition-cycle-review-panel[hidden]{display:none!important}
+.nutrition-cycle-setup h4,.nutrition-cycle-day-card h4,.nutrition-cycle-report-section h4{margin:0 0 7px;font-size:15px}
+.nutrition-cycle-setup p{margin:0 0 13px;color:var(--muted);font-size:12px;line-height:1.5}
+.nutrition-cycle-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.nutrition-cycle-form-grid .field{min-width:0}
+.nutrition-cycle-form-grid input,.nutrition-cycle-form-grid select,.nutrition-cycle-day-controls input,.nutrition-cycle-day-controls select{width:100%;min-width:0}
+.nutrition-cycle-form-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:13px}
+.nutrition-cycle-setup-status{min-height:18px;margin:9px 0 0;color:var(--muted);font-size:12px}
+.nutrition-cycle-day-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.75fr);gap:18px;align-items:end}
+.nutrition-cycle-day-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nutrition-cycle-day-controls .field{min-width:0}
+.nutrition-cycle-day-controls .field:first-child{grid-column:1/-1}
+.nutrition-cycle-day-controls button{grid-column:1/-1}
+.nutrition-cycle-day-hint{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.nutrition-cycle-review-panel{scroll-margin-top:20px}
+.nutrition-cycle-report-head{align-items:center;padding-bottom:15px;border-bottom:1px solid var(--line)}
+.nutrition-cycle-confidence{color:var(--text)}
+.nutrition-cycle-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:15px 0}
+.nutrition-cycle-summary-grid>div{display:flex;flex-direction:column;gap:4px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:#0e1928}
+.nutrition-cycle-summary-grid strong{font-size:20px;letter-spacing:-.4px}
+.nutrition-cycle-summary-grid span{color:var(--muted);font-size:10px;line-height:1.4}
+.nutrition-cycle-report-section{margin-top:18px}
+.nutrition-cycle-report-section>p{font-size:12px;line-height:1.55;color:var(--muted)}
+.nutrition-cycle-assessments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+.nutrition-cycle-assessment{display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid var(--line);border-left:3px solid #738198;border-radius:11px;background:#0e1928;min-width:0}
+.nutrition-cycle-assessment.good{border-left-color:#43bd83}
+.nutrition-cycle-assessment.attention{border-left-color:#e3aa56}
+.nutrition-cycle-assessment span{font-size:10px;color:var(--muted);font-weight:750;text-transform:uppercase;letter-spacing:.04em}
+.nutrition-cycle-assessment strong{font-size:13px;line-height:1.35}
+.nutrition-cycle-assessment small{font-size:11px;line-height:1.45;color:var(--muted)}
+.nutrition-cycle-findings{display:grid;gap:8px;margin-top:10px}
+.nutrition-cycle-finding{padding:12px;border:1px solid var(--line);border-radius:11px;background:#0e1928}
+.nutrition-cycle-finding.good{border-left:3px solid #43bd83}
+.nutrition-cycle-finding.attention{border-left:3px solid #e3aa56}
+.nutrition-cycle-finding strong{font-size:13px}
+.nutrition-cycle-finding p{margin:5px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+.nutrition-cycle-micros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.nutrition-cycle-micro{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#0e1928;min-width:0}
+.nutrition-cycle-micro span{font-size:11px;color:var(--muted)}
+.nutrition-cycle-micro strong{font-size:14px}
+.nutrition-cycle-micro small{font-size:10px;color:var(--muted)}
+.nutrition-cycle-limitations{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.nutrition-cycle-limitations summary{cursor:pointer;font-size:12px;font-weight:700}
+.nutrition-cycle-limitations ul{padding-left:19px;color:var(--muted);font-size:11px;line-height:1.6}
+.nutrition-cycle-history-list{display:grid;gap:8px}
+.nutrition-cycle-history-item{border:1px solid var(--line);border-radius:12px;background:#0e1928;overflow:hidden}
+.nutrition-cycle-history-item>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;cursor:pointer;list-style:none}
+.nutrition-cycle-history-item>summary::-webkit-details-marker{display:none}
+.nutrition-cycle-history-item>summary span:first-child{display:grid;gap:4px}
+.nutrition-cycle-history-item>summary strong{font-size:12px}
+.nutrition-cycle-history-item>summary small{font-size:10px;color:var(--muted)}
+.nutrition-cycle-history-chevron{color:var(--lime);font-size:18px}
+.nutrition-cycle-history-content{padding:0 13px 14px}
+.nutrition-cycle-history-content .nutrition-cycle-report-head{display:none}
+.nutrition-cycle-history-content .nutrition-cycle-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nutrition-cycle-history-content .nutrition-cycle-report-section{margin-top:13px}
+.nutrition-cycle-history-content .nutrition-cycle-report-actions{display:none}
+.nutrition-cycle-history-content .nutrition-cycle-assessments{grid-template-columns:1fr}
+.nutrition-cycle-history-content .nutrition-cycle-limitations{font-size:11px}
+@media(max-width:620px){
+ .nutrition-cycle-empty,.nutrition-cycle-active-head,.nutrition-cycle-report-head{flex-direction:column;align-items:stretch}
+ .nutrition-cycle-empty>.btn{width:100%}
+ .nutrition-cycle-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .nutrition-cycle-day-layout{grid-template-columns:1fr}
+ .nutrition-cycle-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .nutrition-cycle-assessments,.nutrition-cycle-micros{grid-template-columns:1fr}
+ .nutrition-cycle-state,.nutrition-cycle-confidence{align-self:flex-start}
+}
+@media(prefers-reduced-motion:reduce){.nutrition-cycle-progress-track i{transition:none}}

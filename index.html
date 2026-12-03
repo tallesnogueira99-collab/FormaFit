@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- FORMA v121 — modelos ampliados, planilhas identificadas e exportação em PDF -->
+<!-- FORMA v125 — ciclos e revisões nutricionais -->
 <!-- Visão geral nutricional alimentada pelos registros reais do perfil e metas ativas. -->
 <html lang="pt-BR">
 <head>
@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="./styles/08-inline-style-08.css">
 
 <link rel="stylesheet" href="./styles/09-inline-style-09.css"><style id="forma-v117-area-styles"></style>
+<link rel="stylesheet" href="./styles/23-nutrition-cycles.css">
 </head>
 <body>
 <div class="app overview-active">
@@ -386,6 +387,35 @@
  <div id="progressNutritionView" class="progress-subview" role="tabpanel" aria-labelledby="progressNutritionTab" hidden>
   <div class="card nutrition-progress-controls"><div class="field"><label for="nutritionProgressPeriod">Período</label><select id="nutritionProgressPeriod"><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="custom">Personalizado</option></select></div><div class="field nutrition-custom-date"><label for="nutritionProgressStart">De</label><input type="date" id="nutritionProgressStart"></div><div class="field nutrition-custom-date"><label for="nutritionProgressEnd">Até</label><input type="date" id="nutritionProgressEnd"></div></div>
   <div id="nutritionProgressNotice" class="nutrition-progress-notice" aria-live="polite"></div>
+  <section class="card nutrition-cycle-dashboard nutrition-cycle-section" aria-labelledby="nutritionCycleTitle">
+   <div id="nutritionCycleDashboard" aria-live="polite"><div class="nutrition-cycle-empty"><div><span class="eyebrow">ACOMPANHAMENTO LONGITUDINAL</span><h3 id="nutritionCycleTitle">Ciclo nutricional</h3><p>Carregando acompanhamento do perfil…</p></div></div></div>
+   <div id="nutritionCycleSetup" class="nutrition-cycle-setup" hidden>
+    <h4>Configurar ciclo nutricional</h4>
+    <p>O ciclo registra uma referência das metas atuais. Alterações futuras no planejamento não modificam este histórico.</p>
+    <div class="nutrition-cycle-form-grid">
+     <div class="field"><label for="nutritionCycleStartDate">Data de início</label><input type="date" id="nutritionCycleStartDate"></div>
+     <div class="field"><label for="nutritionCycleDuration">Duração</label><select id="nutritionCycleDuration"><option value="14">14 dias</option><option value="28" selected>28 dias</option><option value="42">42 dias</option><option value="56">56 dias</option><option value="84">84 dias</option></select></div>
+     <div class="field"><label for="nutritionCycleObjective">Objetivo</label><select id="nutritionCycleObjective"><option value="fatloss">Perda de gordura</option><option value="recomp">Recomposição corporal</option><option value="muscle">Ganho de massa muscular</option><option value="strength">Força e desempenho</option><option value="maintenance">Manutenção</option><option value="general">Saúde e organização alimentar</option></select></div>
+    </div>
+    <div class="nutrition-cycle-form-actions"><button type="button" class="btn" id="nutritionCycleStartConfirm">Iniciar ciclo</button><button type="button" class="btn ghost" id="nutritionCycleSetupCancel">Cancelar</button></div>
+    <p id="nutritionCycleSetupStatus" class="nutrition-cycle-setup-status" role="status" aria-live="polite"></p>
+   </div>
+  </section>
+  <section class="card nutrition-cycle-day-card nutrition-cycle-section" aria-labelledby="nutritionDayStatusTitle">
+   <div class="nutrition-cycle-day-layout">
+    <div><span class="eyebrow">QUALIDADE DOS REGISTROS</span><h4 id="nutritionDayStatusTitle">Confirme a completude do diário</h4><p class="nutrition-cycle-day-hint" id="nutritionDayStatusHint">O FORMA não presume que os registros estejam completos. Confirme os dias em que registrou toda a alimentação.</p></div>
+    <div class="nutrition-cycle-day-controls">
+     <div class="field"><label for="nutritionDayStatusDate">Data</label><input type="date" id="nutritionDayStatusDate"></div>
+     <div class="field"><label for="nutritionDayStatusValue">Situação do dia</label><select id="nutritionDayStatusValue"><option value="unconfirmed">Não confirmado</option><option value="complete">Diário completo</option><option value="partial">Registro parcial</option></select></div>
+     <button type="button" class="btn secondary" id="nutritionDayStatusSave">Salvar situação do dia</button>
+    </div>
+   </div>
+  </section>
+  <section id="nutritionCycleReviewPanel" class="card nutrition-cycle-review-panel nutrition-cycle-section" hidden aria-live="polite"></section>
+  <section class="card nutrition-cycle-history-card nutrition-cycle-section" aria-labelledby="nutritionCycleHistoryTitle">
+   <div class="section-head"><div><h3 id="nutritionCycleHistoryTitle">Histórico de ciclos nutricionais</h3><p class="sub">Revisões anteriores permanecem preservadas no perfil.</p></div></div>
+   <div id="nutritionCycleHistory"><p class="progress-section-note">Os ciclos concluídos aparecerão aqui.</p></div>
+  </section>
   <div id="nutritionProgressStats" class="nutrition-progress-stats"></div>
   <div class="card nutrition-progress-panel"><div class="section-head"><div><h3>Calorias por dia</h3><p class="sub">Consumo registrado comparado à meta diária.</p></div><span class="pill" id="nutritionKcalGoalLabel">META NÃO CONFIGURADA</span></div><div id="nutritionKcalChart" class="nutrition-bars"></div><div id="nutritionKcalSummary" class="trend-summary"></div></div>
   <div class="card nutrition-progress-panel"><div class="section-head"><div><h3>Macronutrientes</h3><p class="sub">Média diária nos dias com registros.</p></div></div><div id="nutritionMacroStats" class="nutrition-macro-stats"></div><div id="nutritionMacroChart" class="nutrition-macro-chart"></div></div>
@@ -673,6 +703,7 @@
 <script src="./js/20-exercise-timed-execution.js"></script>
 <link rel="stylesheet" href="./styles/22-workout-plan-builder.css">
 <script src="./js/22-workout-plan-builder.js"></script>
+<script src="./js/23-nutrition-cycles.js"></script>
 
 </body>
 </html>
