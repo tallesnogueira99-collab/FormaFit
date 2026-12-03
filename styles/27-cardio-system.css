@@ -1,0 +1,27 @@
+/* FORMA — painel cardiovascular v2 */
+.cardio-v2-dashboard{margin:12px 0 16px;padding:clamp(14px,2.5vw,20px);border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,color-mix(in srgb,var(--surface) 97%,var(--accent) 3%),var(--surface));}
+.cardio-v2-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.cardio-v2-head h3{margin:3px 0 4px;font-size:17px;letter-spacing:-.3px}
+.cardio-v2-head p{margin:0;color:var(--muted);font-size:11px;line-height:1.5}
+.cardio-v2-period{flex-shrink:0;padding:6px 9px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:10px;font-weight:700}
+.cardio-v2-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cardio-v2-metrics article{display:grid;gap:3px;min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--surface) 88%,var(--surface-2))}
+.cardio-v2-metrics article span{font-size:10px;color:var(--muted);font-weight:650}
+.cardio-v2-metrics article strong{font-size:clamp(17px,3vw,22px);font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.cardio-v2-metrics article small{font-size:9px;color:var(--muted);line-height:1.35}
+.cardio-v2-chart-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:17px 0 8px}
+.cardio-v2-chart-head strong{font-size:12px}
+.cardio-v2-chart-head span{font-size:10px;color:var(--muted)}
+.cardio-v2-week-chart{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;min-height:112px}
+.cardio-v2-week{display:grid;grid-template-rows:auto 1fr auto;gap:6px;min-width:0;text-align:center}
+.cardio-v2-week>strong{font-size:10px;font-variant-numeric:tabular-nums}
+.cardio-v2-track{height:70px;display:flex;align-items:flex-end;justify-content:center;border-radius:8px;background:color-mix(in srgb,var(--surface-2) 65%,transparent);overflow:hidden}
+.cardio-v2-track i{display:block;width:min(34px,65%);min-height:2px;border-radius:6px 6px 2px 2px;background:var(--accent)}
+.cardio-v2-week small{font-size:9px;color:var(--muted)}
+.cardio-v2-footnote{margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);font-size:10px;line-height:1.5;color:var(--muted)}
+.cardio-live-estimate{display:grid;gap:3px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));border-radius:11px;background:color-mix(in srgb,var(--accent) 6%,var(--surface))}
+.cardio-live-estimate span{font-size:10px;color:var(--muted)}
+.cardio-live-estimate strong{font-size:16px;font-variant-numeric:tabular-nums}
+.cardio-live-estimate small{font-size:9px;color:var(--muted);line-height:1.4}
+#cardioProgressStats[hidden]{display:none!important}
+@media(max-width:480px){.cardio-v2-head{gap:8px}.cardio-v2-period{font-size:9px;padding:5px 7px}.cardio-v2-metrics article{padding:9px}.cardio-v2-week-chart{gap:6px}}
