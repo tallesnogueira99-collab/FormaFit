@@ -101,9 +101,10 @@
  function estimateActive(session,state,now=Date.now()){
   if(!session)return null;
   const completed=executedSteps(session),step=session.steps?.[session.currentStep];
-  if(step&&session.running){
-   const end=finite(session.endsAt),remaining=end?Math.max(0,(end-now)/1000):finite(session.remainingSeconds)||0;
-   const total=durationOf(step),elapsed=Math.max(0,Math.min(total,total-remaining));
+  if(step){
+   const total=durationOf(step);let elapsed=0;
+   if(session.openEnded)elapsed=Math.max(0,(finite(session.elapsedSeconds)||0)+(session.running&&session.resumeAt?Math.max(0,(now-session.resumeAt)/1000):0));
+   else {const remaining=session.running&&finite(session.endsAt)?Math.max(0,(session.endsAt-now)/1000):finite(session.remainingSeconds)||0;elapsed=Math.max(0,Math.min(total,total-remaining));}
    if(elapsed>0)completed.push({...step,durationSeconds:elapsed});
   }
   if(!completed.length)return null;
