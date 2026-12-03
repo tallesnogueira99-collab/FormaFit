@@ -60,9 +60,15 @@ function ensureDraft(day){
 }
 function persistDraft(immediate=false){
  if(activeDay===null||!draft)return;
- if(saveTimer)clearTimeout(saveTimer);
- const run=()=>{state.workoutBuilderDrafts=state.workoutBuilderDrafts||{};state.workoutBuilderDrafts[String(activeDay)]=clone(draft);const status=$('formaBuilderSaveStatus');if(save()){if(status)status.textContent='Rascunho salvo';}else if(status)status.textContent='Falha ao salvar';};
+ if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}
+ const day=String(activeDay),snapshot=clone(draft);
+ const run=()=>{saveTimer=null;state.workoutBuilderDrafts=state.workoutBuilderDrafts||{};state.workoutBuilderDrafts[day]=snapshot;const status=$('formaBuilderSaveStatus');if(save()){if(status)status.textContent='Rascunho salvo';}else if(status)status.textContent='Falha ao salvar';};
  if(immediate)run();else{const status=$('formaBuilderSaveStatus');if(status)status.textContent='Salvando…';saveTimer=setTimeout(run,450);}
+}
+function flushPendingDraft(){
+ if(activeDay===null||!draft)return;
+ if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}
+ persistDraft(true);
 }
 function createModal(){
  if(modal)return modal;
@@ -79,7 +85,9 @@ function createModal(){
  modal.querySelectorAll('[data-builder-close]').forEach(b=>b.addEventListener('click',closeBuilder));
  $('formaBuilderAdd').addEventListener('click',openPicker);$('formaBuilderEmptyAdd').addEventListener('click',openPicker);$('formaBuilderBack').addEventListener('click',showBuilder);$('formaBuilderSave').addEventListener('click',commitDraft);
  $('formaBuilderWorkoutName').addEventListener('input',()=>{draft.title=$('formaBuilderWorkoutName').value;persistDraft();});
+ $('formaBuilderWorkoutName').addEventListener('change',()=>persistDraft(true));
  $('formaBuilderWorkoutSub').addEventListener('input',()=>{draft.sub=$('formaBuilderWorkoutSub').value;persistDraft();});
+ $('formaBuilderWorkoutSub').addEventListener('change',()=>persistDraft(true));
  $('formaBuilderSearch').addEventListener('input',renderPicker);$('formaBuilderMuscle').addEventListener('change',renderPicker);$('formaBuilderEquipment').addEventListener('change',renderPicker);
  $('formaBuilderLibraryList').addEventListener('change',e=>{const c=e.target.closest('[data-library-select]');if(!c)return;if(c.checked)selection.add(c.value);else selection.delete(c.value);updateSelection();});
  $('formaBuilderConfirmAdd').addEventListener('click',addSelected);
@@ -138,7 +146,7 @@ function onExerciseInput(event){
  item[key]=['sets','reps','durationSeconds','restSeconds','restAfterRound','restBetweenStages'].includes(key)?Number(field.value):field.value;
  if(key==='method'){item.groupId=GROUPED.has(item.method)?(item.groupId||'A'):'';renderExercises();}
  if(key==='executionType')renderExercises();
- persistDraft();
+ persistDraft(event.type==='change');
 }
 function onExerciseAction(event){
  const b=event.target.closest('[data-action]');if(!b)return;const card=b.closest('[data-builder-exercise]'),i=Number(card?.dataset.index);if(!Number.isInteger(i)||!draft.exercises[i])return;
@@ -180,5 +188,11 @@ function attachLauncher(){
 const originalRenderWorkout=renderWorkout;
 renderWorkout=function(){originalRenderWorkout();attachLauncher();};
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&modal?.classList.contains('open')){if(screen==='picker')showBuilder();else closeBuilder();}});
+// Garante a gravação local mesmo se o PWA for colocado em segundo plano ou fechado durante a edição.
+window.addEventListener?.('pagehide',flushPendingDraft);
+window.addEventListener?.('beforeunload',flushPendingDraft);
+document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='hidden')flushPendingDraft();});
+// Ao trocar de aba com o construtor aberto, salva o rascunho antes de sair da tela.
+document.addEventListener?.('click',event=>{if(event.target?.closest?.('[data-tab]')&&modal?.classList.contains('open'))closeBuilder();});
 window.FORMAWorkoutBuilder={open:openBuilder,close:closeBuilder,validateDraft,version:1};
 })();
