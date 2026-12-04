@@ -46,7 +46,7 @@ function validateDraft(draft) {
 function exerciseArray(item){return [String(item.name),Number(item.sets)+' '+(Number(item.sets)===1?'série':'séries'),item.executionType==='time'?Number(item.durationSeconds)+' s':Number(item.reps)+' reps',formatRest(item.restSeconds)];}
 window.FORMAWorkoutBuilderCore={validateDraft,exerciseArray,parseRest,formatRest,methods:METHODS};
 
-let activeDay=null,draft=null,modal=null,selection=new Set(),saveTimer=null,screen='builder';
+let activeDay=null,draft=null,modal=null,selection=new Set(),saveTimer=null,screen='builder',libraryMode=false;
 function ensureDraft(day){
  state.workoutBuilderDrafts=state.workoutBuilderDrafts&&typeof state.workoutBuilderDrafts==='object'?state.workoutBuilderDrafts:{};
  const saved=state.workoutBuilderDrafts[String(day)];
@@ -62,7 +62,7 @@ function persistDraft(immediate=false){
  if(activeDay===null||!draft)return;
  if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}
  const day=String(activeDay),snapshot=clone(draft);
- const run=()=>{saveTimer=null;state.workoutBuilderDrafts=state.workoutBuilderDrafts||{};state.workoutBuilderDrafts[day]=snapshot;const status=$('formaBuilderSaveStatus');if(save()){if(status)status.textContent='Rascunho salvo';}else if(status)status.textContent='Falha ao salvar';};
+ const run=()=>{saveTimer=null;let ok;if(libraryMode){state.libraryPlanDraft=snapshot;ok=save();}else{state.workoutBuilderDrafts=state.workoutBuilderDrafts||{};state.workoutBuilderDrafts[day]=snapshot;ok=save();}const status=$('formaBuilderSaveStatus');if(ok){if(status)status.textContent='Rascunho salvo';}else if(status)status.textContent='Falha ao salvar';};
  if(immediate)run();else{const status=$('formaBuilderSaveStatus');if(status)status.textContent='Salvando…';saveTimer=setTimeout(run,450);}
 }
 function flushPendingDraft(){
@@ -99,10 +99,10 @@ function createModal(){
  return modal;
 }
 function openBuilder(){
- if(!guardWorkoutPlanEdit())return;activeDay=Number(state.selected);ensureDraft(activeDay);createModal();$('formaBuilderWorkoutName').value=draft.title||'';$('formaBuilderWorkoutSub').value=draft.sub||'';showBuilder();modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.classList.add('forma-builder-open');setTimeout(()=>$('formaBuilderWorkoutName')?.focus(),40);
+ libraryMode=false;if(!guardWorkoutPlanEdit())return;activeDay=Number(state.selected);ensureDraft(activeDay);createModal();$('formaBuilderWorkoutName').value=draft.title||'';$('formaBuilderWorkoutSub').value=draft.sub||'';showBuilder();modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.classList.add('forma-builder-open');setTimeout(()=>$('formaBuilderWorkoutName')?.focus(),40);
 }
 function closeBuilder(skipPersist=false){
- if(!modal)return;if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}if(!skipPersist)persistDraft(true);modal.classList.remove('open');modal.setAttribute('aria-hidden','true');document.body.classList.remove('forma-builder-open');activeDay=null;draft=null;
+ if(!modal)return;if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}if(!skipPersist)persistDraft(true);modal.classList.remove('open');modal.setAttribute('aria-hidden','true');document.body.classList.remove('forma-builder-open');activeDay=null;draft=null;libraryMode=false;
 }
 function showBuilder(){screen='builder';$('formaBuilderMainScreen').hidden=false;$('formaBuilderPickerScreen').hidden=true;$('formaBuilderFooter').hidden=false;renderExercises();}
 function catalogItems(){const list=typeof window.getExerciseCatalog==='function'?window.getExerciseCatalog():[];return Array.isArray(list)?list.filter(x=>x&&x.name).map(x=>({...x,id:String(x.id),name:String(x.name)})):[];}
@@ -155,6 +155,7 @@ function onExerciseAction(event){
 }
 function moveExercise(from,to){const list=draft.exercises;if(from<0||from>=list.length||to<0||to>=list.length||from===to)return;const item=list.splice(from,1)[0];list.splice(to,0,item);renderExercises();persistDraft(true);}
 function commitDraft(){
+ if(libraryMode){commitLibraryPlan();return;}
  const issue=validateDraft(draft);if(issue){alert(issue);return;}if(!guardWorkoutPlanEdit())return;
  const day=activeDay,w=workouts[day];if(!w){alert('Não encontrei a sessão selecionada.');return;}
  const before=clone(state),oldWorkout=clone(w);
@@ -193,6 +194,23 @@ function openWithExercise(catalogId){
  }
  return true;
 }
+
+function openLibraryPlan(seed){
+ libraryMode=true;activeDay=-1;draft={title:'Novo plano de treino',sub:'',exercises:clone(Array.isArray(seed)?seed:[])};
+ if(state.libraryPlanDraft&&Array.isArray(state.libraryPlanDraft.exercises)&&!seed?.length)draft=clone(state.libraryPlanDraft);
+ createModal();$('formaBuilderTitle').textContent='Montar plano de treino';modal.querySelector('.forma-builder-kicker').textContent='BIBLIOTECA · NOVO PLANO';$('formaBuilderWorkoutName').value=draft.title||'Novo plano de treino';$('formaBuilderWorkoutSub').value=draft.sub||'';showBuilder();modal.classList.add('open');modal.setAttribute('aria-hidden','false');document.body.classList.add('forma-builder-open');renderExercises();setTimeout(()=>$('formaBuilderWorkoutName')?.focus(),40);
+}
+function commitLibraryPlan(){
+ const issue=validateDraft(draft);if(issue){alert(issue);return;}
+ const before=clone(state);try{
+  state.customStrengthPlans=Array.isArray(state.customStrengthPlans)?state.customStrengthPlans:[];
+  const now=Date.now(),plan={id:'strength-custom-'+now.toString(36),title:String(draft.title).trim(),sub:String(draft.sub||'').trim(),exercises:clone(draft.exercises).map(x=>({...x,_prescriptions:x._prescriptions||[]})),createdAt:now,updatedAt:now};
+  state.customStrengthPlans.unshift(plan);state.customStrengthPlans=state.customStrengthPlans.slice(0,100);delete state.libraryPlanDraft;state.libraryStrengthSelection=[];
+  if(!save())throw new Error('Falha ao salvar o plano.');
+  closeBuilder(true);window.FORMAExerciseLibraryUI?.refreshCustomPlans?.();alert('Plano de treino salvo na Biblioteca.');
+ }catch(error){state=before;alert('Não foi possível salvar o plano. '+(error?.message||''));}
+}
+
 function attachLauncher(){
  const old=$('toggleAddExercise'),panel=$('addExercisePanel');if(old){old.hidden=true;old.onclick=null;}if(panel)panel.hidden=true;
  const heading=document.querySelector('#workoutMusclePanel .plan-workout-heading');if(!heading)return;
@@ -207,5 +225,5 @@ window.addEventListener?.('beforeunload',flushPendingDraft);
 document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='hidden')flushPendingDraft();});
 // Ao trocar de aba com o construtor aberto, salva o rascunho antes de sair da tela.
 document.addEventListener?.('click',event=>{if(event.target?.closest?.('[data-tab]')&&modal?.classList.contains('open'))closeBuilder();});
-window.FORMAWorkoutBuilder={open:openBuilder,openWithExercise,close:closeBuilder,validateDraft,version:2};
+window.FORMAWorkoutBuilder={open:openBuilder,openWithExercise,openLibraryPlan,close:closeBuilder,validateDraft,version:3};
 })();

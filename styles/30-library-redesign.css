@@ -1,2 +1,65 @@
 /* FORMA — redesigned strength exercise library */
 #formaStrengthLibraryToolbar{display:flex;align-items:center;gap:10px;justify-content:space-between;margin:0 0 12px;flex-wrap:wrap}#formaStrengthLibraryToolbar .forma-library-build{flex:1;min-height:48px;font-weight:750}.forma-library-favorites{border:1px solid var(--line,#ddd);border-radius:12px;background:var(--surface,#fff);color:var(--text,#222);padding:12px 15px;display:flex;align-items:center;gap:8px;font-weight:650;min-height:46px}.forma-library-favorites[aria-pressed=true]{border-color:var(--accent,#d83b45);color:var(--accent,#d83b45)}#libraryStrengthSection .library-nav{display:none!important}#libraryStrengthSection .library-pane:not(#libExplore){display:none!important}#libraryStrengthSection #libExplore{display:block!important}.forma-category-tag{font-weight:700;background:color-mix(in srgb,var(--accent,#d83b45) 9%,transparent)}.forma-detail-actions{border-top:1px solid var(--line,#ddd);padding-top:16px;margin-top:18px;display:grid;gap:12px}.forma-detail-actions label{display:grid;gap:6px;font-size:12px;font-weight:700}.forma-detail-actions select,.forma-alternative-layout select{width:100%;min-height:42px;border:1px solid var(--line,#ddd);border-radius:10px;padding:8px;background:var(--surface,#fff);color:var(--text,#222)}.forma-detail-action-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.forma-detail-action-grid #formaDetailAdd{grid-column:1/-1}.forma-alternative-modal{z-index:10050}.forma-alternative-box{width:min(900px,100%);max-height:90vh;overflow:auto}.forma-modal-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:16px}.forma-alternative-layout{display:grid;grid-template-columns:1fr 1fr;gap:18px}.forma-alternative-layout h3{font-size:15px;margin:0 0 10px}.forma-alternative-option{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;padding:12px;margin:4px 0;border:1px solid var(--line,#ddd);border-radius:12px;background:var(--surface,#fff);color:var(--text,#222)}.forma-alternative-option strong,.forma-alternative-option small{display:block}.forma-alternative-option small{color:var(--muted,#777);margin-top:4px}.forma-alternative-option.selected{border-color:var(--accent,#d83b45)}.forma-compare-columns{display:grid;grid-template-columns:1fr 1fr;gap:10px}.forma-compare-columns article{padding:12px;border:1px solid var(--line,#ddd);border-radius:12px}.forma-compare-columns h4{font-size:14px;margin:7px 0}.forma-compare-columns p,.forma-compare-note,.forma-alternative-placeholder,.forma-alternative-empty{font-size:12px;line-height:1.5;color:var(--muted,#777)}.forma-alternative-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line,#ddd)}@media(max-width:650px){#formaStrengthLibraryToolbar{display:grid;grid-template-columns:1fr auto}.forma-detail-action-grid,.forma-alternative-layout,.forma-compare-columns{grid-template-columns:1fr}.forma-detail-action-grid #formaDetailAdd{grid-column:auto}.forma-alternative-box{padding:16px}}
+
+/* Biblioteca: seleção de exercícios e construção de planos independentes */
+#formaStrengthLibraryToolbar{display:flex;gap:10px;margin:0 0 12px}
+#formaStrengthLibraryToolbar .forma-library-build{flex:1;min-height:54px;font-size:15px;font-weight:800;letter-spacing:.01em}
+.forma-library-fav-inline{display:flex!important;align-items:center!important;gap:6px!important;justify-self:start;font-size:12px!important;font-weight:650!important;color:var(--muted)!important;white-space:nowrap}
+.forma-library-fav-inline input{width:15px;height:15px;accent-color:var(--accent);margin:0}
+.forma-library-fav-inline span{font-size:12px}
+.forma-library-selection-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.forma-library-selection-controls span{font-size:12px;color:var(--muted);font-weight:650}
+.forma-library-selection-controls .btn{padding:7px 10px;min-height:34px;font-size:11px}
+.forma-exercise-selected{border:2px solid var(--accent)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 20%,transparent),0 0 16px color-mix(in srgb,var(--accent) 35%,transparent)!important}
+.forma-selected-mark{position:absolute;top:9px;right:48px;border-radius:999px;padding:4px 8px;background:var(--accent);color:#fff;font-size:10px;font-weight:800}
+.exercise-card{position:relative}
+.exercise-card-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.exercise-card-actions .btn{min-height:36px;padding:8px 11px;font-size:11px}
+.forma-detail-actions{border-top:1px solid var(--line);padding-top:14px;margin-top:16px}
+.forma-detail-action-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.forma-detail-action-grid .btn{min-height:44px}
+.forma-personalize-box,.forma-config-box{width:min(620px,100%);max-height:90vh;overflow:auto}
+.forma-personalize-box>label,.forma-config-grid>label{display:grid;gap:6px;margin:12px 0;font-size:12px;font-weight:700;color:var(--text)}
+.forma-personalize-box select,.forma-config-grid input,.forma-config-grid select,.forma-config-grid textarea{width:100%;min-height:42px;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--surface);color:var(--text);font:inherit}
+.forma-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.forma-config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+.forma-config-grid .wide{grid-column:1/-1}
+.forma-config-inline{display:flex;gap:7px}
+.forma-config-inline input{flex:1;min-width:0}
+.forma-config-inline select{width:120px}
+.forma-config-inline select[hidden]{display:none}
+.forma-alternative-modal{z-index:10050}
+.forma-alternative-box{width:min(780px,100%);max-height:90vh;overflow:auto}
+.forma-modal-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:16px}
+.forma-alternative-option{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:13px;margin:5px 0;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--text);text-align:left}
+.forma-alt-copy{min-width:0;flex:1}
+.forma-alt-copy strong,.forma-alt-copy small{display:block}
+.forma-alt-copy small{font-size:11px;color:var(--muted);margin-top:4px}
+.forma-alt-indicator{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:800;white-space:nowrap}
+.forma-alt-indicator i{width:9px;height:9px;border-radius:50%;background:currentColor}
+.forma-alt-indicator.high{color:#20a66b}.forma-alt-indicator.medium{color:#d49a24}.forma-alt-indicator.low{color:#d65a5a}
+.forma-compare-columns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.forma-compare-card{display:block;width:100%;padding:15px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);text-align:left}
+.forma-compare-card:focus-visible,.forma-compare-card:hover{border-color:var(--accent);outline:none}
+.forma-compare-card-label{font-size:10px;letter-spacing:.08em;color:var(--muted);font-weight:800}
+.forma-compare-card h3{font-size:16px;margin:7px 0 12px}
+.forma-compare-card p{font-size:12px;line-height:1.45;margin:8px 0;color:var(--muted)}
+.forma-compare-card p b{display:block;color:var(--text);margin-bottom:2px}
+.forma-compare-open{display:block;color:var(--accent);font-size:11px;font-weight:800;margin-top:14px}
+.forma-compare-score{margin-top:12px;padding:12px;border-radius:12px;background:var(--surface-2,var(--surface));border:1px solid var(--line)}
+.forma-compare-score p{font-size:12px;color:var(--muted);margin:5px 0 0;line-height:1.5}
+.forma-alt-back{margin-top:14px}
+.forma-custom-strength-plans{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+.forma-custom-plans-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.forma-custom-plans-head h3{margin:3px 0}.forma-custom-plans-head p{font-size:12px;color:var(--muted);margin:0}
+.forma-custom-plan-count{border-radius:999px;padding:5px 10px;background:var(--surface-2,var(--surface));font-size:12px;font-weight:800}
+.forma-custom-plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:12px}
+.forma-custom-plan-card{padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.forma-custom-plan-card strong{display:block}.forma-custom-plan-card p,.forma-custom-plan-card small{display:block;font-size:12px;color:var(--muted);margin:5px 0 0}
+.forma-custom-plans-empty{font-size:12px;color:var(--muted);padding:14px;border:1px dashed var(--line);border-radius:12px;margin-top:12px}
+@media(max-width:650px){#formaStrengthLibraryToolbar .forma-library-build{min-height:52px}.forma-config-grid,.forma-compare-columns,.forma-detail-action-grid{grid-template-columns:1fr}.forma-config-grid .wide{grid-column:auto}.forma-library-selection-controls{align-items:flex-start}.forma-alt-indicator{font-size:9px}.forma-alternative-box{padding:16px}}
+
+#libraryStrengthSection .library-filter-grid .forma-library-selection-controls{margin:0;padding:0;border:0;justify-content:flex-start;gap:8px;flex-wrap:nowrap}
+#libraryStrengthSection .library-filter-grid .forma-library-fav-inline{align-self:end;min-height:42px}
+#libraryStrengthSection .library-filter-grid .forma-library-selection-controls .btn{white-space:nowrap}
+@media(max-width:650px){#libraryStrengthSection .library-filter-grid .forma-library-selection-controls{grid-column:1/-1;justify-content:space-between}}
