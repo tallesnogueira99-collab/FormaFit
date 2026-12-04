@@ -79,7 +79,8 @@ function addToWeek(planId,weekday){
  save();render();alert('Treino adicionado à semana de '+DAYS[weekday]+'. O restante da programação foi preservado.');
 }
 function exportJSON(plan){
- const payload={format:'FORMA_WORKOUT_PLAN',version:1,name:plan.name,objective:plan.objective,canonicalPlan:clone(plan),days:(plan.schedule||[]).map(slot=>{
+ const exported=clone(plan);if(exported.status==='draft'&&exported.sessions?.length){exported.status='active';exported.schedule=[{weekday:0,sessionId:exported.sessions[0].id,rest:false},...DAYS.slice(1).map((_,i)=>({weekday:i+1,sessionId:null,rest:false}))];}
+ const payload={format:'FORMA_WORKOUT_PLAN',version:1,name:plan.name,objective:plan.objective,canonicalPlan:exported,days:(exported.schedule||[]).map(slot=>{
   const s=(plan.sessions||[]).find(x=>x.id===slot.sessionId);
   return {day:DAYS[slot.weekday],short:SHORT[slot.weekday],title:slot.rest?'Dia de descanso':s?.title||'Dia sem ficha',subtitle:s?.focus||'',restDay:!!slot.rest,exercises:(s?.exercises||[]).map(clone)};
  })};
@@ -88,6 +89,7 @@ function exportJSON(plan){
  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200);
 }
 function exportPDF(plan){
+ if(plan.status==='draft'&&plan.sessions?.length){plan=clone(plan);plan.schedule=[{weekday:0,sessionId:plan.sessions[0].id,rest:false},...DAYS.slice(1).map((_,i)=>({weekday:i+1,sessionId:null,rest:false}))];}
  const fmt=v=>esc(v??'—'),sessions=new Map((plan.sessions||[]).map(s=>[s.id,s]));
  const days=(plan.schedule||[]).map(slot=>{
   const s=sessions.get(slot.sessionId),title=slot.rest?'Dia de descanso':s?.title||'Dia sem ficha';
@@ -140,7 +142,7 @@ function wire(){
 }
 function boot(){
  ensure();syncLibraryPlans();wrapSave();render();wire();snapshotCompletedSession();
- const section=document.getElementById('libraryStrengthSection');if(section)new MutationObserver(()=>{render();wire();}).observe(section,{childList:true,subtree:true});
+ const section=document.getElementById('libraryStrengthSection');if(section)new MutationObserver(()=>{render();wire();}).observe(section,{childList:true,subtree:false});
  const finish=document.getElementById('sessionFinish');if(finish)new MutationObserver(()=>snapshotCompletedSession()).observe(finish.parentElement||finish,{childList:true,subtree:true});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
