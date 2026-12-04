@@ -294,6 +294,8 @@ window.FORMAExerciseLibrary={
    renderWorkout();updateDashboard();return{ok:true,added};
   }catch(error){state=before;workouts.splice(wi,1,oldWorkout);return{ok:false,added:0,error:error.message};}
  },
+ getFocus(id){const x=byId[id];return x?getExerciseFocus(x.name,x):'';},
+ setFocus(id,focus){const x=byId[id];if(!x||!String(focus||'').trim())return false;const key=normalizeText(x.name),overrides=state.exerciseFocusOverrides||{},previous=overrides[key],customIndex=Array.isArray(state.customExercises)?state.customExercises.findIndex(item=>String(item.id)===String(id)):-1,previousCustomFocus=customIndex>=0?state.customExercises[customIndex].focus:undefined;state.exerciseFocusOverrides={...overrides,[key]:String(focus).trim()};if(customIndex>=0)state.customExercises[customIndex].focus=String(focus).trim();if(!save()){if(previous===undefined)delete state.exerciseFocusOverrides[key];else state.exerciseFocusOverrides[key]=previous;if(customIndex>=0)state.customExercises[customIndex].focus=previousCustomFocus;return false;}renderLibrary();if(typeof window.renderWorkout==='function')window.renderWorkout();if(typeof window.renderProgress==='function')window.renderProgress();return true;},
  getWorkouts:()=>workouts.map((w,wi)=>({index:wi,day:w.day,title:w.title,ex:(w.ex||[]).map((e,ei)=>({index:ei,name:e[0],prescription:e.slice(1)}))}))
 };
 })();

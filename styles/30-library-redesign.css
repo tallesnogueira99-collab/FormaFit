@@ -63,3 +63,7 @@
 #libraryStrengthSection .library-filter-grid .forma-library-fav-inline{align-self:end;min-height:42px}
 #libraryStrengthSection .library-filter-grid .forma-library-selection-controls .btn{white-space:nowrap}
 @media(max-width:650px){#libraryStrengthSection .library-filter-grid .forma-library-selection-controls{grid-column:1/-1;justify-content:space-between}}
+
+.forma-custom-plan-card{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.forma-custom-plan-card .btn{white-space:nowrap;min-height:38px;padding:8px 11px;font-size:11px}
+@media(max-width:620px){.forma-custom-plan-card{align-items:stretch;flex-direction:column}.forma-custom-plan-card .btn{width:100%}}
