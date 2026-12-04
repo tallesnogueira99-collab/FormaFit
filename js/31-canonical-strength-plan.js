@@ -113,7 +113,7 @@ function renderPlans(){
  let host=document.getElementById('formaCanonicalPlans');
  if(!host){host=document.createElement('section');host.id='formaCanonicalPlans';host.className='forma-canonical-plans';section.append(host);}
  ensure();
- const list=state.trainingPlans||[],active=activePlan();
+ const list=(state.trainingPlans||[]).filter(p=>p.status!=='draft'),active=activePlan();
  host.innerHTML='<div class="forma-canonical-head"><div><span class="eyebrow">PLANEJAMENTO OFICIAL</span><h3>Planos de musculação consolidados</h3><p>Uma versão única do seu plano semanal, com dias de treino, descansos, métodos e prescrições.</p></div><span class="forma-canonical-count">'+list.length+'</span></div>'+
  (list.length?'<div class="forma-canonical-grid">'+list.map(p=>'<article class="forma-canonical-card '+(p.id===active?.id?'is-active':'')+'"><div class="forma-canonical-card-top"><strong>'+esc(p.name)+'</strong>'+(p.id===active?.id?'<span>ATIVO</span>':'')+'</div><p>'+esc(p.objective||'Objetivo não informado')+'</p><small>'+(p.schedule||[]).filter(x=>!x.rest&&x.sessionId).length+' dias de treino · '+(p.schedule||[]).filter(x=>x.rest).length+' dias de descanso · revisão '+(p.revision||1)+'</small><div class="forma-canonical-actions">'+(p.id===active?.id?'<button type="button" class="btn secondary" disabled>Plano ativo</button>':'<button type="button" class="btn" data-canonical-activate="'+esc(p.id)+'">Ativar plano</button>')+'<button type="button" class="btn secondary" data-canonical-export="'+esc(p.id)+'">Exportar JSON</button></div></article>').join('')+'</div>':'<p class="forma-canonical-empty">Nenhum plano consolidado ainda. Monte sua semana na aba Treinos e salve uma cópia oficial aqui.</p>');
 }
