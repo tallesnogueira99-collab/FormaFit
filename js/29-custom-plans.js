@@ -5,7 +5,25 @@ if(window.__FORMA_CUSTOM_PLANS_V1__)return;window.__FORMA_CUSTOM_PLANS_V1__=true
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const days=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
 const clone=x=>JSON.parse(JSON.stringify(x));
-function ensure(){state.customTrainingPlans=Array.isArray(state.customTrainingPlans)?state.customTrainingPlans:[];state.cardioPlans=Array.isArray(state.cardioPlans)?state.cardioPlans:[];}
+function ensure(){
+ state.customTrainingPlans=Array.isArray(state.customTrainingPlans)?state.customTrainingPlans:[];
+ state.cardioPlans=Array.isArray(state.cardioPlans)?state.cardioPlans:[];
+ // Migração única: torna as fichas semanais já personalizadas disponíveis na biblioteca.
+ if(!state.customTrainingPlans.length&&Array.isArray(state.generatedWorkoutPlan)&&state.generatedWorkoutPlan.length){
+  const parse=n=>{const m=String(n??'').match(/\d+(?:[.,]\d+)?/);return m?Number(m[0].replace(',','.')):0;};
+  const rest=n=>{const v=parse(n);return /min/i.test(String(n||''))?Math.round(v*60):Math.round(v);};
+  state.generatedWorkoutPlan.forEach((w,day)=>{
+   if(!Array.isArray(w?.ex)||!w.ex.length)return;
+   const methods=state.workoutMethods?.[String(day)]||{},keys=window.FORMAExerciseExecution?.getExerciseKeys?.(day)||[];
+   const exercises=w.ex.map((raw,i)=>{
+    const name=String(raw[0]||''),key=name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),method=methods[key]||{},timed=state.exerciseExecution?.[keys[i]];
+    return {id:'migrated-'+day+'-'+i,name,catalogId:'',muscle:'',sets:parse(raw[1])||3,reps:parse(raw[2])||10,executionType:timed?.type==='time'?'time':'reps',durationSeconds:Number(timed?.durationSeconds)||parse(raw[2])||30,restSeconds:rest(raw[3]),method:method.type||'none',groupId:method.groupId||'',restAfterRound:method.restAfterRound||90,restBetweenStages:method.restBetweenStages||15,prescriptionText:(method.prescriptions||[]).map(p=>p.reps+'@'+p.weight).join('; '),_prescriptions:method.prescriptions||[]};
+   });
+   state.customTrainingPlans.push({id:'strength-plan-'+day,title:w.title||'Treino '+(day+1),sub:w.sub||'',sourceDay:day,exercises,createdAt:Date.now(),updatedAt:Date.now()});
+  });
+  if(state.customTrainingPlans.length&&typeof save==='function')save();
+ }
+}
 function create(){
  const root=$('biblioteca'),tabs=root?.querySelector('.library-modality-tabs');if(!root||!tabs||$('libraryCustomPlansSection'))return;
  const button=document.createElement('button');button.type='button';button.className='library-modality-btn';button.id='libraryCustomPlansTab';button.dataset.libraryModality='plans';
