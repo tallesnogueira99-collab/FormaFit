@@ -30,3 +30,5 @@
 
 .forma-cardio-duration-control{display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:6px}
 .forma-cardio-duration-control select{padding-inline:8px}
+
+.forma-cardio-plan-classification{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}.forma-cardio-plan-classification label{display:grid;gap:5px;font-size:11px;color:var(--muted)}.forma-cardio-plan-classification select{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--text);font:inherit}@media(max-width:480px){.forma-cardio-plan-classification{grid-template-columns:1fr}}
