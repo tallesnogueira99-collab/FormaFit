@@ -3,6 +3,7 @@
 'use strict';
 const $=id=>document.getElementById(id),api=()=>window.FORMAExerciseLibrary,esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),cats=[['musculacao','Musculação'],['mobilidade','Mobilidade'],['alongamento','Alongamento'],['abdominal','Abdominal']],methods=[['none','Tradicional'],['superset','Bi-set'],['triset','Tri-set'],['giant_set','Super-set'],['dropset','Drop-set'],['pyramid_up','Pirâmide crescente'],['pyramid_down','Pirâmide decrescente'],['rest_pause','Rest-pause']];
 let source=null,altSource=null,altItems=[],activeAlt=null,detailReturn=null,configId=null,customModal=null;
+let libraryObserver=null,decoratingLibrary=false;
 function all(){return api()?.getExerciseCatalog()||[]}function plans(){return api()?.getWorkouts()||[]}function label(v){return(cats.find(x=>x[0]===v)||cats[0])[1]}
 function selected(){return Array.isArray(state.libraryStrengthSelection)?state.libraryStrengthSelection:[]}
 function persistSelection(list){const before=JSON.parse(JSON.stringify(state.libraryStrengthSelection||[]));state.libraryStrengthSelection=list;if(!save()){state.libraryStrengthSelection=before;return false;}decorate();return true}
@@ -22,19 +23,39 @@ function toolbar(){
  sec.querySelector('.library-nav').hidden=true;['libReplace','libFavorites','libCompare','libPrepare'].forEach(id=>{if($(id))$(id).hidden=true});
 }
 function decorate(){
- const host=$('exerciseLibraryResults');if(!host)return;const chosen=new Set(selected().map(x=>String(x.id)));
- host.querySelectorAll('.exercise-card').forEach(card=>{
-  const name=card.querySelector('.exercise-card-title h3')?.textContent,item=all().find(x=>x.name===name);if(!item)return;
-  card.classList.toggle('forma-exercise-selected',chosen.has(String(item.id)));
-  let tags=card.querySelector('.exercise-tags');if(tags&&!tags.querySelector('.forma-category-tag')){let t=document.createElement('span');t.className='exercise-tag forma-category-tag';t.textContent=label(item.libraryCategory);tags.append(t)}
-  const actions=card.querySelector('.exercise-card-actions');if(!actions)return;
-  const old=actions.querySelector('[data-draft-add]');if(old)old.remove();
-  let open=actions.querySelector('[data-ex-detail]');if(open){open.textContent='Abrir ficha';open.classList.add('forma-open-exercise');}
-  if(!actions.querySelector('[data-library-personalize]')){let b=document.createElement('button');b.type='button';b.className='btn secondary';b.textContent='Personalizar';b.dataset.libraryPersonalize=item.id;actions.append(b)}
-  if(chosen.has(String(item.id))&&!card.querySelector('.forma-selected-mark')){let m=document.createElement('span');m.className='forma-selected-mark';m.textContent='✓ Selecionado';card.querySelector('.exercise-card-top')?.append(m)}
-  if(!chosen.has(String(item.id)))card.querySelector('.forma-selected-mark')?.remove();
- });
- const count=$('formaLibrarySelectionCount');if(count)count.textContent=chosen.size+' selecionado'+(chosen.size===1?'':'s');
+ const host=$('exerciseLibraryResults');if(!host||decoratingLibrary)return;
+ decoratingLibrary=true;
+ libraryObserver?.disconnect();
+ try{
+  const chosen=new Set(selected().map(x=>String(x.id)));
+  const catalog=all();
+  const byName=new Map(catalog.map(item=>[String(item.name||''),item]));
+  host.querySelectorAll('.exercise-card').forEach(card=>{
+   const name=card.querySelector('.exercise-card-title h3')?.textContent;
+   const item=byName.get(String(name||''));if(!item)return;
+   const id=String(item.id);
+   card.classList.toggle('forma-exercise-selected',chosen.has(id));
+   const tags=card.querySelector('.exercise-tags');
+   if(tags&&!tags.querySelector('.forma-category-tag')){
+    const tag=document.createElement('span');tag.className='exercise-tag forma-category-tag';tag.textContent=label(item.libraryCategory);tags.append(tag);
+   }
+   const actions=card.querySelector('.exercise-card-actions');if(!actions)return;
+   actions.querySelector('[data-draft-add]')?.remove();
+   const open=actions.querySelector('[data-ex-detail]');
+   if(open){open.textContent='Abrir ficha';open.classList.add('forma-open-exercise');}
+   if(!actions.querySelector('[data-library-personalize]')){
+    const button=document.createElement('button');button.type='button';button.className='btn secondary';button.textContent='Personalizar';button.dataset.libraryPersonalize=id;actions.append(button);
+   }
+   const mark=card.querySelector('.forma-selected-mark');
+   if(chosen.has(id)&&!mark){const badge=document.createElement('span');badge.className='forma-selected-mark';badge.textContent='✓ Selecionado';card.querySelector('.exercise-card-top')?.append(badge);}
+   else if(!chosen.has(id))mark?.remove();
+  });
+  const count=$('formaLibrarySelectionCount');
+  if(count)count.textContent=chosen.size+' selecionado'+(chosen.size===1?'':'s');
+ }finally{
+  decoratingLibrary=false;
+  if(libraryObserver&&host.isConnected)libraryObserver.observe(host,{childList:true,subtree:true});
+ }
 }
 function getFocusOptions(current){const base=$('newExerciseFocus');if(!base)return'<option value="">Selecione</option>';return Array.from(base.options).map(o=>'<option value="'+esc(o.value)+'" '+(o.value===current?'selected':'')+'>'+esc(o.textContent)+'</option>').join('')}
 function openPersonalize(id){
@@ -124,7 +145,7 @@ function init(){
   const p=e.target.closest('[data-library-personalize]');if(p){e.preventDefault();e.stopImmediatePropagation();openPersonalize(p.dataset.libraryPersonalize);return}
   const fav=e.target.closest('[data-ex-fav]');if(fav)setTimeout(decorate,0);
  },true);
- new MutationObserver(decorate).observe($('exerciseLibraryResults'),{childList:true,subtree:true});decorate();renderCustomPlans();$('formaCustomStrengthPlans')?.addEventListener('click',e=>{const b=e.target.closest('[data-add-weekly-plan]');if(b)choosePlanDay(b.dataset.addWeeklyPlan)});
+ libraryObserver=new MutationObserver(()=>{if(!decoratingLibrary)decorate();});libraryObserver.observe($('exerciseLibraryResults'),{childList:true,subtree:true});decorate();renderCustomPlans();$('formaCustomStrengthPlans')?.addEventListener('click',e=>{const b=e.target.closest('[data-add-weekly-plan]');if(b)choosePlanDay(b.dataset.addWeeklyPlan)});
  const closeDetail=()=>{detailModal.style.zIndex='';if(detailReturn==='compare'){detailReturn=null;$('exerciseDetailModal').classList.remove('open');$('exerciseDetailModal').setAttribute('aria-hidden','true')}};
  $('closeExerciseDetail').addEventListener('click',closeDetail);$('detailCloseBottom').addEventListener('click',closeDetail);
  $('exerciseDetailModal').addEventListener('click',e=>{if(e.target===detailModal)closeDetail()});
