@@ -272,6 +272,28 @@ window.FORMAExerciseLibrary={
  replaceExerciseInPlan(wi,ei,id){const w=workouts[Number(wi)],current=w?.ex?.[Number(ei)];if(!current||!byId[id])return false;selectedReplacement={wi:Number(wi),ei:Number(ei),current,silent:true};return applyReplacement(id)===true;},
  getFocus(id){const x=byId[id];return x?getExerciseFocus(x.name,x):'';},
  setFocus(id,focus){const x=byId[id];if(!x||!String(focus||'').trim())return false;const key=normalizeText(x.name),overrides=state.exerciseFocusOverrides||{},previous=overrides[key],customIndex=Array.isArray(state.customExercises)?state.customExercises.findIndex(item=>String(item.id)===String(id)):-1,previousCustomFocus=customIndex>=0?state.customExercises[customIndex].focus:undefined;state.exerciseFocusOverrides={...overrides,[key]:String(focus).trim()};if(customIndex>=0)state.customExercises[customIndex].focus=String(focus).trim();if(!save()){if(previous===undefined)delete state.exerciseFocusOverrides[key];else state.exerciseFocusOverrides[key]=previous;if(customIndex>=0)state.customExercises[customIndex].focus=previousCustomFocus;return false;}renderLibrary();if(typeof window.renderWorkout==='function')window.renderWorkout();if(typeof window.renderProgress==='function')window.renderProgress();return true;},
+ addCustomStrengthPlanToDay(planId,day){
+  const plan=(Array.isArray(state.customStrengthPlans)?state.customStrengthPlans:[]).find(p=>String(p.id)===String(planId)),wi=Number(day),w=workouts[wi];if(!plan||!w||!Array.isArray(plan.exercises))return{ok:false,added:0};
+  const before=JSON.parse(JSON.stringify(state)),oldWorkout=JSON.parse(JSON.stringify(w));let added=0;
+  try{
+   state.customWorkouts=state.customWorkouts&&typeof state.customWorkouts==='object'?state.customWorkouts:{};
+   state.workoutMethods=state.workoutMethods&&typeof state.workoutMethods==='object'?state.workoutMethods:{};state.workoutMethods[String(wi)]=state.workoutMethods[String(wi)]||{};
+   const existing=new Set((w.ex||[]).map(e=>normalizeText(e[0])));
+   plan.exercises.forEach(item=>{
+    if(existing.has(normalizeText(item.name)))return;
+    const rest=Math.max(0,Number(item.restSeconds)||0),restText=rest>=60&&rest%60===0?(rest/60)+' min':rest+' s';
+    const ex=[String(item.name),Number(item.sets)+' '+(Number(item.sets)===1?'série':'séries'),item.executionType==='time'?Number(item.durationSeconds)+' s':Number(item.reps)+' reps',restText],index=w.ex.length;
+    w.ex.push(ex);state.customWorkouts[wi+'-'+index]=ex.slice();existing.add(normalizeText(item.name));added++;
+    if(item.method&&item.method!=='none')state.workoutMethods[String(wi)][normalizeText(item.name)]={type:item.method,groupId:item.groupId||'',prescriptions:String(item.prescriptionText||'').split(/[;\\n]+/).map(line=>{const m=line.trim().match(/^(\\d{1,3})\\s*@\\s*(\\d+(?:[.,]\\d+)?)$/);return m?{reps:Number(m[1]),weight:Number(m[2].replace(',','.'))}:null;}).filter(Boolean),restBetweenStages:Number(item.restBetweenStages)||15,restAfterRound:Number(item.restAfterRound)||90};
+   });
+   if(!added)return{ok:true,added:0};
+   const keys=window.FORMAExerciseExecution?.getExerciseKeys?.(wi)||[];state.exerciseExecution=state.exerciseExecution&&typeof state.exerciseExecution==='object'?state.exerciseExecution:{};
+   plan.exercises.forEach(item=>{if(item.executionType==='time'){const index=w.ex.findIndex(e=>normalizeText(e[0])===normalizeText(item.name));if(index>=0&&keys[index])state.exerciseExecution[keys[index]]={type:'time',durationSeconds:Number(item.durationSeconds)||30};}});
+   state.generatedWorkoutPlan=workouts.map(item=>({...item,ex:(item.ex||[]).map(ex=>ex.slice())}));
+   if(!save())throw new Error('Falha ao salvar a ficha semanal.');
+   renderWorkout();updateDashboard();return{ok:true,added};
+  }catch(error){state=before;workouts.splice(wi,1,oldWorkout);return{ok:false,added:0,error:error.message};}
+ },
  getWorkouts:()=>workouts.map((w,wi)=>({index:wi,day:w.day,title:w.title,ex:(w.ex||[]).map((e,ei)=>({index:ei,name:e[0],prescription:e.slice(1)}))}))
 };
 })();
