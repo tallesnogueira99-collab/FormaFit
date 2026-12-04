@@ -151,7 +151,7 @@ function wrapImport(){
   const wrapped=function(raw){
    if(raw?.canonicalPlan&&raw.canonicalPlan.schemaVersion===1){
     const p=clone(raw.canonicalPlan),training=(p.sessions||[]).filter(s=>Array.isArray(s.exercises)&&s.exercises.length);
-    const compat={format:'FORMA_WORKOUT_PLAN',version:1,name:p.name,objective:p.objective,days:training.map(s=>({day:DAYS[s.weekday]||('Dia '+(s.weekday+1)),short:SHORT[s.weekday]||'TRE',title:s.title,subtitle:s.focus,exercises:s.exercises.map(ex=>({name:ex.name,sets:ex.sets,reps:ex.executionType==='time'?1:ex.reps,rest:ex.restSeconds+' s',method:ex.method,groupId:ex.groupId,setPrescription:ex.prescriptions||[],restBetweenStages:ex.restBetweenStages,restAfterRound:ex.restAfterRound,focus:ex.muscle||'Pendente de confirmação'}))}))};
+    const compat={format:'FORMA_WORKOUT_PLAN',version:1,name:p.name,objective:p.objective,days:training.map(s=>({day:DAYS[s.weekday]||('Dia '+(s.weekday+1)),short:SHORT[s.weekday]||'TRE',title:s.title,subtitle:s.focus,exercises:s.exercises.map(ex=>({name:ex.name,sets:ex.sets,reps:ex.executionType==='time'?1:ex.reps,rest:ex.restSeconds+' s',method:ex.method,groupId:ex.groupId,setPrescription:ex.prescriptions||[],restBetweenStages:ex.restBetweenStages,restAfterRound:ex.restAfterRound,focus:ex.muscle||'Não especificado'}))}))};
     const parsed=original(compat);parsed.canonicalPlan=p;return parsed;
    }
    return original.apply(this,arguments);
@@ -160,7 +160,7 @@ function wrapImport(){
  }
  if(typeof window.importWorkoutPlan==='function'&&!window.importWorkoutPlan.__formaCanonicalWrapped){
   const original=window.importWorkoutPlan;
-  const wrapped=function(){const parsed=window.pendingWorkoutImport;const result=original.apply(this,arguments);if(parsed?.canonicalPlan){const before=clone(state);try{const p=clone(parsed.canonicalPlan);p.id='training-plan-import-'+Date.now().toString(36);p.status='active';p.revision=1;p.updatedAt=Date.now();state.trainingPlans=Array.isArray(state.trainingPlans)?state.trainingPlans:[];state.trainingPlans.unshift(p);state.activeTrainingPlanId=p.id;state.planTitle=p.name;applyCanonicalWithoutSave(p);if(!save())throw new Error('Falha ao salvar o plano importado.');renderWorkout?.();renderPlans();}catch(error){state=before;console.error('FORMA: falha ao restaurar detalhes do plano importado',error);alert('O plano foi importado, mas não foi possível restaurar os detalhes avançados. Confira o backup antes de continuar.');}}return result;};
+  const wrapped=function(){const parsed=pendingWorkoutImport;const result=original.apply(this,arguments);if(parsed?.canonicalPlan){const before=clone(state);try{const p=clone(parsed.canonicalPlan);p.id='training-plan-import-'+Date.now().toString(36);p.status='active';p.revision=1;p.updatedAt=Date.now();state.trainingPlans=Array.isArray(state.trainingPlans)?state.trainingPlans:[];state.trainingPlans.unshift(p);state.activeTrainingPlanId=p.id;state.planTitle=p.name;applyCanonicalWithoutSave(p);if(!save())throw new Error('Falha ao salvar o plano importado.');renderWorkout?.();renderPlans();}catch(error){state=before;console.error('FORMA: falha ao restaurar detalhes do plano importado',error);alert('O plano foi importado, mas não foi possível restaurar os detalhes avançados. Confira o backup antes de continuar.');}}return result;};
   wrapped.__formaCanonicalWrapped=true;wrapped.original=original;window.importWorkoutPlan=wrapped;
  }
 }
