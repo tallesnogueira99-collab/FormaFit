@@ -305,7 +305,7 @@ window.FORMAExerciseLibrary={
     w.ex.push(ex);state.customWorkouts[wi+'-'+index]=ex.slice();existing.add(normalizeText(item.name));added++;addedItems.push({item,index});
     if(item.method&&item.method!=='none')state.workoutMethods[String(wi)][normalizeText(item.name)]={type:item.method,groupId:item.groupId||'',prescriptions:String(item.prescriptionText||'').split(/[;\\n]+/).map(line=>{const m=line.trim().match(/^(\\d{1,3})\\s*@\\s*(\\d+(?:[.,]\\d+)?)$/);return m?{reps:Number(m[1]),weight:Number(m[2].replace(',','.'))}:null;}).filter(Boolean),restBetweenStages:Number(item.restBetweenStages)||15,restAfterRound:Number(item.restAfterRound)||90};
    });
-   if(!added)return{ok:true,added:0};
+   if(!added){state.workoutDayTypes=state.workoutDayTypes&&typeof state.workoutDayTypes==='object'?state.workoutDayTypes:{};state.workoutDayTypes[String(wi)]='training';state.selected=wi;if(!save())throw new Error('Falha ao reativar o dia selecionado.');renderWorkout();return{ok:true,added:0};}
    const keys=window.FORMAExerciseExecution?.getExerciseKeys?.(wi)||[];state.exerciseExecution=state.exerciseExecution&&typeof state.exerciseExecution==='object'?state.exerciseExecution:{};
    addedItems.forEach(({item,index})=>{if(item.executionType==='time'&&keys[index])state.exerciseExecution[keys[index]]={type:'time',durationSeconds:Number(item.durationSeconds)||30};});
    state.generatedWorkoutPlan=workouts.map(item=>({...item,ex:(item.ex||[]).map(ex=>ex.slice())}));state.workoutDayTypes=state.workoutDayTypes&&typeof state.workoutDayTypes==='object'?state.workoutDayTypes:{};state.workoutDayTypes[String(wi)]='training';state.selected=wi;
