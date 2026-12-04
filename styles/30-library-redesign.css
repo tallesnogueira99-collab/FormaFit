@@ -67,3 +67,8 @@
 .forma-custom-plan-card{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .forma-custom-plan-card .btn{white-space:nowrap;min-height:38px;padding:8px 11px;font-size:11px}
 @media(max-width:620px){.forma-custom-plan-card{align-items:stretch;flex-direction:column}.forma-custom-plan-card .btn{width:100%}}
+
+#libraryStrengthSection .library-filter-grid .forma-library-selection-inline{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-start;gap:16px;flex-wrap:wrap;padding-top:3px}
+#libraryStrengthSection .library-filter-grid .forma-library-selection-inline .forma-library-fav-inline{min-height:36px}
+#libraryStrengthSection .library-filter-grid .forma-library-selection-inline .forma-library-selection-controls{margin:0;padding:0;border:0;display:flex;align-items:center;gap:8px}
+@media(max-width:650px){#libraryStrengthSection .library-filter-grid .forma-library-selection-inline{grid-column:1/-1;justify-content:space-between;gap:8px;flex-wrap:nowrap}#libraryStrengthSection .library-filter-grid .forma-library-selection-inline .forma-library-selection-controls{flex:1;justify-content:flex-end}#libraryStrengthSection .library-filter-grid .forma-library-selection-inline .forma-library-selection-controls span{display:none}}
