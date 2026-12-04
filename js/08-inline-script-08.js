@@ -17,7 +17,9 @@
   {name:'Natação contínua',type:'Natação',category:'steady',sub:'Contínuo · aquático',duration:20,intensity:'Moderado',effort:5,format:'continuous',impact:'Baixo impacto',desc:'Nade em ritmo sustentável, respeitando sua técnica e segurança.'},
   {name:'Corda em intervalos',type:'Corda',category:'interval',sub:'Intervalado · alta intensidade',duration:12,intensity:'Vigoroso',effort:7,format:'interval',workSeconds:30,recoverySeconds:45,impact:'Alto impacto',desc:'Blocos curtos de corda alternados com recuperação.'},
   {name:'Pedalada ao ar livre',type:'Bicicleta ao ar livre',category:'outdoor',sub:'Contínuo · ao ar livre',duration:40,intensity:'Moderado',effort:5,format:'continuous',impact:'Baixo impacto',desc:'Planeje um percurso seguro e ajuste o ritmo às condições do trajeto.'},
-  {name:'Corrida intervalada',type:'Corrida',category:'interval',sub:'Intervalado · corrida',duration:20,intensity:'Vigoroso',effort:7,format:'interval',workSeconds:60,recoverySeconds:90,impact:'Alto impacto',desc:'Alterne períodos de corrida mais intensa e recuperação leve.'}
+  {name:'Corrida intervalada',type:'Corrida',category:'interval',sub:'Intervalado · corrida',duration:20,intensity:'Vigoroso',effort:7,format:'interval',workSeconds:60,recoverySeconds:90,impact:'Alto impacto',desc:'Alterne períodos de corrida mais intensa e recuperação leve.'},
+  {name:'Caminhada progressiva',type:'Caminhada',planType:'progressive',impactLevel:'low',category:'progressive',sub:'Progressivo · baixo impacto',duration:24,intensity:'Moderado',effort:5,format:'progressive',impact:'Baixo impacto',desc:'Aumente gradualmente o esforço em blocos, sem precisar correr.'},
+  {name:'Circuito cardiovascular de baixo impacto',type:'Cardio combinado',planType:'circuit',impactLevel:'low',category:'circuit',sub:'Circuito · aparelhos',duration:18,intensity:'Moderado',effort:5,format:'circuit',impact:'Baixo impacto',desc:'Alterne estações de bicicleta, elíptico e remo em blocos curtos.'}
  ];
  function toStructuredPlan(p){
   if(Number(p?.structureVersion)>=1&&Array.isArray(p.steps))return {...p,schemaVersion:2,structureVersion:2};
@@ -28,6 +30,11 @@
    let remaining=main,cycle=1;const work=Math.max(15,Number(p.workSeconds)||60),recovery=Math.max(15,Number(p.recoverySeconds)||90);
    while(remaining>0){const w=Math.min(work,remaining);steps.push({name:'Esforço '+cycle,modality:type,durationSeconds:w,targetRpe:effort,parameters:{}});remaining-=w;if(remaining>0){const rest=Math.min(recovery,remaining);steps.push({name:'Recuperação '+cycle,modality:type,durationSeconds:rest,targetRpe:Math.max(3,effort-3),parameters:{}});remaining-=rest;}cycle++;}
    if(cool)steps.push({name:'Desaquecimento',modality:type,durationSeconds:cool,targetRpe:3,parameters:{}});
+  }else if(p.format==='progressive'){
+   const blocks=[.25,.25,.25,.25],names=['Adaptação','Progressão 1','Progressão 2','Ritmo final'];blocks.forEach((fraction,i)=>steps.push({name:names[i],modality:type,durationSeconds:Math.floor(total*fraction),targetRpe:Math.min(8,Math.max(3,effort-2+i)),parameters:{}}));
+   const used=steps.reduce((n,s)=>n+s.durationSeconds,0);steps[steps.length-1].durationSeconds+=total-used;
+  }else if(p.format==='circuit'){
+   const stations=[['Bicicleta ergométrica','Estação 1'],['Elíptico','Estação 2'],['Remo','Estação 3']];stations.forEach(([modality,name])=>steps.push({name,modality,durationSeconds:Math.floor(total/3),targetRpe:effort,parameters:{}}));steps[2].durationSeconds+=total-steps.reduce((n,s)=>n+s.durationSeconds,0);
   }else steps.push({name:'Ritmo contínuo',modality:type,durationSeconds:total,targetRpe:effort,parameters:{}});
   return {...p,schemaVersion:2,structureVersion:2,protocol:p.format||'continuous',format:p.format||'continuous',steps};
  }
@@ -50,7 +57,7 @@
  }
  function equipmentOf(p){
   const source=Array.isArray(p.steps)&&p.steps.length?p.steps.map(s=>s.modality):[p.type||p.modality||''];
-  const map=v=>{const s=String(v||'').toLocaleLowerCase('pt-BR');if(/esteira|caminhada|corrida/.test(s))return 'Esteira';if(/bicicleta ergométrica/.test(s))return 'Bicicleta ergométrica';if(/bicicleta ao ar livre/.test(s))return 'Bicicleta ao ar livre';if(/elíptico/.test(s))return 'Elíptico';if(/escada/.test(s))return 'Escada';if(/remo/.test(s))return 'Remo';if(/natação/.test(s))return 'Natação';if(/corda/.test(s))return 'Corda';if(/fitdance/.test(s))return 'FitDance';if(/outra/.test(s))return 'Outro';return 'Sem equipamento';};
+  const map=v=>{const s=String(v||'').toLocaleLowerCase('pt-BR');if(/esteira/.test(s))return 'Esteira';if(/caminhada|corrida/.test(s))return 'Sem equipamento';if(/bicicleta ergométrica/.test(s))return 'Bicicleta ergométrica';if(/bicicleta ao ar livre/.test(s))return 'Bicicleta ao ar livre';if(/elíptico/.test(s))return 'Elíptico';if(/escada/.test(s))return 'Escada';if(/remo/.test(s))return 'Remo';if(/natação/.test(s))return 'Natação';if(/corda/.test(s))return 'Corda';if(/fitdance/.test(s))return 'FitDance';if(/outra/.test(s))return 'Outro';return 'Sem equipamento';};
   return [...new Set(source.map(map))];
  }
  function planKind(p){
@@ -110,5 +117,5 @@
 
  if(state.cardioActiveSession){showLive();renderLive();if(state.cardioActiveSession.running){ensureTicker();requestCardioWakeLock();}}
  ensureLibraryControls();renderDays();renderLibrary();
-  window.FORMA_CardioWeekly={refresh:renderDays};
+  window.renderCardioLibrary=renderLibrary;window.FORMA_CardioWeekly={refresh:renderDays,refreshLibrary:renderLibrary};
 })();
