@@ -42,7 +42,7 @@ function fingerprint(plan){try{return JSON.stringify({name:plan.name,objective:p
 function activePlan(){ensure();return state.trainingPlans.find(p=>p.id===state.activeTrainingPlanId)||null;}
 function migrate(){
  ensure();let migrated=false;
- if(state.trainingPlans.length){if(!state.activeTrainingPlanId||!state.trainingPlans.some(p=>p.id===state.activeTrainingPlanId)){const active=state.trainingPlans.find(p=>p.status==='active')||state.trainingPlans[0];state.activeTrainingPlanId=active?.id||'';migrated=true;}return migrated;}
+ if(state.trainingPlans.length){const pointed=state.trainingPlans.find(p=>p.id===state.activeTrainingPlanId);if(!pointed||pointed.status==='draft'){const active=state.trainingPlans.find(p=>p.status==='active'&&p.status!=='draft')||state.trainingPlans.find(p=>p.status!=='draft');state.activeTrainingPlanId=active?.id||'';migrated=true;}return migrated;}
  const hasPlan=workouts.some(w=>(w.ex||[]).length)||Array.isArray(state.generatedWorkoutPlan)&&state.generatedWorkoutPlan.length;
  if(!hasPlan)return migrated;
  const plan=currentPlan(String(state.planTitle||'Plano atual do FORMA').trim()||'Plano atual do FORMA');
