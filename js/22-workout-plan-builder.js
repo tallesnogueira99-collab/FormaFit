@@ -207,7 +207,7 @@ function commitLibraryPlan(){
   const now=Date.now(),plan={id:'strength-custom-'+now.toString(36),title:String(draft.title).trim(),sub:String(draft.sub||'').trim(),exercises:clone(draft.exercises).map(x=>({...x,_prescriptions:x._prescriptions||[]})),createdAt:now,updatedAt:now};
   state.customStrengthPlans.unshift(plan);state.customStrengthPlans=state.customStrengthPlans.slice(0,100);delete state.libraryPlanDraft;state.libraryStrengthSelection=[];
   if(!save())throw new Error('Falha ao salvar o plano.');
-  closeBuilder(true);window.FORMAExerciseLibraryUI?.refreshCustomPlans?.();alert('Plano de treino salvo na Biblioteca.');
+  closeBuilder(true);window.FORMAExerciseLibraryUI?.refreshSelection?.();window.FORMAExerciseLibraryUI?.refreshCustomPlans?.();alert('Plano de treino salvo na Biblioteca.');
  }catch(error){state=before;alert('Não foi possível salvar o plano. '+(error?.message||''));}
 }
 
