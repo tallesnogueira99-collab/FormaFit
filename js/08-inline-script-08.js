@@ -48,11 +48,44 @@
   if(!items.length){root.innerHTML=`<div class="cardio-empty">${rest?'Dia marcado como descanso. Você pode adicionar atividades mesmo assim.':'Nenhum exercício planejado para '+dayNames[selectedDay].toLowerCase()+'. Adicione uma configuração atual ou escolha um treino da biblioteca.'}</div>`;return;}
   root.innerHTML=items.map((p,i)=>`<article class="cardio-plan-exercise"><div><strong>${esc(p.name||p.type||'Treino cardiovascular')}</strong><small>${esc(p.type||'Cardio')} · ${p.format==='free'?'Livre':Math.round(Number(p.duration)||20)+' min'} · ${esc(p.intensity||'Moderado')} · ${esc(p.format==='interval'?'Intervalado':p.format==='free'?'Livre':'Contínuo')}</small></div><div class="cardio-plan-exercise-actions"><button class="btn secondary" type="button" data-week-use="${i}">Editar</button><button class="btn" type="button" data-week-start="${i}">▶ Iniciar</button><button class="btn ghost" type="button" data-week-remove="${i}" aria-label="Remover ${esc(p.name||p.type)}">Remover</button></div></article>`).join('');
  }
+ function equipmentOf(p){
+  const source=Array.isArray(p.steps)&&p.steps.length?p.steps.map(s=>s.modality):[p.type||p.modality||''];
+  const map=v=>{const s=String(v||'').toLocaleLowerCase('pt-BR');if(/esteira|caminhada|corrida/.test(s))return 'Esteira';if(/bicicleta ergométrica/.test(s))return 'Bicicleta ergométrica';if(/bicicleta ao ar livre/.test(s))return 'Bicicleta ao ar livre';if(/elíptico/.test(s))return 'Elíptico';if(/escada/.test(s))return 'Escada';if(/remo/.test(s))return 'Remo';if(/natação/.test(s))return 'Natação';if(/corda/.test(s))return 'Corda';if(/fitdance/.test(s))return 'FitDance';if(/outra/.test(s))return 'Outro';return 'Sem equipamento';};
+  return [...new Set(source.map(map))];
+ }
+ function planKind(p){
+  const raw=String(p.planType||p.trainingType||'').toLocaleLowerCase('pt-BR');
+  if(/circuit/.test(raw))return 'circuit';if(/progress/.test(raw))return 'progressive';if(/interval|hiit/.test(raw))return 'interval';
+  const names=(p.steps||[]).map(s=>String(s.name||'')).join(' ').toLocaleLowerCase('pt-BR');
+  if(/circuit/.test(names))return 'circuit';if(/progress|rampa/.test(names))return 'progressive';if(/esforço|recupera|interval/.test(names)||p.format==='interval')return 'interval';
+  return 'continuous';
+ }
+ function impactOf(p){
+  const v=String(p.impactLevel||'').toLocaleLowerCase('pt-BR');if(/alto|high/.test(v))return 'high';if(/baixo|low/.test(v))return 'low';
+  return /corrida|corda/i.test(String(p.type||'')+' '+(p.steps||[]).map(s=>s.modality).join(' '))?'high':'low';
+ }
+ function ensureLibraryControls(){
+  const filters=document.querySelector('.cardio-library-filters');if(!filters||filters.dataset.v3Ready)return;filters.dataset.v3Ready='1';
+  filters.innerHTML='<div class="cardio-library-search"><div class="field"><label for="cardioLibrarySearch">Buscar plano</label><input id="cardioLibrarySearch" type="search" placeholder="Buscar por nome ou modalidade"></div><label class="cardio-week-target">Adicionar ao dia<select id="cardioLibraryTargetDay">'+dayNames.map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('')+'</select></label></div><div class="cardio-library-filter-grid"><div class="field"><label for="cardioLibraryCategory">Tipo</label><select id="cardioLibraryCategory"><option value="all">Todos</option><option value="continuous">Contínuo</option><option value="interval">Intervalado</option><option value="progressive">Progressivo</option><option value="circuit">Circuito</option></select></div><div class="field"><label for="cardioLibraryImpact">Impacto</label><select id="cardioLibraryImpact"><option value="all">Todos</option><option value="low">Baixo impacto</option><option value="high">Alto impacto</option></select></div><div class="field"><label for="cardioLibraryEquipment">Equipamento</label><select id="cardioLibraryEquipment"><option value="all">Todos os equipamentos</option></select><small class="cardio-filter-hint">Favoritos e mais utilizados aparecem primeiro.</small></div><div class="field"><label for="cardioLibraryStyle">Estilo</label><select id="cardioLibraryStyle"><option value="all">Todos</option><option value="standard">Padrão</option><option value="custom">Personalizado</option></select></div></div><div class="cardio-library-results-meta"><strong id="cardioLibraryCount">Planos</strong><span>Os filtros podem ser combinados.</span></div>';
+  $('cardioLibrarySearch')?.addEventListener('input',renderLibrary);['cardioLibraryCategory','cardioLibraryImpact','cardioLibraryEquipment','cardioLibraryStyle'].forEach(id=>$(id)?.addEventListener('change',renderLibrary));
+ }
+ function equipmentOptions(){
+  state.cardioEquipmentFavorites=Array.isArray(state.cardioEquipmentFavorites)?state.cardioEquipmentFavorites:[];state.cardioEquipmentUsage=state.cardioEquipmentUsage&&typeof state.cardioEquipmentUsage==='object'?state.cardioEquipmentUsage:{};
+  const all=[...cardioCatalog,...(Array.isArray(state.cardioPlans)?state.cardioPlans:[])],values=[...new Set(all.flatMap(equipmentOf))];
+  values.sort((a,b)=>Number(state.cardioEquipmentFavorites.includes(b))-Number(state.cardioEquipmentFavorites.includes(a))||(Number(state.cardioEquipmentUsage[b])||0)-(Number(state.cardioEquipmentUsage[a])||0)||a.localeCompare(b,'pt-BR'));
+  const select=$('cardioLibraryEquipment'),current=select?.value||'all';if(!select)return;select.innerHTML='<option value="all">Todos os equipamentos</option>'+values.map(v=>'<option value="'+esc(v)+'">'+(state.cardioEquipmentFavorites.includes(v)?'★ ':'')+esc(v)+'</option>').join('');select.value=values.includes(current)?current:'all';
+ }
  function renderLibrary(){
-  const root=$('cardioLibraryGrid');if(!root)return;
-  const cat=$('cardioLibraryCategory')?.value||'all',q=($('cardioLibrarySearch')?.value||'').trim().toLocaleLowerCase('pt-BR');
-  const items=cardioCatalog.filter(x=>(cat==='all'||x.category===cat)&&(!q||`${x.name} ${x.type} ${x.sub} ${x.desc}`.toLocaleLowerCase('pt-BR').includes(q)));
-  root.innerHTML=items.length?items.map((p,i)=>`<article class="cardio-library-item"><div class="eyebrow">${esc(p.impact)}</div><h4>${esc(p.name)}</h4><p>${esc(p.desc)}</p><p><strong>${p.duration} min</strong> · ${esc(p.sub)}</p><div class="cardio-library-item-actions"><button class="btn secondary" type="button" data-library-use="${cardioCatalog.indexOf(p)}">Personalizar</button><button class="btn" type="button" data-library-add="${cardioCatalog.indexOf(p)}">＋ Plano semanal</button></div></article>`).join(''):'<div class="cardio-empty">Nenhum treino encontrado. Tente outro termo ou tipo.</div>';
+  const root=$('cardioLibraryGrid');if(!root)return;ensureLibraryControls();equipmentOptions();
+  const kind=$('cardioLibraryCategory')?.value||'all',impact=$('cardioLibraryImpact')?.value||'all',equipment=$('cardioLibraryEquipment')?.value||'all',style=$('cardioLibraryStyle')?.value||'all',q=($('cardioLibrarySearch')?.value||'').trim().toLocaleLowerCase('pt-BR');
+  const standards=cardioCatalog.map((p,i)=>({...p,_style:'standard',_kind:planKind(p),_impact:impactOf(p),_equipment:equipmentOf(p),_catalogIndex:i}));
+  const customs=(Array.isArray(state.cardioPlans)?state.cardioPlans:[]).map(p=>({...p,_style:'custom',_kind:planKind(p),_impact:impactOf(p),_equipment:equipmentOf(p)}));
+  const items=[...standards,...customs].filter(p=>(kind==='all'||p._kind===kind)&&(impact==='all'||p._impact===impact)&&(equipment==='all'||p._equipment.includes(equipment))&&(style==='all'||p._style===style)&&(!q||[p.name,p.type,p.sub,p.desc,...p._equipment].join(' ').toLocaleLowerCase('pt-BR').includes(q)));
+  const count=$('cardioLibraryCount');if(count)count.textContent=items.length+' plano(s)';
+  root.innerHTML=items.length?items.map(p=>{
+   const custom=p._style==='custom',id=String(p.id||''),idx=p._catalogIndex,equip=p._equipment,kindLabel={continuous:'Contínuo',interval:'Intervalado',progressive:'Progressivo',circuit:'Circuito'}[p._kind],impactLabel=p._impact==='low'?'Baixo impacto':'Alto impacto',fav=equip[0]||'Sem equipamento';
+   return '<article class="cardio-library-item '+(custom?'is-custom':'is-standard')+'"><div class="cardio-library-item-top"><span class="eyebrow">'+(custom?'PERSONALIZADO':'PADRÃO')+'</span><span class="cardio-library-kind">'+kindLabel+'</span></div><h4>'+esc(p.name||p.type||'Plano cardiovascular')+'</h4><p>'+esc(p.desc||p.description||'Plano cardiovascular salvo no seu perfil.')+'</p><p class="cardio-library-item-meta"><strong>'+(p.duration||Math.ceil((p.steps||[]).reduce((n,s)=>n+(Number(s.durationSeconds)||0),0)/60)||'—')+' min</strong> · '+impactLabel+' · '+esc(equip.join(', '))+'</p><div class="cardio-library-item-actions">'+(custom?'<button class="btn secondary" type="button" data-custom-edit="'+esc(id)+'">Editar</button><button class="btn secondary" type="button" data-custom-start="'+esc(id)+'">Iniciar</button>':'<button class="btn secondary" type="button" data-library-use="'+idx+'">Personalizar</button>')+'<button class="btn" type="button" data-library-add="'+(custom?'custom:'+esc(id):idx)+'">＋ Plano semanal</button></div><button type="button" class="cardio-equipment-fav" data-equipment-fav="'+esc(fav)+'" aria-pressed="'+String(state.cardioEquipmentFavorites.includes(fav))+'">'+(state.cardioEquipmentFavorites.includes(fav)?'★ Equipamento favorito':'☆ Favoritar equipamento')+'</button></article>';
+  }).join(''):'<div class="cardio-empty">Nenhum plano corresponde a esses filtros. Tente remover um critério ou escolher outra modalidade.</div>';
  }
  function applyLibraryPlan(p){const plan=toStructuredPlan({...p,goal:'custom'});window.FORMA_CardioBuilder?.open(plan);$('cardioWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'});}
  $('cardioWeekdayTabs')?.addEventListener('click',e=>{const b=e.target.closest('[data-cardio-day]');if(!b)return;selectedDay=Number(b.dataset.cardioDay);renderDays();});
@@ -65,12 +98,17 @@
   if(del){const i=Number(del.dataset.weekRemove);if(Number.isInteger(i)&&confirm('Remover este exercício do plano semanal?')){dayItems().splice(i,1);safeSave();renderDays();}}
  });
  $('cardioLibraryGrid')?.addEventListener('click',e=>{
-  const use=e.target.closest('[data-library-use]'),add=e.target.closest('[data-library-add]');
-  if(use){const p=cardioCatalog[Number(use.dataset.libraryUse)];if(p)applyLibraryPlan(p);return;}
-  if(add){const p=cardioCatalog[Number(add.dataset.libraryAdd)];if(!p)return;dayItems().push({...toStructuredPlan({...p,goal:'custom'}),id:'cardioweek_'+Date.now().toString(36),name:p.name,goal:'custom'});week().restDays=(week().restDays||[]).filter(d=>d!==selectedDay);safeSave();renderDays();}
+  const fav=e.target.closest('[data-equipment-fav]'),use=e.target.closest('[data-library-use]'),add=e.target.closest('[data-library-add]'),edit=e.target.closest('[data-custom-edit]'),start=e.target.closest('[data-custom-start]');
+  if(fav){const name=fav.dataset.equipmentFav;state.cardioEquipmentFavorites=Array.isArray(state.cardioEquipmentFavorites)?state.cardioEquipmentFavorites:[];state.cardioEquipmentFavorites=state.cardioEquipmentFavorites.includes(name)?state.cardioEquipmentFavorites.filter(x=>x!==name):[...state.cardioEquipmentFavorites,name];safeSave();renderLibrary();return;}
+  if(edit){const p=(state.cardioPlans||[]).find(x=>String(x.id)===edit.dataset.customEdit);if(p)window.FORMA_CardioBuilder?.open(p);return;}
+  if(start){const p=(state.cardioPlans||[]).find(x=>String(x.id)===start.dataset.customStart);if(p)window.FORMA_CardioRuntime?.startSession?.(p);return;}
+  if(use){const p=cardioCatalog[Number(use.dataset.libraryUse)];if(p){trackEquipment(p);applyLibraryPlan(p);}return;}
+  if(add){const raw=add.dataset.libraryAdd,isCustom=raw.startsWith('custom:'),p=isCustom?(state.cardioPlans||[]).find(x=>String(x.id)===raw.slice(7)):cardioCatalog[Number(raw)];if(!p)return;const day=Number($('cardioLibraryTargetDay')?.value??selectedDay),copy=JSON.parse(JSON.stringify(toStructuredPlan({...p,goal:'custom'})));copy.id='cardioweek_'+Date.now().toString(36);copy.libraryPlanId=isCustom?String(p.id):undefined;copy.name=p.name||p.type||'Plano cardiovascular';dayItemsFor(day).push(copy);week().restDays=(week().restDays||[]).filter(d=>d!==day);trackEquipment(p);safeSave();selectedDay=day;renderDays();}
  });
- $('cardioLibraryCategory')?.addEventListener('change',renderLibrary);$('cardioLibrarySearch')?.addEventListener('input',renderLibrary);
+ function dayItemsFor(day){week().days=week().days||{};week().days[day]=Array.isArray(week().days[day])?week().days[day]:[];return week().days[day];}
+ function trackEquipment(p){state.cardioEquipmentUsage=state.cardioEquipmentUsage&&typeof state.cardioEquipmentUsage==='object'?state.cardioEquipmentUsage:{};equipmentOf(p).forEach(x=>state.cardioEquipmentUsage[x]=(Number(state.cardioEquipmentUsage[x])||0)+1);}
+
  if(state.cardioActiveSession){showLive();renderLive();if(state.cardioActiveSession.running){ensureTicker();requestCardioWakeLock();}}
- renderDays();renderLibrary();
+ ensureLibraryControls();renderDays();renderLibrary();
   window.FORMA_CardioWeekly={refresh:renderDays};
 })();
