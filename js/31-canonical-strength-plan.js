@@ -41,12 +41,12 @@ function currentPlan(name){
 function fingerprint(plan){try{return JSON.stringify({name:plan.name,objective:plan.objective,sessions:plan.sessions,schedule:plan.schedule});}catch(_){return ''}}
 function activePlan(){ensure();return state.trainingPlans.find(p=>p.id===state.activeTrainingPlanId)||null;}
 function migrate(){
- ensure();
- if(state.trainingPlans.length){if(!state.activeTrainingPlanId||!state.trainingPlans.some(p=>p.id===state.activeTrainingPlanId)){const active=state.trainingPlans.find(p=>p.status==='active')||state.trainingPlans[0];state.activeTrainingPlanId=active?.id||'';}return;}
+ ensure();let migrated=false;
+ if(state.trainingPlans.length){if(!state.activeTrainingPlanId||!state.trainingPlans.some(p=>p.id===state.activeTrainingPlanId)){const active=state.trainingPlans.find(p=>p.status==='active')||state.trainingPlans[0];state.activeTrainingPlanId=active?.id||'';migrated=true;}return migrated;}
  const hasPlan=workouts.some(w=>(w.ex||[]).length)||Array.isArray(state.generatedWorkoutPlan)&&state.generatedWorkoutPlan.length;
- if(!hasPlan)return;
+ if(!hasPlan)return migrated;
  const plan=currentPlan(String(state.planTitle||'Plano atual do FORMA').trim()||'Plano atual do FORMA');
- plan.migratedFromLegacy=true;state.trainingPlans.push(plan);state.activeTrainingPlanId=plan.id;
+ plan.migratedFromLegacy=true;state.trainingPlans.push(plan);state.activeTrainingPlanId=plan.id;migrated=true;return migrated;
 }
 function syncActiveFromRuntime(){
  const plan=activePlan();if(!plan||state.sessionActive)return;
@@ -171,7 +171,7 @@ function applyCanonicalWithoutSave(plan){
  state.generatedWorkoutPlan=workouts.map(w=>({...w,ex:w.ex.map(x=>x.slice())}));
 }
 function boot(){
- ensure();migrate();wrapPersistence();wrapExport();wrapImport();renderPlans();wireLibrary();addWeekSaveButton();
+ ensure();const migrated=migrate();wrapPersistence();wrapExport();wrapImport();if(migrated)save();renderPlans();wireLibrary();addWeekSaveButton();
  const section=document.getElementById('libraryStrengthSection');if(section)new MutationObserver(()=>{renderPlans();}).observe(section,{childList:true,subtree:false});
  const week=document.getElementById('weekButtons');if(week)new MutationObserver(()=>addWeekSaveButton()).observe(week,{childList:true});
 }
