@@ -13,7 +13,7 @@ function toolbar(){
  filters.before(bar);
  let type=$('exerciseTypeFilter');type.innerHTML='<option value="">Todas as categorias</option>'+cats.map(x=>'<option value="'+x[0]+'">'+x[1]+'</option>').join('');
  const fav=document.createElement('label');fav.className='forma-library-fav-inline';fav.innerHTML='<input type="checkbox" id="formaLibraryFavorites"><span>☆ Favoritos</span>';filters.querySelector('.library-filter-grid')?.append(fav);
- const controls=document.createElement('div');controls.className='forma-library-selection-controls';controls.innerHTML='<span id="formaLibrarySelectionCount">0 selecionados</span><button type="button" class="btn ghost" id="formaLibraryClearSelection">Cancelar seleções</button>';filters.append(controls);
+ const controls=document.createElement('div');controls.className='forma-library-selection-controls';controls.innerHTML='<span id="formaLibrarySelectionCount">0 selecionados</span><button type="button" class="btn ghost" id="formaLibraryClearSelection">Cancelar seleções</button>';filters.querySelector('.library-filter-grid')?.append(controls);
  let hint=filters.querySelector('.library-results-head span');if(hint)hint.textContent='Abra a ficha ou personalize cada exercício antes de selecioná-lo para um novo plano.';
  $('formaLibraryBuild').onclick=()=>{const list=selected();if(!list.length){alert('Selecione e personalize pelo menos um exercício antes de montar o plano.');return;}window.FORMAWorkoutBuilder?.openLibraryPlan?.(list.map(x=>({...x,catalogId:x.id,name:all().find(a=>String(a.id)===String(x.id))?.name||x.name,muscle:x.muscle||''})));};
  $('formaLibraryFavorites').onchange=e=>api().setFavoritesOnly(e.target.checked);
