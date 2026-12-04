@@ -307,7 +307,7 @@ window.FORMAExerciseLibrary={
    if(!added)return{ok:true,added:0};
    const keys=window.FORMAExerciseExecution?.getExerciseKeys?.(wi)||[];state.exerciseExecution=state.exerciseExecution&&typeof state.exerciseExecution==='object'?state.exerciseExecution:{};
    addedItems.forEach(({item,index})=>{if(item.executionType==='time'&&keys[index])state.exerciseExecution[keys[index]]={type:'time',durationSeconds:Number(item.durationSeconds)||30};});
-   state.generatedWorkoutPlan=workouts.map(item=>({...item,ex:(item.ex||[]).map(ex=>ex.slice())}));
+   state.generatedWorkoutPlan=workouts.map(item=>({...item,ex:(item.ex||[]).map(ex=>ex.slice())}));state.selected=wi;
    if(!save())throw new Error('Falha ao salvar a ficha semanal.');
    renderWorkout();updateDashboard();return{ok:true,added};
   }catch(error){state=before;workouts.splice(wi,1,oldWorkout);return{ok:false,added:0,error:error.message};}
