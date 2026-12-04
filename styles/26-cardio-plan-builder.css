@@ -27,3 +27,6 @@
 .forma-cardio-stage header>strong{margin-right:auto}
 .forma-cardio-stage header button[data-act="duplicate"]{font-size:10px;padding:6px 8px}
 @media(max-width:620px){.forma-cardio-template-tools,.forma-cardio-stage-tools{grid-template-columns:1fr}.forma-cardio-repeat{grid-template-columns:minmax(0,1fr) auto}.forma-cardio-repeat label{grid-column:1/-1}.forma-cardio-template-tools .btn{width:100%}.forma-cardio-stage header{flex-wrap:wrap}.forma-cardio-stage header>strong{margin-right:auto}}
+
+.forma-cardio-duration-control{display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:6px}
+.forma-cardio-duration-control select{padding-inline:8px}
