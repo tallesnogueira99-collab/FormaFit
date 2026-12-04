@@ -18,6 +18,7 @@ jobs:
         run: |
           set -euo pipefail
           node --check js/31-canonical-strength-plan.js
+          node --check js/32-canonical-plan-integration.js
           node --check js/22-workout-plan-builder.js
           node --check js/30-library-redesign.js
           node --check js/02-inline-script-02.js
