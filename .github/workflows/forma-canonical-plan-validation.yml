@@ -1,0 +1,25 @@
+name: FORMA canonical plan validation
+on:
+  push:
+    branches: [fix/library-four-blocks]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1636f4a6c7d5e2b3c9e3a8c0d # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Validate JavaScript syntax
+        run: |
+          set -euo pipefail
+          node --check js/31-canonical-strength-plan.js
+          node --check js/22-workout-plan-builder.js
+          node --check js/30-library-redesign.js
+          node --check js/02-inline-script-02.js
+          node --check js/03-inline-script-03.js
+          node --check sw.js
