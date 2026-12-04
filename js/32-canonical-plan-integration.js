@@ -132,17 +132,18 @@ function snapshotCompletedSession(){
  button.dataset.formaSnapshotBound='1';
  button.addEventListener('click',()=>{const sessionId=String(state.sessionId||'');if(!sessionId)return;const plan=active();const day=Number(state.sessionDay),slot=plan?.schedule?.find(x=>Number(x.weekday)===day),session=plan?.sessions?.find(x=>x.id===slot?.sessionId);const snapshot=plan&&session?{planId:plan.id,planName:plan.name,planRevision:plan.revision,sessionId:session.id,sessionTitle:session.title,objective:plan.objective,exercises:clone(session.exercises)}:null;if(!snapshot)return;setTimeout(()=>{const record=(state.sessionHistory||[]).find(x=>String(x.id)===sessionId);if(record&&!record.canonicalPlanSnapshot){record.canonicalPlanSnapshot=snapshot;window.save?.();}},0);},{capture:true});
 }
+function addActivePdfButton(){const card=document.querySelector('#formaCanonicalPlans .forma-canonical-card.is-active');if(!card||card.querySelector('[data-canonical-pdf]'))return;const id=state.activeTrainingPlanId;if(!id)return;const actions=card.querySelector('.forma-canonical-actions');if(actions){const button=document.createElement('button');button.type='button';button.className='btn secondary';button.dataset.canonicalPdf=id;button.textContent='Exportar PDF';actions.append(button);}}
 function wire(){
  const section=document.getElementById('libraryStrengthSection');
  if(section&&!section.dataset.formaStandaloneWired){section.dataset.formaStandaloneWired='1';section.addEventListener('click',e=>{
   const add=e.target.closest('[data-plan-add]');if(add){const select=section.querySelector('[data-plan-weekday="'+CSS.escape(add.dataset.planAdd)+'"]');if(!select?.value){alert('Escolha o dia da semana antes de adicionar.');return;}addToWeek(add.dataset.planAdd,select.value);return;}
   const json=e.target.closest('[data-plan-json]');if(json){const p=state.trainingPlans.find(x=>x.id===json.dataset.planJson);if(p)exportJSON(p);return;}
-  const pdf=e.target.closest('[data-plan-pdf]');if(pdf){const p=state.trainingPlans.find(x=>x.id===pdf.dataset.planPdf);if(p)exportPDF(p);}
+  const pdf=e.target.closest('[data-plan-pdf]');if(pdf){const p=state.trainingPlans.find(x=>x.id===pdf.dataset.planPdf);if(p)exportPDF(p);return;}const canonicalPdf=e.target.closest('[data-canonical-pdf]');if(canonicalPdf){const p=state.trainingPlans.find(x=>x.id===canonicalPdf.dataset.canonicalPdf);if(p)exportPDF(p);}
  });}
 }
 function boot(){
- ensure();syncLibraryPlans();wrapSave();render();wire();snapshotCompletedSession();
- const section=document.getElementById('libraryStrengthSection');if(section)new MutationObserver(()=>{render();wire();}).observe(section,{childList:true,subtree:false});
+ ensure();syncLibraryPlans();wrapSave();render();wire();addActivePdfButton();snapshotCompletedSession();
+ const section=document.getElementById('libraryStrengthSection');if(section)new MutationObserver(()=>{render();wire();addActivePdfButton();}).observe(section,{childList:true,subtree:false});
  const finish=document.getElementById('sessionFinish');if(finish)new MutationObserver(()=>snapshotCompletedSession()).observe(finish.parentElement||finish,{childList:true,subtree:true});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
