@@ -278,17 +278,17 @@ window.FORMAExerciseLibrary={
   try{
    state.customWorkouts=state.customWorkouts&&typeof state.customWorkouts==='object'?state.customWorkouts:{};
    state.workoutMethods=state.workoutMethods&&typeof state.workoutMethods==='object'?state.workoutMethods:{};state.workoutMethods[String(wi)]=state.workoutMethods[String(wi)]||{};
-   const existing=new Set((w.ex||[]).map(e=>normalizeText(e[0])));
+   const existing=new Set((w.ex||[]).map(e=>normalizeText(e[0]))),addedItems=[];
    plan.exercises.forEach(item=>{
     if(existing.has(normalizeText(item.name)))return;
     const rest=Math.max(0,Number(item.restSeconds)||0),restText=rest>=60&&rest%60===0?(rest/60)+' min':rest+' s';
     const ex=[String(item.name),Number(item.sets)+' '+(Number(item.sets)===1?'série':'séries'),item.executionType==='time'?Number(item.durationSeconds)+' s':Number(item.reps)+' reps',restText],index=w.ex.length;
-    w.ex.push(ex);state.customWorkouts[wi+'-'+index]=ex.slice();existing.add(normalizeText(item.name));added++;
+    w.ex.push(ex);state.customWorkouts[wi+'-'+index]=ex.slice();existing.add(normalizeText(item.name));added++;addedItems.push({item,index});
     if(item.method&&item.method!=='none')state.workoutMethods[String(wi)][normalizeText(item.name)]={type:item.method,groupId:item.groupId||'',prescriptions:String(item.prescriptionText||'').split(/[;\\n]+/).map(line=>{const m=line.trim().match(/^(\\d{1,3})\\s*@\\s*(\\d+(?:[.,]\\d+)?)$/);return m?{reps:Number(m[1]),weight:Number(m[2].replace(',','.'))}:null;}).filter(Boolean),restBetweenStages:Number(item.restBetweenStages)||15,restAfterRound:Number(item.restAfterRound)||90};
    });
    if(!added)return{ok:true,added:0};
    const keys=window.FORMAExerciseExecution?.getExerciseKeys?.(wi)||[];state.exerciseExecution=state.exerciseExecution&&typeof state.exerciseExecution==='object'?state.exerciseExecution:{};
-   plan.exercises.forEach(item=>{if(item.executionType==='time'){const index=w.ex.findIndex(e=>normalizeText(e[0])===normalizeText(item.name));if(index>=0&&keys[index])state.exerciseExecution[keys[index]]={type:'time',durationSeconds:Number(item.durationSeconds)||30};}});
+   addedItems.forEach(({item,index})=>{if(item.executionType==='time'&&keys[index])state.exerciseExecution[keys[index]]={type:'time',durationSeconds:Number(item.durationSeconds)||30};});
    state.generatedWorkoutPlan=workouts.map(item=>({...item,ex:(item.ex||[]).map(ex=>ex.slice())}));
    if(!save())throw new Error('Falha ao salvar a ficha semanal.');
    renderWorkout();updateDashboard();return{ok:true,added};
