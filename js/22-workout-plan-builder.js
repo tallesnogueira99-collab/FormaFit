@@ -167,6 +167,9 @@ function commitDraft(){
   w.ex.forEach((ex,i)=>state.customWorkouts[day+'-'+i]=ex.slice());
   state.workoutDefaults=state.workoutDefaults||{};
   const first=draft.exercises[0];if(first)state.workoutDefaults[day]={sets:first.sets+' séries',reps:first.executionType==='time'?first.durationSeconds+' s':first.reps+' reps',rest:formatRest(first.restSeconds)};
+  state.customTrainingPlans=Array.isArray(state.customTrainingPlans)?state.customTrainingPlans:[];
+  const savedPlan={id:'strength-plan-'+day,title:String(draft.title).trim(),sub:String(draft.sub||'').trim(),sourceDay:day,exercises:clone(draft.exercises).map(item=>({...item,_prescriptions:item._prescriptions||[]})),updatedAt:Date.now(),createdAt:state.customTrainingPlans.find(p=>Number(p.sourceDay)===day)?.createdAt||Date.now()};
+  const savedIndex=state.customTrainingPlans.findIndex(p=>String(p.id)===savedPlan.id);if(savedIndex>=0)state.customTrainingPlans[savedIndex]=savedPlan;else state.customTrainingPlans.unshift(savedPlan);state.customTrainingPlans=state.customTrainingPlans.slice(0,100);
   state.workoutMethods=state.workoutMethods&&typeof state.workoutMethods==='object'?state.workoutMethods:{};state.workoutMethods[String(day)]={};
   draft.exercises.forEach(item=>{if(item.method!=='none')state.workoutMethods[String(day)][norm(item.name)]={type:item.method,groupId:GROUPED.has(item.method)?item.groupId:'',prescriptions:INTENSITY.has(item.method)?(item._prescriptions||String(item.prescriptionText).split(/[;\n]+/).map(line=>{const m=line.trim().match(/^(\d{1,3})\s*@\s*(\d+(?:[.,]\d+)?)$/);return m?{reps:Number(m[1]),weight:Number(m[2].replace(',','.'))}:null;}).filter(Boolean)):[],restBetweenStages:item.method==='rest_pause'?clamp(item.restBetweenStages,0,120,15):null,restAfterRound:GROUPED.has(item.method)?clamp(item.restAfterRound,0,900,90):null};});
   state.exerciseExecution=state.exerciseExecution&&typeof state.exerciseExecution==='object'?state.exerciseExecution:{};
