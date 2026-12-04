@@ -125,3 +125,56 @@
 #treino .week-seven-days .day-select.is-rest-day{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 12%,var(--panel)),var(--panel));}
 @media(max-width:900px){#treino .week.week-seven-days{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}}
 @media(max-width:560px){.forma-personalize-modal,.forma-config-modal{align-items:flex-end;padding:0}.forma-personalize-box.forma-full-personalize,.forma-config-box.forma-plan-exercise-editor{width:100%;max-width:none;max-height:96dvh;border-radius:20px 20px 0 0}.forma-editor-hero{padding:17px 16px 14px}.forma-editor-content{padding:13px 13px 18px}.forma-editor-card{padding:13px;border-radius:14px}.forma-personalize-grid,.forma-config-grid,.forma-editor-textareas{grid-template-columns:1fr}.forma-personalize-grid label.wide,.forma-config-grid .wide,.forma-config-grid .forma-method-description{grid-column:auto}.forma-editor-footer{align-items:stretch;flex-direction:column;padding:12px 13px calc(12px + env(safe-area-inset-bottom))}.forma-editor-footer .forma-modal-actions{display:grid;grid-template-columns:1fr 1fr}.forma-editor-footer .btn{width:100%;padding:10px 8px}.forma-editor-footer-note{display:none}#treino .week.week-seven-days{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}#treino .week-seven-days .day-select{min-height:98px;padding:9px 7px}#treino .week-seven-days .forma-day-rest-toggle{min-height:38px;font-size:9px}}
+
+/* Agenda semanal — cartões lado a lado, com rolagem horizontal */
+#treino .week.week-seven-days{
+ display:flex;
+ flex-flow:row nowrap;
+ align-items:stretch;
+ gap:9px;
+ width:100%;
+ max-width:100%;
+ overflow-x:auto;
+ overflow-y:hidden;
+ padding:2px 2px 12px;
+ margin:0 0 18px;
+ overscroll-behavior-x:contain;
+ -webkit-overflow-scrolling:touch;
+ scroll-snap-type:x proximity;
+ scrollbar-width:thin;
+}
+#treino .week.week-seven-days .forma-week-day-wrap{
+ display:flex;
+ flex:0 0 calc((100% - 36px)/5);
+ flex-direction:column;
+ gap:7px;
+ min-width:0;
+ min-height:100%;
+ scroll-snap-align:start;
+}
+#treino .week.week-seven-days .day-select{
+ display:flex;
+ flex-direction:column;
+ align-items:flex-start;
+ justify-content:flex-start;
+ width:100%;
+ min-width:0;
+ min-height:112px;
+ height:100%;
+ gap:8px;
+ padding:13px 12px;
+ text-align:left;
+}
+#treino .week.week-seven-days .day-select .dayname{margin:0;font-size:11px;font-weight:900;letter-spacing:.09em}
+#treino .week.week-seven-days .day-select strong{font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+#treino .week.week-seven-days .day-select .day-state{margin-top:auto;padding-top:9px;font-size:10px;line-height:1.35}
+#treino .week.week-seven-days .forma-day-rest-toggle{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:100%;min-height:38px;padding:8px 7px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--muted);font-size:10px;font-weight:800;line-height:1.3;text-align:center;cursor:pointer}
+#treino .week.week-seven-days .forma-day-rest-toggle.is-rest-active{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:color-mix(in srgb,var(--accent) 12%,var(--surface));color:var(--accent)}
+#treino .week.week-seven-days .forma-day-rest-toggle:disabled{opacity:.45;cursor:not-allowed}
+#treino .week.week-seven-days .day-select.is-rest-day{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 12%,var(--panel)),var(--panel))}
+@media(max-width:760px){
+ #treino .week.week-seven-days{gap:9px;margin-right:-13px;padding-right:13px}
+ #treino .week.week-seven-days .forma-week-day-wrap{flex-basis:clamp(125px,31vw,220px)}
+ #treino .week.week-seven-days .day-select{min-height:150px;padding:12px 11px}
+ #treino .week.week-seven-days .forma-day-rest-toggle{min-height:40px;font-size:10px}
+}
