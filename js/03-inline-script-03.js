@@ -269,6 +269,24 @@ window.FORMAExerciseLibrary={
  getExerciseCatalog:()=>catalog.map(x=>({...x,secondary:[...(x.secondary||[])],libraryCategory:getLibraryCategory(x)})),
  setFavoritesOnly(value){libraryFavoritesOnly=!!value;renderLibrary();},
  setCategory(id,category){if(!byId[id]||!LIBRARY_CATEGORIES.includes(category))return false;state.exerciseLibraryCategories=state.exerciseLibraryCategories&&typeof state.exerciseLibraryCategories==='object'?state.exerciseLibraryCategories:{};const key=String(id),previous=state.exerciseLibraryCategories[key];state.exerciseLibraryCategories[key]=category;if(!save()){if(previous===undefined)delete state.exerciseLibraryCategories[key];else state.exerciseLibraryCategories[key]=previous;return false;}renderLibrary();return true;},
+ updateCatalogExercise(id,edit){
+  const x=byId[id];if(!x||!edit||!String(edit.name||'').trim()||!String(edit.focus||'').trim()||!LIBRARY_CATEGORIES.includes(edit.category))return false;
+  const before=JSON.parse(JSON.stringify(state)),old={name:x.name,muscle:x.muscle,secondary:[...(x.secondary||[])],equipment:x.equipment};
+  try{
+   const oldName=x.name,newName=String(edit.name).trim(),key=normalizeText(newName);
+   Object.assign(x,{name:newName,muscle:String(edit.muscle||''),secondary:Array.isArray(edit.secondary)?edit.secondary:[],equipment:String(edit.equipment||'')});
+   state.exerciseCatalogEdits=state.exerciseCatalogEdits&&typeof state.exerciseCatalogEdits==='object'?state.exerciseCatalogEdits:{};
+   state.exerciseCatalogEdits[String(id)]={...(state.exerciseCatalogEdits[String(id)]||{}),name:x.name,muscle:x.muscle,secondary:[...x.secondary],equipment:x.equipment};
+   state.exerciseLibraryCategories=state.exerciseLibraryCategories&&typeof state.exerciseLibraryCategories==='object'?state.exerciseLibraryCategories:{};
+   state.exerciseLibraryCategories[String(id)]=edit.category;
+   state.exerciseFocusOverrides=state.exerciseFocusOverrides&&typeof state.exerciseFocusOverrides==='object'?state.exerciseFocusOverrides:{};
+   const oldKey=normalizeText(oldName);if(oldKey!==key&&state.exerciseFocusOverrides[oldKey]){state.exerciseFocusOverrides[key]=state.exerciseFocusOverrides[oldKey];delete state.exerciseFocusOverrides[oldKey];}
+   state.exerciseFocusOverrides[key]=String(edit.focus).trim();
+   if(Array.isArray(state.customExercises)){const ci=state.customExercises.findIndex(v=>String(v.id)===String(id));if(ci>=0)Object.assign(state.customExercises[ci],{name:x.name,muscle:x.muscle,secondary:[...x.secondary],equipment:x.equipment,focus:String(edit.focus).trim()});}
+   if(!save())throw new Error('save failed');
+   byId=Object.fromEntries(catalog.map(v=>[v.id,v]));renderLibrary();if(typeof window.renderWorkout==='function')window.renderWorkout();if(typeof window.renderProgress==='function')window.renderProgress();return true;
+  }catch(error){state=before;Object.assign(x,old);byId=Object.fromEntries(catalog.map(v=>[v.id,v]));return false;}
+ },
  replaceExerciseInPlan(wi,ei,id){const w=workouts[Number(wi)],current=w?.ex?.[Number(ei)];if(!current||!byId[id])return false;selectedReplacement={wi:Number(wi),ei:Number(ei),current,silent:true};return applyReplacement(id)===true;},
  getFocus(id){const x=byId[id];return x?getExerciseFocus(x.name,x):'';},
  setFocus(id,focus){const x=byId[id];if(!x||!String(focus||'').trim())return false;const key=normalizeText(x.name),overrides=state.exerciseFocusOverrides||{},previous=overrides[key],customIndex=Array.isArray(state.customExercises)?state.customExercises.findIndex(item=>String(item.id)===String(id)):-1,previousCustomFocus=customIndex>=0?state.customExercises[customIndex].focus:undefined;state.exerciseFocusOverrides={...overrides,[key]:String(focus).trim()};if(customIndex>=0)state.customExercises[customIndex].focus=String(focus).trim();if(!save()){if(previous===undefined)delete state.exerciseFocusOverrides[key];else state.exerciseFocusOverrides[key]=previous;if(customIndex>=0)state.customExercises[customIndex].focus=previousCustomFocus;return false;}renderLibrary();if(typeof window.renderWorkout==='function')window.renderWorkout();if(typeof window.renderProgress==='function')window.renderProgress();return true;},
