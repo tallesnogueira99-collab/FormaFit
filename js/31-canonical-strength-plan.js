@@ -76,7 +76,7 @@ function activate(planId){
   state.workoutDayTypes={};
   (plan.schedule||[]).forEach(slot=>{if(slot.rest)state.workoutDayTypes[String(slot.weekday)]='rest';else state.workoutDayTypes[String(slot.weekday)]='training';});
   state.workoutMethods={};
-  state.exerciseExecution=state.exerciseExecution&&typeof state.exerciseExecution==='object'?state.exerciseExecution:{};
+  state.exerciseExecution={};
   for(let i=0;i<7;i++){
    const slot=(plan.schedule||[]).find(x=>Number(x.weekday)===i),s=sessions.get(String(slot?.sessionId));
    if(!s)continue;
@@ -89,10 +89,9 @@ function activate(planId){
   state.generatedWorkoutPlan=workouts.map(w=>({...w,ex:w.ex.map(x=>x.slice())}));
   state.planTitle=plan.name;state.planObjective=plan.objective||'';state.activeTrainingPlanId=plan.id;
   state.selected=Math.max(0,Math.min(6,Number(state.selected)||0));
-  if(!save())throw new Error('Não foi possível salvar a programação.');
   const keysByDay=workouts.map((_,i)=>window.FORMAExerciseExecution?.getExerciseKeys?.(i)||[]);
   workouts.forEach((w,i)=>{const slot=(plan.schedule||[]).find(x=>Number(x.weekday)===i),s=sessions.get(String(slot?.sessionId));(s?.exercises||[]).forEach((ex,j)=>{const key=keysByDay[i][j];if(key&&ex.executionType==='time')state.exerciseExecution[key]={type:'time',durationSeconds:ex.durationSeconds||30};});});
-  if(!save())throw new Error('A programação foi aplicada, mas a sincronização local das durações falhou.');
+  if(!save())throw new Error('Não foi possível salvar a programação e as prescrições por duração.');
   renderWorkout?.();updateDashboard?.();renderLibrary?.();renderPlans();
   alert('Plano “'+plan.name+'” ativado. A programação semanal agora usa esta versão consolidada.');
   return true;
@@ -165,10 +164,12 @@ function wrapImport(){
  }
 }
 function applyCanonicalWithoutSave(plan){
+ state.customWorkouts={};state.exerciseExecution={};
  const sessions=new Map((plan.sessions||[]).map(s=>[s.id,s]));workouts.splice(0,workouts.length);
  state.workoutDayTypes={};state.workoutMethods={};state.exerciseExecution=state.exerciseExecution||{};
  for(let i=0;i<7;i++){const slot=(plan.schedule||[]).find(x=>Number(x.weekday)===i)||{weekday:i,rest:false,sessionId:null},s=sessions.get(slot.sessionId);workouts.push({day:DAYS[i],short:SHORT[i],title:slot.rest?'Dia de descanso':s?.title||'Dia sem ficha',sub:s?.focus||'',ex:slot.rest?[]:(s?.exercises||[]).map(makeLegacyExercise)});if(slot.rest)state.workoutDayTypes[String(i)]='rest';else state.workoutDayTypes[String(i)]='training';if(s){state.workoutMethods[String(i)]={};s.exercises.forEach(ex=>{if(ex.method&&ex.method!=='none')state.workoutMethods[String(i)][norm(ex.name)]={type:ex.method,groupId:ex.groupId||'',prescriptions:clone(ex.prescriptions||[]),restBetweenStages:ex.restBetweenStages,restAfterRound:ex.restAfterRound};});}}
  state.generatedWorkoutPlan=workouts.map(w=>({...w,ex:w.ex.map(x=>x.slice())}));
+ workouts.forEach((w,i)=>{const slot=(plan.schedule||[]).find(x=>Number(x.weekday)===i),s=sessions.get(slot?.sessionId),keys=window.FORMAExerciseExecution?.getExerciseKeys?.(i)||[];(s?.exercises||[]).forEach((ex,j)=>{if(keys[j]&&ex.executionType==='time')state.exerciseExecution[keys[j]]={type:'time',durationSeconds:ex.durationSeconds||30};});});
 }
 function boot(){
  ensure();const migrated=migrate();wrapPersistence();wrapExport();wrapImport();if(migrated)save();renderPlans();wireLibrary();addWeekSaveButton();
