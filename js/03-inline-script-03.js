@@ -271,18 +271,19 @@ window.FORMAExerciseLibrary={
  setCategory(id,category){if(!byId[id]||!LIBRARY_CATEGORIES.includes(category))return false;state.exerciseLibraryCategories=state.exerciseLibraryCategories&&typeof state.exerciseLibraryCategories==='object'?state.exerciseLibraryCategories:{};const key=String(id),previous=state.exerciseLibraryCategories[key];state.exerciseLibraryCategories[key]=category;if(!save()){if(previous===undefined)delete state.exerciseLibraryCategories[key];else state.exerciseLibraryCategories[key]=previous;return false;}renderLibrary();return true;},
  updateCatalogExercise(id,edit){
   const x=byId[id];if(!x||!edit||!String(edit.name||'').trim()||!String(edit.focus||'').trim()||!LIBRARY_CATEGORIES.includes(edit.category))return false;
-  const before=JSON.parse(JSON.stringify(state)),old={name:x.name,muscle:x.muscle,secondary:[...(x.secondary||[])],equipment:x.equipment};
+  const before=JSON.parse(JSON.stringify(state)),old=JSON.parse(JSON.stringify(x));
   try{
-   const oldName=x.name,newName=String(edit.name).trim(),key=normalizeText(newName);
-   Object.assign(x,{name:newName,muscle:String(edit.muscle||''),secondary:Array.isArray(edit.secondary)?edit.secondary:[],equipment:String(edit.equipment||'')});
+   const oldName=x.name,newName=String(edit.name).trim(),key=normalizeText(newName),oldKey=normalizeText(oldName);
+   const patch={name:newName,muscle:String(edit.muscle||''),secondary:Array.isArray(edit.secondary)?edit.secondary.map(String):[],equipment:String(edit.equipment||''),type:String(edit.type||x.type||'Composto'),level:String(edit.level||x.level||'Intermediário'),pattern:String(edit.pattern||''),tips:Array.isArray(edit.tips)?edit.tips.map(String):[],errors:Array.isArray(edit.errors)?edit.errors.map(String):[],alternatives:Array.isArray(edit.alternatives)?edit.alternatives.map(String):[]};
+   Object.assign(x,patch);
    state.exerciseCatalogEdits=state.exerciseCatalogEdits&&typeof state.exerciseCatalogEdits==='object'?state.exerciseCatalogEdits:{};
-   state.exerciseCatalogEdits[String(id)]={...(state.exerciseCatalogEdits[String(id)]||{}),name:x.name,muscle:x.muscle,secondary:[...x.secondary],equipment:x.equipment};
+   state.exerciseCatalogEdits[String(id)]={...(state.exerciseCatalogEdits[String(id)]||{}),...patch};
    state.exerciseLibraryCategories=state.exerciseLibraryCategories&&typeof state.exerciseLibraryCategories==='object'?state.exerciseLibraryCategories:{};
    state.exerciseLibraryCategories[String(id)]=edit.category;
    state.exerciseFocusOverrides=state.exerciseFocusOverrides&&typeof state.exerciseFocusOverrides==='object'?state.exerciseFocusOverrides:{};
-   const oldKey=normalizeText(oldName);if(oldKey!==key&&state.exerciseFocusOverrides[oldKey]){state.exerciseFocusOverrides[key]=state.exerciseFocusOverrides[oldKey];delete state.exerciseFocusOverrides[oldKey];}
+   if(oldKey!==key&&state.exerciseFocusOverrides[oldKey]){state.exerciseFocusOverrides[key]=state.exerciseFocusOverrides[oldKey];delete state.exerciseFocusOverrides[oldKey];}
    state.exerciseFocusOverrides[key]=String(edit.focus).trim();
-   if(Array.isArray(state.customExercises)){const ci=state.customExercises.findIndex(v=>String(v.id)===String(id));if(ci>=0)Object.assign(state.customExercises[ci],{name:x.name,muscle:x.muscle,secondary:[...x.secondary],equipment:x.equipment,focus:String(edit.focus).trim()});}
+   if(Array.isArray(state.customExercises)){const ci=state.customExercises.findIndex(v=>String(v.id)===String(id));if(ci>=0)Object.assign(state.customExercises[ci],patch,{focus:String(edit.focus).trim()});}
    if(!save())throw new Error('save failed');
    byId=Object.fromEntries(catalog.map(v=>[v.id,v]));renderLibrary();if(typeof window.renderWorkout==='function')window.renderWorkout();if(typeof window.renderProgress==='function')window.renderProgress();return true;
   }catch(error){state=before;Object.assign(x,old);byId=Object.fromEntries(catalog.map(v=>[v.id,v]));return false;}
