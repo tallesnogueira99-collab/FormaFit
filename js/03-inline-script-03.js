@@ -269,12 +269,31 @@ window.FORMAExerciseLibrary={
  getExerciseCatalog:()=>catalog.map(x=>({...x,secondary:[...(x.secondary||[])],libraryCategory:getLibraryCategory(x)})),
  setFavoritesOnly(value){libraryFavoritesOnly=!!value;renderLibrary();},
  setCategory(id,category){if(!byId[id]||!LIBRARY_CATEGORIES.includes(category))return false;state.exerciseLibraryCategories=state.exerciseLibraryCategories&&typeof state.exerciseLibraryCategories==='object'?state.exerciseLibraryCategories:{};const key=String(id),previous=state.exerciseLibraryCategories[key];state.exerciseLibraryCategories[key]=category;if(!save()){if(previous===undefined)delete state.exerciseLibraryCategories[key];else state.exerciseLibraryCategories[key]=previous;return false;}renderLibrary();return true;},
+ updateCatalogExercise(id,edit){
+  const x=byId[id];if(!x||!edit||!String(edit.name||'').trim()||!String(edit.focus||'').trim()||!LIBRARY_CATEGORIES.includes(edit.category))return false;
+  const before=JSON.parse(JSON.stringify(state)),old=JSON.parse(JSON.stringify(x));
+  try{
+   const oldName=x.name,newName=String(edit.name).trim(),key=normalizeText(newName),oldKey=normalizeText(oldName);
+   const patch={name:newName,muscle:String(edit.muscle||''),secondary:Array.isArray(edit.secondary)?edit.secondary.map(String):[],equipment:String(edit.equipment||''),type:String(edit.type||x.type||'Composto'),level:String(edit.level||x.level||'Intermediário'),pattern:String(edit.pattern||''),tips:Array.isArray(edit.tips)?edit.tips.map(String):[],errors:Array.isArray(edit.errors)?edit.errors.map(String):[],alternatives:Array.isArray(edit.alternatives)?edit.alternatives.map(String):[]};
+   Object.assign(x,patch);
+   state.exerciseCatalogEdits=state.exerciseCatalogEdits&&typeof state.exerciseCatalogEdits==='object'?state.exerciseCatalogEdits:{};
+   state.exerciseCatalogEdits[String(id)]={...(state.exerciseCatalogEdits[String(id)]||{}),...patch};
+   state.exerciseLibraryCategories=state.exerciseLibraryCategories&&typeof state.exerciseLibraryCategories==='object'?state.exerciseLibraryCategories:{};
+   state.exerciseLibraryCategories[String(id)]=edit.category;
+   state.exerciseFocusOverrides=state.exerciseFocusOverrides&&typeof state.exerciseFocusOverrides==='object'?state.exerciseFocusOverrides:{};
+   if(oldKey!==key&&state.exerciseFocusOverrides[oldKey]){state.exerciseFocusOverrides[key]=state.exerciseFocusOverrides[oldKey];delete state.exerciseFocusOverrides[oldKey];}
+   state.exerciseFocusOverrides[key]=String(edit.focus).trim();
+   if(Array.isArray(state.customExercises)){const ci=state.customExercises.findIndex(v=>String(v.id)===String(id));if(ci>=0)Object.assign(state.customExercises[ci],patch,{focus:String(edit.focus).trim()});}
+   if(!save())throw new Error('save failed');
+   byId=Object.fromEntries(catalog.map(v=>[v.id,v]));renderLibrary();if(typeof window.renderWorkout==='function')window.renderWorkout();if(typeof window.renderProgress==='function')window.renderProgress();return true;
+  }catch(error){state=before;Object.assign(x,old);byId=Object.fromEntries(catalog.map(v=>[v.id,v]));return false;}
+ },
  replaceExerciseInPlan(wi,ei,id){const w=workouts[Number(wi)],current=w?.ex?.[Number(ei)];if(!current||!byId[id])return false;selectedReplacement={wi:Number(wi),ei:Number(ei),current,silent:true};return applyReplacement(id)===true;},
  getFocus(id){const x=byId[id];return x?getExerciseFocus(x.name,x):'';},
  setFocus(id,focus){const x=byId[id];if(!x||!String(focus||'').trim())return false;const key=normalizeText(x.name),overrides=state.exerciseFocusOverrides||{},previous=overrides[key],customIndex=Array.isArray(state.customExercises)?state.customExercises.findIndex(item=>String(item.id)===String(id)):-1,previousCustomFocus=customIndex>=0?state.customExercises[customIndex].focus:undefined;state.exerciseFocusOverrides={...overrides,[key]:String(focus).trim()};if(customIndex>=0)state.customExercises[customIndex].focus=String(focus).trim();if(!save()){if(previous===undefined)delete state.exerciseFocusOverrides[key];else state.exerciseFocusOverrides[key]=previous;if(customIndex>=0)state.customExercises[customIndex].focus=previousCustomFocus;return false;}renderLibrary();if(typeof window.renderWorkout==='function')window.renderWorkout();if(typeof window.renderProgress==='function')window.renderProgress();return true;},
  addCustomStrengthPlanToDay(planId,day){
-  const plan=(Array.isArray(state.customStrengthPlans)?state.customStrengthPlans:[]).find(p=>String(p.id)===String(planId)),wi=Number(day),w=workouts[wi];if(!plan||!w||!Array.isArray(plan.exercises))return{ok:false,added:0};
-  const before=JSON.parse(JSON.stringify(state)),oldWorkout=JSON.parse(JSON.stringify(w));let added=0;
+  const plan=(Array.isArray(state.customStrengthPlans)?state.customStrengthPlans:[]).find(p=>String(p.id)===String(planId)),wi=Number(day);if(!plan||!Number.isInteger(wi)||wi<0||wi>6||!Array.isArray(plan.exercises))return{ok:false,added:0};const weekdayNames=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'],weekdayShort=['SEG','TER','QUA','QUI','SEX','SÁB','DOM'];while(workouts.length<=wi){const index=workouts.length;workouts.push({day:weekdayNames[index],short:weekdayShort[index],title:'Novo plano de treino',sub:'Plano criado a partir da Biblioteca',ex:[]});}const w=workouts[wi];
+  const before=JSON.parse(JSON.stringify(state)),oldWorkouts=workouts.map(item=>({...item,ex:(item.ex||[]).map(ex=>ex.slice())}));w.day=weekdayNames[wi];w.short=weekdayShort[wi];let added=0;
   try{
    state.customWorkouts=state.customWorkouts&&typeof state.customWorkouts==='object'?state.customWorkouts:{};
    state.workoutMethods=state.workoutMethods&&typeof state.workoutMethods==='object'?state.workoutMethods:{};state.workoutMethods[String(wi)]=state.workoutMethods[String(wi)]||{};
@@ -286,13 +305,13 @@ window.FORMAExerciseLibrary={
     w.ex.push(ex);state.customWorkouts[wi+'-'+index]=ex.slice();existing.add(normalizeText(item.name));added++;addedItems.push({item,index});
     if(item.method&&item.method!=='none')state.workoutMethods[String(wi)][normalizeText(item.name)]={type:item.method,groupId:item.groupId||'',prescriptions:String(item.prescriptionText||'').split(/[;\\n]+/).map(line=>{const m=line.trim().match(/^(\\d{1,3})\\s*@\\s*(\\d+(?:[.,]\\d+)?)$/);return m?{reps:Number(m[1]),weight:Number(m[2].replace(',','.'))}:null;}).filter(Boolean),restBetweenStages:Number(item.restBetweenStages)||15,restAfterRound:Number(item.restAfterRound)||90};
    });
-   if(!added)return{ok:true,added:0};
+   if(!added){state.workoutDayTypes=state.workoutDayTypes&&typeof state.workoutDayTypes==='object'?state.workoutDayTypes:{};state.workoutDayTypes[String(wi)]='training';state.selected=wi;if(!save())throw new Error('Falha ao reativar o dia selecionado.');renderWorkout();return{ok:true,added:0};}
    const keys=window.FORMAExerciseExecution?.getExerciseKeys?.(wi)||[];state.exerciseExecution=state.exerciseExecution&&typeof state.exerciseExecution==='object'?state.exerciseExecution:{};
    addedItems.forEach(({item,index})=>{if(item.executionType==='time'&&keys[index])state.exerciseExecution[keys[index]]={type:'time',durationSeconds:Number(item.durationSeconds)||30};});
-   state.generatedWorkoutPlan=workouts.map(item=>({...item,ex:(item.ex||[]).map(ex=>ex.slice())}));
+   state.generatedWorkoutPlan=workouts.map(item=>({...item,ex:(item.ex||[]).map(ex=>ex.slice())}));state.workoutDayTypes=state.workoutDayTypes&&typeof state.workoutDayTypes==='object'?state.workoutDayTypes:{};state.workoutDayTypes[String(wi)]='training';state.selected=wi;
    if(!save())throw new Error('Falha ao salvar a ficha semanal.');
    renderWorkout();updateDashboard();return{ok:true,added};
-  }catch(error){state=before;workouts.splice(wi,1,oldWorkout);return{ok:false,added:0,error:error.message};}
+  }catch(error){state=before;workouts.splice(0,workouts.length,...oldWorkouts);return{ok:false,added:0,error:error.message};}
  },
  getFocus(id){const x=byId[id];return x?getExerciseFocus(x.name,x):'';},
  setFocus(id,focus){const x=byId[id];if(!x||!String(focus||'').trim())return false;const key=normalizeText(x.name),overrides=state.exerciseFocusOverrides||{},previous=overrides[key],customIndex=Array.isArray(state.customExercises)?state.customExercises.findIndex(item=>String(item.id)===String(id)):-1,previousCustomFocus=customIndex>=0?state.customExercises[customIndex].focus:undefined;state.exerciseFocusOverrides={...overrides,[key]:String(focus).trim()};if(customIndex>=0)state.customExercises[customIndex].focus=String(focus).trim();if(!save()){if(previous===undefined)delete state.exerciseFocusOverrides[key];else state.exerciseFocusOverrides[key]=previous;if(customIndex>=0)state.customExercises[customIndex].focus=previousCustomFocus;return false;}renderLibrary();if(typeof window.renderWorkout==='function')window.renderWorkout();if(typeof window.renderProgress==='function')window.renderProgress();return true;},

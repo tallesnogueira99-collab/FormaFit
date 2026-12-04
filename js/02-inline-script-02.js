@@ -41,8 +41,11 @@ const DEFAULT_MEALS=JSON.parse(JSON.stringify(meals));
 function applyProfileEdits(){
  const personalPlan=Array.isArray(state.generatedWorkoutPlan)&&state.generatedWorkoutPlan.length?state.generatedWorkoutPlan:null;
  const blankPlan=!state.onboarded&&!personalPlan;
- const planToShow=personalPlan?JSON.parse(JSON.stringify(personalPlan)):blankPlan?[{day:"Meu treino",short:"—",title:"Nenhum plano criado",sub:"Comece para montar seu plano personalizado.",ex:[]}]:JSON.parse(JSON.stringify(DEFAULT_WORKOUTS));
- workouts.splice(0,workouts.length,...planToShow);
+ const planToShow=personalPlan?JSON.parse(JSON.stringify(personalPlan)):blankPlan?[{day:"Segunda",short:"SEG",title:"Nenhum plano criado",sub:"Comece para montar seu plano personalizado.",ex:[]}]:JSON.parse(JSON.stringify(DEFAULT_WORKOUTS));
+ const weekdayNames=["Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"],weekdayShort=["SEG","TER","QUA","QUI","SEX","SÁB","DOM"];
+ while(planToShow.length<7){const i=planToShow.length;planToShow.push({day:weekdayNames[i],short:weekdayShort[i],title:"Dia sem ficha",sub:"Adicione um plano ou marque como descanso.",ex:[]});}
+ planToShow.splice(7);planToShow.forEach((item,i)=>{item.day=weekdayNames[i];item.short=weekdayShort[i];item.ex=Array.isArray(item.ex)?item.ex:[];});
+ workouts.splice(0,workouts.length,...planToShow);state.workoutDayTypes=state.workoutDayTypes&&typeof state.workoutDayTypes==="object"?state.workoutDayTypes:{};
  meals.forEach((m,i)=>meals[i]=JSON.parse(JSON.stringify(DEFAULT_MEALS[i])));
  Object.entries(state.customWorkouts||{}).sort((a,b)=>{const [aw,ae]=a[0].split("-").map(Number),[bw,be]=b[0].split("-").map(Number);return aw-bw||ae-be}).forEach(([key,exercise])=>{const [wi,ei]=key.split("-").map(Number);if(!workouts[wi])return;if(ei<workouts[wi].ex.length)workouts[wi].ex[ei]=exercise.slice();else if(ei===workouts[wi].ex.length)workouts[wi].ex.push(exercise.slice())});
  Object.entries(state.customMeals||{}).forEach(([key,meal])=>{if(meals[+key])meals[+key]=JSON.parse(JSON.stringify(meal))});
@@ -114,8 +117,35 @@ function guardWorkoutPlanEdit(){
 
 function renderWeekButtons(){
  const container=$("weekButtons");if(!container)return;
- container.innerHTML=workouts.map((w,i)=>{const isDone=!!state.completed[weekKey()+"-"+i],locked=state.sessionActive&&Number(state.sessionDay)!==i;const lastSession=(Array.isArray(state.sessionHistory)?state.sessionHistory:[]).filter(s=>s&&s.finishedAt&&Number(s.dayIndex)===i).sort((a,b)=>String(b.sessionDate||b.finishedAt||"").localeCompare(String(a.sessionDate||a.finishedAt||"")))[0];const kcal=Number((lastSession?.calorieEstimate||lastSession?.estimatedCalories)?.kcal);return `<button class="day-select ${state.selected===i?"active":""} ${isDone?"done":""}" data-day="${i}" type="button" ${locked?"aria-disabled=\"true\" title=\"Finalize ou pause a sessão antes de trocar de dia\"":""}><span class="dayname">${esc(w.short)}</span><strong>${esc(getWorkoutMuscleTitle(w))}</strong>${kcal>0?`<span class="day-kcal">${Math.round(kcal).toLocaleString("pt-BR")} kcal estimadas</span>`:""}<span class="day-state">${isDone?"✓ Concluído":(w.ex?.length||0)+" exercícios"}</span></button>`}).join("");
- document.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{const next=Number(b.dataset.day);if(state.sessionActive&&next!==Number(state.sessionDay)){alert("Você está em uma sessão de treino. Volte para a sessão e finalize ou pause antes de trocar de dia.");return;}const previous=state.selected;state.selected=next;if(!save()){state.selected=previous;renderWeekButtons();return;}renderWorkout();});
+ const names=["Segunda","Terça","Quarta","Quinta","Sexta","Sábado","Domingo"],shorts=["SEG","TER","QUA","QUI","SEX","SÁB","DOM"];
+ /* A agenda semanal é fixa: os sete espaços existem mesmo sem ficha cadastrada. */
+ while(workouts.length<7){const i=workouts.length;workouts.push({day:names[i],short:shorts[i],title:"Dia sem ficha",sub:"Adicione um plano ou marque como descanso.",ex:[]});}
+ if(workouts.length>7)workouts.splice(7);
+ workouts.forEach((w,i)=>{w.day=names[i];w.short=shorts[i];w.ex=Array.isArray(w.ex)?w.ex:[];});
+ state.workoutDayTypes=state.workoutDayTypes&&typeof state.workoutDayTypes==="object"?state.workoutDayTypes:{};
+ container.classList.add("week-seven-days");
+ container.innerHTML=names.map((name,i)=>{
+  const w=workouts[i],isDone=!!state.completed[weekKey()+"-"+i],locked=!!state.sessionActive,isRest=state.workoutDayTypes[String(i)]==="rest";
+  const lastSession=(Array.isArray(state.sessionHistory)?state.sessionHistory:[]).filter(s=>s&&s.finishedAt&&Number(s.dayIndex)===i).sort((a,b)=>String(b.sessionDate||b.finishedAt||"").localeCompare(String(a.sessionDate||a.finishedAt||"")))[0];
+  const kcal=Number((lastSession?.calorieEstimate||lastSession?.estimatedCalories)?.kcal)||0;
+  const label=isRest?"Dia de descanso":w.ex.length?getWorkoutMuscleTitle(w):"Sem ficha";
+  return '<div class="forma-week-day-wrap"><button class="day-select '+(state.selected===i?"active ":"")+(isDone?"done ":"")+(isRest?"is-rest-day":"")+'" data-day="'+i+'" type="button" '+(locked&&Number(state.sessionDay)!==i?'aria-disabled="true" title="Finalize ou pause a sessão antes de trocar de dia"':'')+'><span class="dayname">'+shorts[i]+'</span><strong>'+esc(label)+'</strong>'+(kcal>0?'<span class="day-kcal">'+Math.round(kcal).toLocaleString("pt-BR")+' kcal estimadas</span>':'')+'<span class="day-state">'+(isRest?"☾ Dia reservado para descanso":isDone?"✓ Concluído":w.ex.length+" exercícios")+'</span></button><button type="button" class="forma-day-rest-toggle '+(isRest?"is-rest-active":"")+'" data-toggle-rest="'+i+'" aria-pressed="'+String(isRest)+'" '+(locked?'disabled title="Pause ou finalize a sessão antes de alterar a semana"':'')+'>'+(isRest?"✓ Dia de descanso · Alterar":"＋ Marcar como descanso")+'</button></div>';
+ }).join("");
+ container.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{
+  const next=Number(b.dataset.day);
+  if(state.sessionActive&&next!==Number(state.sessionDay)){alert("Você está em uma sessão de treino. Finalize ou pause antes de trocar de dia.");return;}
+  const previous=state.selected;state.selected=next;
+  if(!save()){state.selected=previous;renderWeekButtons();return;}
+  renderWorkout();
+ });
+ container.querySelectorAll("[data-toggle-rest]").forEach(b=>b.onclick=()=>{
+  const i=Number(b.dataset.toggleRest);
+  if(state.sessionActive){alert("Pause ou finalize a sessão em andamento antes de alterar a programação semanal.");return;}
+  const previous=state.workoutDayTypes[String(i)];
+  state.workoutDayTypes[String(i)]=previous==="rest"?"training":"rest";
+  if(!save()){if(previous===undefined)delete state.workoutDayTypes[String(i)];else state.workoutDayTypes[String(i)]=previous;renderWeekButtons();return;}
+  renderWeekButtons();if(Number(state.selected)===i)renderWorkout();updateDashboard();
+ });
 }
 function previousSetForExercise(name, currentId, setIndex){
  const found=[];
@@ -185,6 +215,9 @@ function initFloatingTimer(){
 }
 function renderWorkout(){
  const w=workouts[state.selected],key=weekKey()+"-"+state.selected;
+ if(state.workoutDayTypes?.[String(state.selected)]==="rest"){
+  $("workoutTitle").textContent=(w?.day||"Dia")+" — Descanso";$("workoutSub").textContent="Dia reservado para recuperação. Nenhum exercício está programado.";const note=$("workoutMuscleNote");if(note)note.textContent="Você pode alterar este dia para treino a qualquer momento.";const list=$("exerciseList");if(list)list.innerHTML='<div class="card forma-rest-day-card" style="padding:24px;text-align:center"><h3>Dia de recuperação</h3><p class="sub">Descanse ou faça uma atividade leve, conforme sua programação.</p><button class="btn secondary" type="button" id="formaRestDayToTraining">Alterar para dia de treino</button></div>';$("formaRestDayToTraining")?.addEventListener("click",()=>{state.workoutDayTypes=state.workoutDayTypes||{};state.workoutDayTypes[String(state.selected)]="training";if(save()){renderWeekButtons();renderWorkout();}});const start=$("startWorkoutSession");if(start){start.disabled=true;start.textContent="Dia de descanso";}const panel=$("workoutDefaultsPanel");if(panel)panel.hidden=true;return;
+ }
  if(!w||!Array.isArray(w.ex)||!w.ex.length){
   const title=$("workoutTitle"),sub=$("workoutSub"),list=$("exerciseList"),start=$("startWorkoutSession");
   if(title)title.textContent="Nenhum plano de treino";

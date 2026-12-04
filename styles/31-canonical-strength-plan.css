@@ -1,0 +1,14 @@
+.forma-canonical-plans{margin-top:22px;padding:20px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:18px;background:var(--card,rgba(20,30,48,.72));}
+.forma-canonical-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
+.forma-canonical-head h3{margin:4px 0 5px;font-size:19px}.forma-canonical-head p,.forma-canonical-card p{margin:0;color:var(--muted,#9aa8bd);font-size:13px;line-height:1.45}
+.forma-canonical-count{min-width:30px;height:30px;display:grid;place-items:center;border-radius:10px;background:rgba(255,255,255,.07);font-weight:800}
+.forma-canonical-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.forma-canonical-card{min-width:0;padding:15px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:14px;background:rgba(255,255,255,.025);display:grid;gap:10px}
+.forma-canonical-card.is-active{border-color:var(--accent,#ff555d);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent,#ff555d) 30%,transparent)}
+.forma-canonical-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.forma-canonical-card-top strong{font-size:15px;overflow-wrap:anywhere}
+.forma-canonical-card-top span{font-size:9px;letter-spacing:.08em;font-weight:900;color:var(--accent,#ff555d);white-space:nowrap}
+.forma-canonical-card small{font-size:11px;color:var(--muted,#9aa8bd)}
+.forma-canonical-actions{display:flex;flex-wrap:wrap;gap:8px}.forma-canonical-actions .btn{flex:1 1 130px;min-height:38px}
+.forma-canonical-empty{padding:16px;border:1px dashed var(--line,rgba(255,255,255,.15));border-radius:12px;color:var(--muted,#9aa8bd);font-size:13px}
+.forma-save-canonical-plan{margin:14px 0 4px;min-height:42px}
+@media(max-width:600px){.forma-canonical-plans{padding:14px;margin-top:16px}.forma-canonical-head h3{font-size:17px}.forma-canonical-actions{display:grid;grid-template-columns:1fr 1fr}.forma-canonical-actions .btn{min-width:0;padding-inline:8px;font-size:11px}}
