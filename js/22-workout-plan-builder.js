@@ -183,6 +183,16 @@ function commitDraft(){
   state=before;workouts.splice(day,1,oldWorkout);alert('Não foi possível salvar o treino. A versão anterior foi restaurada. '+(error?.message||''));
  }
 }
+function openWithExercise(catalogId){
+ openBuilder();if(!draft)return false;
+ const item=catalogItems().find(x=>String(x.id)===String(catalogId));if(!item)return false;
+ if(!draft.exercises.some(e=>norm(e.name)===norm(item.name))){
+  const defaults=state.workoutDefaults?.[activeDay]||{sets:'3',reps:'10',rest:'90'};
+  draft.exercises.push({id:'wb-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),catalogId:item.id,name:item.name,muscle:item.muscle||'',sets:clamp(number(defaults.sets)||3,1,12,3),reps:clamp(number(defaults.reps)||10,1,100,10),executionType:'reps',durationSeconds:30,restSeconds:clamp(parseRest(defaults.rest)||90,0,900,90),method:'none',groupId:'',restAfterRound:90,restBetweenStages:15,prescriptionText:''});
+  persistDraft(true);showBuilder();
+ }
+ return true;
+}
 function attachLauncher(){
  const old=$('toggleAddExercise'),panel=$('addExercisePanel');if(old){old.hidden=true;old.onclick=null;}if(panel)panel.hidden=true;
  const heading=document.querySelector('#workoutMusclePanel .plan-workout-heading');if(!heading)return;
@@ -197,5 +207,5 @@ window.addEventListener?.('beforeunload',flushPendingDraft);
 document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='hidden')flushPendingDraft();});
 // Ao trocar de aba com o construtor aberto, salva o rascunho antes de sair da tela.
 document.addEventListener?.('click',event=>{if(event.target?.closest?.('[data-tab]')&&modal?.classList.contains('open'))closeBuilder();});
-window.FORMAWorkoutBuilder={open:openBuilder,close:closeBuilder,validateDraft,version:1};
+window.FORMAWorkoutBuilder={open:openBuilder,openWithExercise,close:closeBuilder,validateDraft,version:2};
 })();
