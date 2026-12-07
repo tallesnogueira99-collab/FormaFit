@@ -23,6 +23,7 @@ jobs:
           node --check js/25-grouped-execution.js
           node --check js/31-canonical-strength-plan.js
           node --check js/32-canonical-plan-integration.js
+          node --check js/33-app-version.js
           node --check sw.js
       - name: Test mixed repetition and duration groups
-        run: node --test tests/mixed-workout-groups.test.js
+        run: node --test tests/mixed-workout-groups.test.js tests/app-version.test.js
