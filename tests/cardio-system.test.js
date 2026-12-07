@@ -12,6 +12,15 @@ test('normalizes legacy and structured plans without dropping stage parameters',
   assert.equal(p.steps[0].parameters.incline,2);
 });
 
+test('preserves custom MET profiles through plan normalization and estimates the selected intensity',()=>{
+  const profile={light:5.3,moderate:10.3,vigorous:10.3,source:'2024 Adult Compendium',confidence:'reference'};
+  const plan=cardio.normalizePlan({type:'Muay Thai',format:'structured',metProfile:profile,steps:[{name:'Aula',modality:'Muay Thai',durationSeconds:300,targetRpe:5,metProfile:profile}]});
+  assert.equal(plan.steps[0].metProfile.moderate,10.3);
+  const result=cardio.estimateStep(plan.steps[0],70);
+  assert.match(result.method,/2024 Adult Compendium/);
+  assert.ok(Math.abs(result.kcal-(10.3*3.5*70/200*5))<0.01);
+});
+
 test('uses the latest body weight recorded on or before the activity date',()=>{
   const s=profile(90,[{date:'2026-01-01',weight:88},{date:'2026-02-01',weight:86},{date:'2026-03-01',weight:84}]);
   assert.equal(cardio.weightAt(s,'2026-02-15').kg,86);
