@@ -36,6 +36,6 @@ function hookGrid(){const grid=$('cardioLibraryGrid');if(!grid)return;if(!gridHa
 function refresh(){ensureFilters();hookBuilder();installRuntime();wrapSave();decorateStatePlans();hookGrid();if(getState()?.cardioActiveSession?.plan?.executionMode==='class'){document.body.classList.add('cardio-class-session-mode');root.FORMA_CardioRuntime?.renderLive?.();}}
 const filesModal=$('formaFilesActionModal');if(filesModal){const mo=new MutationObserver(injectTemplate);mo.observe(filesModal,{childList:true,subtree:true});}
 document.addEventListener('click',captureFinish,true);document.addEventListener('click',captureWeekStart,true);
-const bodyObserver=new MutationObserver(()=>{hookBuilder();if($('cardioLibraryGrid'))hookGrid();});bodyObserver.observe(document.body,{childList:true,subtree:true});
+const bodyObserver=new MutationObserver(()=>{hookBuilder();ensureFilters();if($('cardioLibraryGrid'))hookGrid();});bodyObserver.observe(document.body,{childList:true,subtree:true});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refresh,{once:true});else refresh();
 })(typeof window!=='undefined'?window:globalThis);
