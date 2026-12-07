@@ -14,7 +14,7 @@
  function durationOf(s){const sec=finite(s?.durationSeconds);if(sec!==null&&sec>0)return sec;const legacy=finite(s?.duration);if(legacy!==null&&legacy>0)return s?.hint||s?.completedAt||legacy>360?legacy:legacy*60;return 0;}
  function normalizeStep(step,index=0,plan={}){
   const seconds=durationOf(step);
-  return {id:String(step?.id||'stage-'+(index+1)),name:String(step?.name||'Etapa '+(index+1)),modality:modalityOf({...step,type:step?.type||plan.type}),durationSeconds:Math.max(0,Math.round(seconds)),targetRpe:finite(step?.targetRpe??step?.rpe??plan.effort),parameters:step?.parameters&&typeof step.parameters==='object'?{...step.parameters}:{},notes:String(step?.notes||step?.hint||'')};
+  return {id:String(step?.id||'stage-'+(index+1)),name:String(step?.name||'Etapa '+(index+1)),modality:modalityOf({...step,type:step?.type||plan.type}),durationSeconds:Math.max(0,Math.round(seconds)),targetRpe:finite(step?.targetRpe??step?.rpe??plan.effort),parameters:step?.parameters&&typeof step.parameters==='object'?{...step.parameters}:{},metProfile:step?.metProfile&&typeof step.metProfile==='object'?{...step.metProfile}:plan?.metProfile&&typeof plan.metProfile==='object'?{...plan.metProfile}:null,notes:String(step?.notes||step?.hint||'')};
  }
  function normalizePlan(plan){
   const p=plan&&typeof plan==='object'?plan:{};
@@ -62,9 +62,9 @@
   let result=isTreadmill?treadmill(step,weightKg,seconds):null;
   if(!result&&/bicicleta/.test(modality))result=cyclingPower(step,weightKg,seconds);
   if(!result){
-   const speed=finite(step.parameters?.speed),met=metFor(step.modality,step.targetRpe,speed),minutes=seconds/60;
+   const speed=finite(step.parameters?.speed),profile=step.metProfile||null,effort=finite(step.targetRpe),metKey=effort!==null?(effort>=7?'vigorous':effort<=4?'light':'moderate'):(profile?.defaultIntensity||'moderate'),customMet=profile?finite(profile[metKey]):null,met=customMet!==null?customMet:metFor(step.modality,step.targetRpe,speed),minutes=seconds/60;
    const pace=finite(step.parameters?.paceSeconds);let distanceKm=speed>0?speed*minutes/60:null;if(distanceKm===null&&pace>0&&modality.includes('remo'))distanceKm=seconds/pace*.5;if(distanceKm===null&&pace>0&&modality.includes('natacao'))distanceKm=seconds/pace*.1;
-   result={kcal:met*3.5*weightKg/200*minutes,distanceKm,method:'MET · '+step.modality,detail:'duração, modalidade, esforço e peso',confidence:'estimativa aproximada'};
+   result={kcal:met*3.5*weightKg/200*minutes,distanceKm,method:'MET · '+step.modality+(profile?.source?' · '+profile.source:''),detail:'duração, modalidade, esforço e peso',confidence:profile?.confidence||'estimativa aproximada'};
   }
   return {...result,kcal:Math.max(0,result.kcal),durationSeconds:seconds,modality:step.modality};
  }
