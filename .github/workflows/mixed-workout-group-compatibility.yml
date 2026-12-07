@@ -1,0 +1,29 @@
+name: Mixed workout group compatibility
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [fix/mixed-duration-group-execution-2026-12-07, feat/app-version-footer-2026-12-07]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: |
+          node --check js/18-workout-methods.js
+          node --check js/20-exercise-timed-execution.js
+          node --check js/22-workout-plan-builder.js
+          node --check js/24-exercise-editor.js
+          node --check js/25-grouped-execution.js
+          node --check js/31-canonical-strength-plan.js
+          node --check js/32-canonical-plan-integration.js
+          node --check js/33-app-version.js
+          node --check sw.js
+      - name: Test mixed repetition and duration groups
+        run: node --test tests/mixed-workout-groups.test.js tests/app-version.test.js

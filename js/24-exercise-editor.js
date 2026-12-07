@@ -17,11 +17,27 @@ function field(label,id,value){return '<label>'+label+'<input id="'+id+'" type="
 function catalog(){return typeof window.getExerciseCatalog==='function'?(window.getExerciseCatalog()||[]):[];}
 function fields(){
  const host=$('feeMethodFields'),type=$('feeMethod').value,timed=$('feeType').value==='time';
- if(timed&&type!=='none'){$('feeMethod').value='none';host.innerHTML='<p class="fee-note">Os métodos de intensidade e os bi/tri-sets atuais usam execução por repetições. Para exercícios por duração, mantenha o método tradicional.</p>';return;}
+ if(timed&&INTENSE.has(type)){
+  $('feeMethod').value='none';
+  host.innerHTML='<p class="fee-note">Drop-set, pirâmides e rest-pause continuam disponíveis apenas para exercícios por repetições. Bi-sets, tri-sets e super-sets aceitam exercícios por repetições, duração ou uma combinação dos dois.</p>';return;
+ }
  if(type==='none'){host.innerHTML='<p class="fee-note">Prescrição tradicional: todas as séries seguem os valores definidos acima.</p>';return;}
  if(GROUP.has(type)){
-  const needed=type==='superset'?1:type==='triset'?2:1,existing=new Set((workouts[ctx.day].ex||[]).map(x=>norm(x[0]))),items=catalog().filter(x=>x?.name&&!existing.has(norm(x.name)));
-  host.innerHTML='<div class="fee-grid"><label>Descanso após a rodada (s)<input id="feeRoundRest" type="number" min="0" max="900" value="'+esc(ctx.method.restAfterRound??90)+'"></label><div class="fee-full"><b>'+(type==='giant_set'?'Escolha um ou mais exercícios adicionais da biblioteca (mínimo 1)':'Escolha '+needed+' exercício(s) da biblioteca')+'</b><div class="fee-library">'+(items.map(x=>'<label class="fee-option"><input type="checkbox" data-fee-pick value="'+esc(x.id)+'"><span>'+esc(x.name)+'<small>'+esc(x.muscle||'Grupo não informado')+'</small></span></label>').join('')||'Nenhum exercício adicional disponível.')+'</div></div></div><p class="fee-note">'+(type==='giant_set'?'O exercício atual e os selecionados formarão um super-set com 2 ou mais exercícios.':'Os exercícios selecionados serão acrescentados à ficha e vinculados ao mesmo grupo.')+' O descanso ocorre ao final da rodada.</p>';return;
+  const expected=type==='superset'?2:type==='triset'?3:0;
+  const currentGroup=ctx.method?.type===type&&ctx.method.groupId?String(ctx.method.groupId):'';
+  const currentMembers=currentGroup?(workouts[ctx.day]?.ex||[]).map((ex,index)=>({ex,index,method:methodFor(ctx.day,ex[0])})).filter(x=>x.index!==ctx.index&&x.method.type===type&&String(x.method.groupId)===currentGroup):[];
+  const currentCount=currentMembers.length+1;
+  const missing=expected?Math.max(0,expected-currentCount):Math.max(0,2-currentCount);
+  const existing=new Set((workouts[ctx.day]?.ex||[]).map(x=>norm(x[0])));
+  const items=catalog().filter(x=>x?.name&&!existing.has(norm(x.name)));
+  const intro=currentGroup
+   ?'<p class="fee-note">Este exercício já pertence ao grupo '+esc(currentGroup)+'. Integrantes atuais: '+esc(currentMembers.map(x=>x.ex[0]).join(', ')||'nenhum outro exercício')+'. A associação será preservada ao editar a prescrição.</p>'
+   :'';
+  const pickCount=type==='giant_set'?'um ou mais exercícios adicionais':(missing?'mais '+missing+' exercício(s)':'nenhum exercício adicional');
+  const picker=(currentGroup&&type!=='giant_set'&&!missing)
+   ?'<p class="fee-note">O grupo já contém a quantidade necessária de exercícios. Não é preciso adicionar outros.</p>'
+   :'<div class="fee-full"><b>'+(type==='giant_set'?'Escolha '+pickCount+' da biblioteca (mínimo de 2 integrantes no total)':'Escolha '+pickCount+' da biblioteca')+'</b><div class="fee-library">'+(items.map(x=>'<label class="fee-option"><input type="checkbox" data-fee-pick value="'+esc(x.id)+'"><span>'+esc(x.name)+'<small>'+esc(x.muscle||'Grupo não informado')+'</small></span></label>').join('')||'Nenhum exercício adicional disponível.')+'</div></div>';
+  host.innerHTML='<div class="fee-grid"><label>Descanso após a rodada (s)<input id="feeRoundRest" type="number" min="0" max="900" value="'+esc(ctx.method.restAfterRound??90)+'"></label>'+intro+picker+'</div><p class="fee-note">Cada integrante mantém sua própria modalidade de execução: repetições ou duração. Se adicionar um exercício novo, você poderá personalizar o tipo de execução dele na ficha individual. O descanso ocorre ao final da rodada.</p>';return;
  }
  if(['dropset','pyramid_up','pyramid_down'].includes(type)){
   host.innerHTML='<div class="fee-grid">'+field('Carga inicial (kg)','feeWeight',ctx.method.prescriptions?.[0]?.weight??20)+field(type==='pyramid_up'?'Aumento de carga por série (kg)':'Redução de carga por série (kg)','feeWeightStep',type==='dropset'?5:2.5)+field('Repetições iniciais','feeStartReps',ctx.method.prescriptions?.[0]?.reps??number(ctx.exercise[2],10))+field('Variação de repetições por série','feeRepStep',type==='dropset'?0:(type==='pyramid_up'?-2:2))+'</div><div class="fee-preview" id="feePreview"></div><p class="fee-note">Prévia gerada automaticamente com uma etapa por série.</p>';['feeWeight','feeWeightStep','feeStartReps','feeRepStep'].forEach(id=>$(id).oninput=preview);preview();return;
@@ -51,22 +67,29 @@ function saveEditor(){
  if(typeof guardWorkoutPlanEdit==='function'&&!guardWorkoutPlanEdit())return;const d=ctx.day,i=ctx.index,w=workouts[d],old=w?.ex?.[i];if(!old)return;
  const name=$('feeName').value.trim(),sets=Number($('feeSets').value),timed=$('feeType').value==='time',reps=Number($('feeReps').value),seconds=Number($('feeTime').value),restSec=Number($('feeRest').value),type=$('feeMethod').value;
  if(!name||name.length>90||!Number.isInteger(sets)||sets<1||sets>12||!Number.isInteger(restSec)||restSec<0||restSec>900||(timed?(!Number.isInteger(seconds)||seconds<1||seconds>3600):(!Number.isInteger(reps)||reps<1||reps>100))){alert('Confira nome, séries, execução e descanso.');return;}
- if(timed&&type!=='none'){alert('Para exercícios por duração, selecione o método tradicional.');return;}
+ if(timed&&INTENSE.has(type)){alert('Drop-set, pirâmides e rest-pause exigem execução por repetições. Bi-sets, tri-sets e super-sets aceitam duração.');return;}
  const snapshot=JSON.parse(JSON.stringify(state)),previousExercises=w.ex.map(x=>x.slice());
  try{
   const next=[name,sets+' séries',timed?seconds+' s':reps+' reps',restSec+' s'];w.ex[i]=next;state.customWorkouts=state.customWorkouts||{};state.customWorkouts[d+'-'+i]=next.slice();
   state.workoutMethods=state.workoutMethods||{};state.workoutMethods[String(d)]=state.workoutMethods[String(d)]||{};const bucket=state.workoutMethods[String(d)],oldKey=norm(previousExercises[i][0]),key=norm(name);
-  const previousMethod=ctx.method||{};
-  if(GROUP.has(previousMethod.type)){
+  const previousMethod=ctx.method||{},preserveGroup=GROUP.has(type)&&previousMethod.type===type&&!!previousMethod.groupId;
+  if(GROUP.has(previousMethod.type)&&!preserveGroup){
    (w.ex||[]).forEach((item,j)=>{if(j===i)return;const memberKey=norm(item[0]),member=bucket[memberKey];if(member&&member.type===previousMethod.type&&member.groupId===previousMethod.groupId)delete bucket[memberKey];});
   }
   if(oldKey!==key&&bucket[oldKey]){if(!bucket[key])bucket[key]=bucket[oldKey];delete bucket[oldKey];}
   if(type==='none')delete bucket[key];
   else if(GROUP.has(type)){
-   const picks=[...document.querySelectorAll('[data-fee-pick]:checked')].map(x=>String(x.value)),needed=type==='superset'?1:type==='triset'?2:1,items=picks.map(id=>catalog().find(x=>String(x.id)===id)).filter(Boolean);
-   if(type==='giant_set'?items.length<1:items.length!==needed)throw new Error(type==='giant_set'?'Selecione pelo menos 1 exercício adicional para formar o super-set.':'Selecione exatamente '+needed+' exercício(s) da biblioteca.');
-   const used=new Set(Object.values(bucket).filter(x=>GROUP.has(x.type)).map(x=>String(x.groupId||'')));const groupId=['A','B','C','D','E','F','G','H'].find(x=>!used.has(x));if(!groupId)throw new Error('Todos os grupos de bi-set/tri-set/super-set já estão ocupados. Remova ou reorganize um grupo antes de criar outro.');const roundRest=clamp($('feeRoundRest')?.value??90,0,900);
-   items.forEach(item=>{const added=[item.name,sets+' séries',reps+' reps',restSec+' s'];insertCompanion(d,i+1+items.indexOf(item),added);bucket[norm(item.name)]={type,groupId,restAfterRound:roundRest,prescriptions:[]};});
+   const picks=[...document.querySelectorAll('[data-fee-pick]:checked')].map(x=>String(x.value)),items=picks.map(id=>catalog().find(x=>String(x.id)===id)).filter(Boolean);
+   const existingCount=preserveGroup?1+(w.ex||[]).filter((item,j)=>j!==i).filter(item=>{const member=bucket[norm(item[0])];return member&&member.type===type&&String(member.groupId)===String(previousMethod.groupId);}).length:1;
+   const expected=type==='superset'?2:type==='triset'?3:0;
+   if(type==='giant_set'){if(existingCount+items.length<2)throw new Error('O super-set precisa conter pelo menos 2 exercícios.');}
+   else if(existingCount+items.length!==expected)throw new Error('O '+(type==='superset'?'bi-set':'tri-set')+' precisa conter exatamente '+expected+' exercícios. O grupo atual tem '+existingCount+'; selecione '+Math.max(0,expected-existingCount)+' adicional(is).');
+   const used=new Set(Object.values(bucket).filter(x=>GROUP.has(x.type)).map(x=>String(x.groupId||'')));
+   const groupId=preserveGroup?String(previousMethod.groupId):(['A','B','C','D','E','F','G','H'].find(x=>!used.has(x))||'');
+   if(!groupId)throw new Error('Todos os grupos de bi-set/tri-set/super-set já estão ocupados. Remova ou reorganize um grupo antes de criar outro.');
+   const roundRest=clamp($('feeRoundRest')?.value??ctx.method.restAfterRound??90,0,900);
+   items.forEach((item,index)=>{const added=[item.name,sets+' séries',reps+' reps',restSec+' s'];insertCompanion(d,i+1+index,added);bucket[norm(item.name)]={type,groupId,restAfterRound:roundRest,prescriptions:[]};});
+   Object.values(bucket).forEach(member=>{if(member&&member.type===type&&String(member.groupId)===groupId)member.restAfterRound=roundRest;});
    bucket[key]={type,groupId,restAfterRound:roundRest,prescriptions:[]};
   }else if(INTENSE.has(type)){
    let prescriptions=[];

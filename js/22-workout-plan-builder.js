@@ -21,13 +21,11 @@ function validateDraft(draft) {
   if(!String(item.name||'').trim())return 'Há um exercício sem nome.';
   if(!Number.isInteger(Number(item.sets))||Number(item.sets)<1||Number(item.sets)>12)return 'Confira as séries de '+item.name+': use de 1 a 12.';
   if(item.executionType==='time'){
-   if(GROUPED.has(item.method))return 'Exercícios por tempo não podem integrar bi-sets, tri-sets ou super-sets.';
-   if(INTENSITY.has(item.method))return 'Para exercícios por tempo, mantenha o método tradicional nesta versão.';
+   if(INTENSITY.has(item.method))return 'Métodos de intensidade como drop-set, pirâmides e rest-pause continuam disponíveis apenas para exercícios por repetições.';
    if(!Number.isInteger(Number(item.durationSeconds))||Number(item.durationSeconds)<1||Number(item.durationSeconds)>3600)return 'Confira a duração de '+item.name+': use de 1 a 3.600 segundos.';
   }else if(!Number.isInteger(Number(item.reps))||Number(item.reps)<1||Number(item.reps)>100)return 'Confira as repetições de '+item.name+': use de 1 a 100.';
   if(!Number.isInteger(Number(item.restSeconds))||Number(item.restSeconds)<0||Number(item.restSeconds)>900)return 'Confira o descanso de '+item.name+': use de 0 a 900 segundos.';
   if(GROUPED.has(item.method)){
-   if(item.executionType==='time')return 'Exercícios por tempo ainda não podem integrar bi-sets, tri-sets ou super-sets. Altere o método ou a modalidade de execução.';
    if(!item.groupId)return 'Selecione um grupo para o '+(item.method==='superset'?'bi-set':item.method==='triset'?'tri-set':'super-set')+' de '+item.name+'.';
    const key=item.method+':'+item.groupId, members=groups.get(key)||[];members.push(item);groups.set(key,members);
   }
