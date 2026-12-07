@@ -9,6 +9,8 @@ on:
       - "js/26-cardio-plan-builder.js"
       - "js/27-cardio-system.js"
       - "js/28-cardio-workspace.js"
+      - "js/34-cardio-library-import.js"
+      - "styles/34-cardio-library-import.css"
       - "styles/26-cardio-plan-builder.css"
       - "styles/27-cardio-system.css"
       - "styles/28-cardio-workspace.css"
@@ -36,7 +38,7 @@ jobs:
           node-version: "22"
       - name: Check JavaScript syntax
         run: |
-          for file in js/07-inline-script-07.js js/08-inline-script-08.js js/17-calorie-estimates.js js/26-cardio-plan-builder.js js/27-cardio-system.js js/28-cardio-workspace.js; do
+          for file in js/07-inline-script-07.js js/08-inline-script-08.js js/17-calorie-estimates.js js/26-cardio-plan-builder.js js/27-cardio-system.js js/28-cardio-workspace.js js/34-cardio-library-import.js; do
             node --check "$file"
           done
       - name: Run cardiovascular unit and integration tests
