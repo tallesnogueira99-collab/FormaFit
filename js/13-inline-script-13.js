@@ -83,7 +83,7 @@
  }
 
  async function loadFormaPdfLib(){if(window.PDFLib)return window.PDFLib;if(window.__formaPdfLibPromise)return window.__formaPdfLibPromise;window.__formaPdfLibPromise=new Promise((resolve,reject)=>{const x=document.createElement('script');x.src='https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';x.onload=()=>resolve(window.PDFLib);x.onerror=()=>reject(new Error('Não foi possível carregar o gerador de PDF.'));document.head.appendChild(x);});return window.__formaPdfLibPromise;}
- function formaPdfSchema(o){const f=o?.format||'',out=[];const add=(section,items)=>out.push({section,items});if(f==='FORMA_LIBRARY_IMPORT'&&o.foods?.length&&o.meals?.length){
+ function formaPdfSchema(o){const f=o?.format||'',out=[];const add=(section,items)=>out.push({section,items});if(f==='FORMA_CARDIO_LIBRARY'){add('IDENTIFICAÇÃO DA ATIVIDADE',[['cardio_name','Nome da atividade'],['cardio_category','Categoria (Aulas, Esportes, Cardio convencional, Outros)'],['cardio_group','Grupo / modalidade específica'],['cardio_description','Descrição'],['cardio_equipment','Equipamentos'],['cardio_environment','Ambiente'],['cardio_execution_mode','Execução: class ou free']]);add('INTENSIDADE E CÁLCULO DE CALORIAS',[['cardio_default_intensity','Intensidade padrão: light, moderate ou vigorous'],['cardio_met_light','MET leve (opcional)'],['cardio_met_moderate','MET moderado (opcional)'],['cardio_met_vigorous','MET vigoroso (opcional)'],['cardio_met_source','Fonte do MET'],['cardio_met_reference','Referência / código / URL'],['cardio_met_notes','Observações sobre a estimativa']]);add('PLANO OPCIONAL · PODE FICAR EM BRANCO',[['cardio_plan_name','Nome do plano (opcional)'],['cardio_plan_format','Formato: continuous, interval, progressive, circuit ou free'],['cardio_plan_duration','Duração total em minutos'],['cardio_plan_intensity','Intensidade geral'],['cardio_plan_effort','Esforço percebido de 1 a 10'],['cardio_plan_steps_json','Etapas opcionais em JSON (name, modality, durationSeconds, targetRpe, parameters)']]);return out;}if(f==='FORMA_LIBRARY_IMPORT'&&o.foods?.length&&o.meals?.length){
  const meal=o.meals[0];
  add('IDENTIFICAÇÃO DA REFEIÇÃO',[['meal_name','Nome da refeição'],['meal_category','Categoria'],['meal_description','Descrição'],['meal_servings','Número de porções'],['meal_yield','Rendimento total (g)'],['meal_prep_time','Tempo de preparo'],['meal_instructions','Modo de preparo'],['meal_notes','Observações']]);
  add('COMPOSIÇÃO · QUANTIDADES',(meal.items||[]).map((item,i)=>['meal_item_'+i+'_amount','Quantidade de '+(item.name||('ingrediente '+(i+1)))+' ('+(item.unit||'g')+')']));
@@ -99,7 +99,7 @@
  });
  (plan.exerciseLibrary||[]).forEach((ex,ei)=>add('BIBLIOTECA · CADASTRO COMPLETO '+(ei+1),[['workout_lib_'+ei+'_name','Nome do exercício'],['workout_lib_'+ei+'_muscle','Grupo muscular principal'],['workout_lib_'+ei+'_focus','Foco muscular específico'],['workout_lib_'+ei+'_secondary','Grupos secundários'],['workout_lib_'+ei+'_equipment','Equipamento'],['workout_lib_'+ei+'_type','Tipo de exercício'],['workout_lib_'+ei+'_level','Nível'],['workout_lib_'+ei+'_pattern','Padrão de movimento'],['workout_lib_'+ei+'_tips','Execução técnica'],['workout_lib_'+ei+'_errors','Erros comuns'],['workout_lib_'+ei+'_alternatives','Alternativas'],['workout_lib_'+ei+'_notes','Observações']]));
 }else if(f==='FORMA_NUTRITION_PLAN')add('PLANEJAMENTO NUTRICIONAL',[['nutrition_name','Nome do plano'],['nutrition_objective','Objetivo'],['nutrition_kcal','Meta de energia (kcal)'],['nutrition_protein','Meta de proteínas (g)'],['nutrition_carbs','Meta de carboidratos (g)'],['nutrition_fat','Meta de gorduras (g)'],['nutrition_meals','Refeições e composição']]);else if(f==='FORMA_NUTRITION_SCHEDULE')add('CRONOGRAMA ALIMENTAR',[['schedule_name','Nome do cronograma'],['schedule_objective','Objetivo'],['schedule_kcal','Meta de energia (kcal)'],['schedule_protein','Meta de proteínas (g)'],['schedule_carbs','Meta de carboidratos (g)'],['schedule_fat','Meta de gorduras (g)'],['schedule_meals','Refeições, horários, alimentos e quantidades']]);else if(f==='FORMA_BIOIMPEDANCE')add('AVALIAÇÃO CORPORAL',[['bio_date','Data da avaliação'],['bio_weight','Peso (kg)'],['bio_waist','Cintura (cm)'],['bio_fat','Gordura corporal (%)'],['bio_muscle','Massa muscular (kg)'],['bio_water','Água corporal (%)'],['bio_notes','Observações']]);return out;}
- function formaPdfValues(o){if(o?.format==='FORMA_LIBRARY_IMPORT'&&o.foods?.length&&o.meals?.length){
+ function formaPdfValues(o){if(o?.format==='FORMA_CARDIO_LIBRARY'){const a=o.activities?.[0]||{},p=o.plans?.[0]||{};return {cardio_name:a.name||'',cardio_category:a.category||'Aulas',cardio_group:a.activityGroup||'',cardio_description:a.description||'',cardio_equipment:a.equipment||'',cardio_environment:a.environment||'',cardio_execution_mode:a.executionMode||'class',cardio_default_intensity:a.defaultIntensity||'moderate',cardio_met_light:a.metLight??'',cardio_met_moderate:a.metModerate??'',cardio_met_vigorous:a.metVigorous??'',cardio_met_source:a.metSource||'',cardio_met_reference:a.metReference||'',cardio_met_notes:a.metNotes||'',cardio_plan_name:p.name||'',cardio_plan_format:p.format||'free',cardio_plan_duration:p.duration??'',cardio_plan_intensity:p.intensity||'',cardio_plan_effort:p.effort??'',cardio_plan_steps_json:Array.isArray(p.steps)&&p.steps.length?JSON.stringify(p.steps,null,2):''};}if(o?.format==='FORMA_LIBRARY_IMPORT'&&o.foods?.length&&o.meals?.length){
  const meal=o.meals[0],v={meal_name:meal.name||'',meal_category:meal.category||'',meal_description:meal.description||'',meal_servings:meal.servings??'',meal_yield:meal.yieldAmount??'',meal_prep_time:meal.preparationTime||'',meal_instructions:meal.instructions||'',meal_notes:meal.notes||''};
  (meal.items||[]).forEach((item,i)=>v['meal_item_'+i+'_amount']=item.amount??'');
  const microMap={calcium:'calcium',iron:'iron',magnesium:'magnesium',phosphorus:'phosphorus',potassium:'potassium',zinc:'zinc',copper:'copper',manganese:'manganese',selenium:'selenium',iodine:'iodine',vitamin_a:'vitaminA',vitamin_d:'vitaminD',vitamin_e:'vitaminE',vitamin_k:'vitaminK',vitamin_c:'vitaminC',b1:'b1',b2:'b2',b3:'b3',b5:'b5',b6:'b6',b7:'b7',b9:'b9',b12:'b12'};
@@ -194,7 +194,7 @@
   const modelSchema=formaPdfSchema(obj);
   if(modelSchema.length){
    const schema=modelSchema,values=formaPdfValues(obj),form=d.getForm();
-   const longKeys=new Set(["food_description","food_notes","meal_description","meal_items","meal_instructions","meal_notes","exercise_tips","exercise_errors","exercise_alternatives","workout_days","workout_exercises","nutrition_meals","schedule_meals","bio_notes"]);for(const sec of modelSchema)for(const pair of sec.items)if(/_(description|preparation|notes|source_ref|source)$/.test(pair[0]))longKeys.add(pair[0]);
+   const longKeys=new Set(["cardio_description","cardio_met_notes","cardio_met_reference","cardio_plan_steps_json","food_description","food_notes","meal_description","meal_items","meal_instructions","meal_notes","exercise_tips","exercise_errors","exercise_alternatives","workout_days","workout_exercises","nutrition_meals","schedule_meals","bio_notes"]);for(const sec of modelSchema)for(const pair of sec.items)if(/_(description|preparation|notes|source_ref|source)$/.test(pair[0]))longKeys.add(pair[0]);
    y-=18;
    for(const sec of schema){
     ensure(36);drawSectionTitle(sec.section,2);
@@ -544,6 +544,7 @@ function downloadPdfTemplate(kind){
   const t=String(text||'').trim(),low=t.toLocaleLowerCase('pt-BR');
   let obj=null;if(/^[\[{]/.test(t)){try{obj=JSON.parse(t);}catch(_){}}
   const format=String(obj?.format||'');
+  if(format==='FORMA_CARDIO_LIBRARY')return 'cardio';
   if(format==='FORMA_BIOIMPEDANCE')return 'bio';
   if(format==='FORMA-backup'||/FORMA-backup/.test(t))return 'backup';
   if(format==='FORMA_WORKOUT_PLAN'||format==='FORMA_WORKOUT_PLAN_V1')return 'workout';
@@ -570,7 +571,7 @@ function downloadPdfTemplate(kind){
   showStatus('Analisando o PDF e identificando o tipo de conteúdo…',false);
   try{
    const text=await readFormaImportPdfText(file),kind=classify(text);
-   const labels={backup:'backup completo',workout:'plano de treino',nutrition:'plano nutricional',schedule:'cronograma alimentar',exercises:'biblioteca de exercícios',library:'alimentos e/ou refeições',bio:'laudo de bioimpedância'};
+   const labels={backup:'backup completo',workout:'plano de treino',nutrition:'plano nutricional',schedule:'cronograma alimentar',exercises:'biblioteca de exercícios',library:'alimentos e/ou refeições',cardio:'biblioteca cardiovascular',bio:'laudo de bioimpedância'};
    if(kind==='unknown')throw new Error('Consegui ler o texto, mas não identifiquei com segurança a categoria. Para facilitar, organize o documento em campos identificados (por exemplo, Nome, Equipamento, Séries ou Calorias) ou em uma tabela com cabeçalhos. Se o PDF for escaneado como imagem, será necessário OCR.');
    if(kind==='bio'){
     close();if(typeof window.showTab==='function')window.showTab('inicio');
@@ -594,6 +595,7 @@ function downloadPdfTemplate(kind){
     modalBody.replaceChildren(status,importStatus,preview);modalTitle.textContent='Prévia da importação';modalDesc.textContent='Confira os alimentos e as refeições encontrados. Nenhum registro será salvo até sua confirmação.';modal.classList.add('open');modal.setAttribute('aria-hidden','false');
     dispatchFile('unifiedImportFile',file);showStatus('PDF identificado como alimentos e/ou refeições. Aguarde a leitura e revise a prévia.',false);return;
    }
+   if(kind==='cardio'){dispatchFile('importCardioFile',file);close();showStatus('PDF identificado como biblioteca cardiovascular. Confira a prévia antes de salvar.',false);return;}
    if(kind==='schedule'){
     const scheduleStatus=$('nutritionScheduleStatus');if(scheduleStatus)modalBody.replaceChildren(status,scheduleStatus);
     modalTitle.textContent='Importar cronograma alimentar';modalDesc.textContent='O FORMA validará as refeições, quantidades e referências nutricionais antes de substituir o cronograma atual.';modal.classList.add('open');modal.setAttribute('aria-hidden','false');

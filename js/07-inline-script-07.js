@@ -19,6 +19,7 @@
  // Mantém a tela ligada durante uma sessão ativa quando o navegador oferece Screen Wake Lock.
  // É uma melhoria progressiva: a sessão continua baseada em timestamps mesmo sem suporte à API.
  async function requestCardioWakeLock(){
+  if(state.cardioActiveSession?.plan?.executionMode==='class')return;
   if(!state.cardioActiveSession?.running||document.hidden||!('wakeLock' in navigator))return;
   if(cardioWakeLock&&!cardioWakeLock.released)return;
   // Eventos de retorno à aba e navegação podem disparar juntos. Compartilha uma única solicitação pendente.
@@ -58,7 +59,7 @@
   return {id:'cardioplan_'+Date.now().toString(36),name:$c('cardioPlanName')?.value.trim()||'',type:$c('cardioPlanType')?.value||'Caminhada',format:$c('cardioPlanFormat')?.value||'continuous',goal:activePreset,impact:modalityImpacts[$c('cardioPlanType')?.value||'Caminhada']?.join('+')||'unknown',duration:Math.max(5,Math.min(180,duration)),intensity:$c('cardioPlanIntensity')?.value||'Moderado',effort:Number($c('cardioPlanEffort')?.value)||5,workSeconds:Math.max(15,Math.min(1800,Number($c('cardioWorkSeconds')?.value)||60)),recoverySeconds:Math.max(15,Math.min(1800,Number($c('cardioRecoverySeconds')?.value)||90)),warmup:$c('cardioWarmupToggle')?.checked!==false,cooldown:$c('cardioCooldownToggle')?.checked!==false,createdAt:Date.now()};
  }
  function makeSteps(plan){
-  if(plan&&Number(plan.structureVersion)>=1&&Array.isArray(plan.steps)&&plan.steps.length){return plan.steps.map((x,i)=>({name:x.name||`Etapa ${i+1}`,duration:Math.max(15,Math.min(7200,Math.floor(Number(x.durationSeconds)||60))),hint:x.hint||'Siga os parâmetros prescritos e ajuste com segurança.',modality:x.modality||plan.type,parameters:x.parameters||{},targetRpe:x.targetRpe||null}));}
+  if(plan&&Number(plan.structureVersion)>=1&&Array.isArray(plan.steps)&&plan.steps.length){return plan.steps.map((x,i)=>({name:x.name||`Etapa ${i+1}`,duration:Math.max(15,Math.min(7200,Math.floor(Number(x.durationSeconds)||60))),hint:x.hint||'Siga os parâmetros prescritos e ajuste com segurança.',modality:x.modality||plan.type,parameters:x.parameters||{},targetRpe:x.targetRpe||null,metProfile:x.metProfile||plan.metProfile||null}));}
   const durationMinutes=Math.max(5,Math.min(180,Math.floor(Number(plan.duration)||30))),total=durationMinutes*60,warm=plan.format!=='free'&&plan.warmup?Math.min(300,Math.max(0,total-60)):0,cool=plan.format!=='free'&&plan.cooldown?Math.min(300,Math.max(0,total-warm-60)):0,main=Math.max(30,total-warm-cool),steps=[];
   if(warm)steps.push({name:'Aquecimento gradual',duration:warm,hint:'Comece leve e aumente o ritmo aos poucos.'});
   if(plan.format==='interval'){
