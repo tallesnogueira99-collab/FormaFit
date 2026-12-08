@@ -51,3 +51,11 @@ test('simulator renders its first screen and advances to the next step',()=>{
  click({action:'open-builder'});
  assert.match(nodes['#formaSimStepTitle'].textContent,/Conheça a estrutura/,'opening the simulated builder should advance automatically');
 });
+
+const simulatorCss=fs.readFileSync(path.join(__dirname,'../styles/39-simulated-learning.css'),'utf8');
+test('simulated tutorial uses neutral white and gray highlights, preserving semantic feedback',()=>{
+ assert.doesNotMatch(simulatorCss,/#c7f36b|#91b747|#627b45|#283b2d/i);
+ assert.match(simulatorCss,/\.forma-sim \.is-focus\{outline:2px solid #f5f7fa/i);
+ assert.match(simulatorCss,/\.forma-sim-quiz p\.correct\{color:#a6d98a\}/i);
+ assert.match(simulatorCss,/\.forma-sim-quiz p\.incorrect\{color:#ffb0a8\}/i);
+});
