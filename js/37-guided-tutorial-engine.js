@@ -104,13 +104,16 @@
   stepIndex=saved&&saved.id===id?Math.max(0,Math.min(item.steps.length-1,Number(saved.step)||0)):0;
   ensureTour();spotlight.classList.add('open');spotlight.setAttribute('aria-hidden','false');document.body.classList.add('forma-learning-locked');showStep();
  }
- function endTutorial(){
-  if(!spotlight)return;spotlight.classList.remove('open');spotlight.setAttribute('aria-hidden','true');document.body.classList.remove('forma-learning-locked');active=null;progress.active=null;persist();
+ function endTutorial(completedRun){
+  if(!spotlight)return;
+  if(active&&!completedRun)progress.active={id:active.id,step:stepIndex};
+  else if(completedRun)progress.active=null;
+  spotlight.classList.remove('open');spotlight.setAttribute('aria-hidden','true');document.body.classList.remove('forma-learning-locked');active=null;persist();
  }
  function finishTutorial(){
   if(!active)return;
   const done=completed();done.add(active.id);progress.completed=Array.from(done);progress.active=null;persist();
-  const title=active.title;endTutorial();
+  const title=active.title;endTutorial(true);
   showCompletion(title);
  }
  function showCompletion(title){
