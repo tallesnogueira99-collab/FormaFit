@@ -6,7 +6,7 @@
  if(window.__FORMA_SIMULATOR_V1__)return;
  window.__FORMA_SIMULATOR_V1__=true;
  const KEY='forma.learning.progress.v1';
- const $=(root,sel)=>sel===undefined?document.querySelector(root):root.querySelector(sel);
+ const $=(a,b)=>b===undefined?document.querySelector(a):typeof a==='string'?b.querySelector(a):a.querySelector(b);
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const STEPS=[
   {id:'welcome',title:'Bem-vindo à prática guiada',screen:'overview',text:'Você vai montar um plano fictício em uma cópia didática do construtor do FORMA. Tudo o que fizer aqui é apenas uma simulação: nenhum treino, perfil ou histórico real será alterado.',task:'Explore o ambiente e avance quando estiver pronto.'},
