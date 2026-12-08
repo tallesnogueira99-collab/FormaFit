@@ -99,10 +99,12 @@
   requestAnimationFrame(()=>{const target=findTarget(s);if(target){const r=target.getBoundingClientRect();if(r.top<70||r.bottom>innerHeight-210)target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'center'});}setTimeout(positionSpotlight,180);});
  }
  function startTutorial(id){
-  const item=catalog().find(x=>x.id===id);if(!item||!Array.isArray(item.steps)||!item.steps.length)return;
+  const item=catalog().find(x=>x.id===id);
+  if(!item||!Array.isArray(item.steps)||!item.steps.length)return false;
   active=item;const saved=progress.active;
   stepIndex=saved&&saved.id===id?Math.max(0,Math.min(item.steps.length-1,Number(saved.step)||0)):0;
   ensureTour();spotlight.classList.add('open');spotlight.setAttribute('aria-hidden','false');document.body.classList.add('forma-learning-locked');showStep();
+  return true;
  }
  function endTutorial(completedRun){
   if(!spotlight)return;
@@ -138,7 +140,9 @@
   if(tools&&!$('formaContextHelpBtn')){
    const b=document.createElement('button');b.type='button';b.id='formaContextHelpBtn';b.className='menu-item';b.setAttribute('role','menuitem');b.innerHTML='<span aria-hidden="true">✦</span><span class="menu-item-copy"><strong>Tutorial desta tela</strong><small>Aprenda a usar a área atual</small></span>';
    const divider=tools.querySelector('.tools-menu-divider');if(divider)divider.after(b);else tools.append(b);
-   b.addEventListener('click',()=>{const trigger=$('toolsTrigger');if(trigger?.getAttribute('aria-expanded')==='true')trigger.click();startTutorial(contextId());});
+   // O clique é tratado em fase de captura pelo dispatcher único abaixo.
+   // Isso impede que os listeners delegados do menu interceptem a ação.
+
   }
   const help=$('formaHelpModal');
   if(help&&!$('formaHelpSearchLink')){
@@ -151,7 +155,29 @@
    document.addEventListener('click',function(e){if(e.target===oldStart){e.preventDefault();e.stopImmediatePropagation();if(help?.classList.contains('open'))$('formaHelpClose')?.click();startTutorial('complete');}},true);
   }
  }
- function boot(){addEntryPoints();const observer=new MutationObserver(()=>addEntryPoints());observer.observe(document.body,{childList:true,subtree:true});}
+ function handleContextTutorialClick(e){
+  const button=e.target&&e.target.closest?e.target.closest('#formaContextHelpBtn'):null;
+  if(!button)return;
+  e.preventDefault();
+  e.stopPropagation();
+  e.stopImmediatePropagation();
+  const menu=$('toolsMenu'),trigger=$('toolsTrigger');
+  menu?.classList.remove('open');
+  trigger?.setAttribute('aria-expanded','false');
+  const requestedId=contextId();
+  try{
+   if(!startTutorial(requestedId))startTutorial('complete');
+  }catch(error){
+   console.error('[FORMA] Não foi possível iniciar o tutorial contextual:',error);
+   try{startTutorial('complete');}catch(fallbackError){console.error('[FORMA] Falha ao iniciar o tutorial completo:',fallbackError);}
+  }
+ }
+ function boot(){
+  document.addEventListener('click',handleContextTutorialClick,true);
+  addEntryPoints();
+  const observer=new MutationObserver(()=>addEntryPoints());
+  observer.observe(document.body,{childList:true,subtree:true});
+ }
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(spotlight?.classList.contains('open'))endTutorial();else if(overlay?.classList.contains('open'))closeCenter();}});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
  window.FORMALearning={open:openCenter,close:closeCenter,start:startTutorial,startComplete:()=>startTutorial('complete'),startForCurrentScreen:()=>startTutorial(contextId()),getProgress:()=>({completed:Array.from(completed()),active:progress.active||null}),catalog};
