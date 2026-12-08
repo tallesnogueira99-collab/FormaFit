@@ -140,31 +140,70 @@ function onMenuClick(event){
  const target=event.target.closest('[data-week-target]');if(target){const to=Number(target.dataset.weekTarget);if(moveDay(menuDay,to)){closeMenu();toast('Ficha transferida para '+DAYS[to]+'.');}}
 }
 function clearGestureTimers(g){if(g?.armTimer)clearTimeout(g.armTimer);if(g?.menuTimer)clearTimeout(g.menuTimer);}
+function markClickSuppressed(){suppressClick=true;setTimeout(()=>{suppressClick=false;},550);}
 function endGesture(){if(!gesture)return;clearGestureTimers(gesture);gesture=null;document.body.classList.remove('forma-week-dragging');}
+function updateDropTarget(container,g,x,y){
+ const hit=document.elementFromPoint(x,y)?.closest('.day-select[data-day]');
+ container.querySelectorAll('.day-select.is-week-drop-target').forEach(el=>el.classList.remove('is-week-drop-target'));
+ if(hit&&Number(hit.dataset.day)!==g.source){hit.classList.add('is-week-drop-target');g.target=Number(hit.dataset.day);}else g.target=null;
+}
+function startGesture(card,pointerId,x,y){
+ const day=Number(card.dataset.day);
+ gesture={pointerId,source:day,startX:x,startY:y,startedAt:Date.now(),armed:false,moved:false,menuOpened:false,target:null,card};
+ gesture.armTimer=setTimeout(()=>{if(gesture&&!gesture.moved)gesture.armed=true;},230);
+ gesture.menuTimer=setTimeout(()=>{if(gesture&&!gesture.moved){gesture.menuOpened=true;markClickSuppressed();openMenu(day);}},680);
+}
+function moveGesture(container,g,x,y,event){
+ const dx=x-g.startX,dy=y-g.startY,dist=Math.hypot(dx,dy);
+ if(!g.moved&&dist<9)return false;
+ if(!g.armed&&Date.now()-g.startedAt<220)return false;
+ if(!g.moved){if(g.menuOpened)return false;g.moved=true;clearTimeout(g.menuTimer);g.card.classList.add('is-week-drag-source');document.body.classList.add('forma-week-dragging');}
+ if(event?.cancelable)event.preventDefault();
+ updateDropTarget(container,g,x,y);return true;
+}
+function finishGesture(container,g,x,y){
+ if(!g)return;
+ if(g.moved)updateDropTarget(container,g,x,y);
+ const didMove=g.moved,target=g.target,source=g.source,opened=g.menuOpened;
+ g.card.classList.remove('is-week-drag-source');container.querySelectorAll('.day-select.is-week-drop-target').forEach(el=>el.classList.remove('is-week-drop-target'));
+ endGesture();
+ if(didMove){markClickSuppressed();if(target!==null){if(moveDay(source,target))toast('Ficha transferida para '+DAYS[target]+'.');}else toast('Solte a ficha sobre outro dia da semana.');}
+ else if(opened)markClickSuppressed();
+}
 function bindGestures(){
  const container=document.getElementById('weekButtons');if(!container||container.dataset.formaWeekActionsBound)return;container.dataset.formaWeekActionsBound='1';
  container.addEventListener('pointerdown',event=>{
+  if(event.pointerType==='touch')return;
   const card=event.target.closest('.day-select[data-day]');if(!card||event.button===2||state.sessionActive)return;
-  const day=Number(card.dataset.day);gesture={pointerId:event.pointerId,source:day,startX:event.clientX,startY:event.clientY,startedAt:Date.now(),armed:false,moved:false,menuOpened:false,target:null,card};
-  gesture.armTimer=setTimeout(()=>{if(gesture&&!gesture.moved)gesture.armed=true;},230);
-  gesture.menuTimer=setTimeout(()=>{if(gesture&&!gesture.moved){gesture.menuOpened=true;suppressClick=true;openMenu(day);}},680);
- },{passive:true});
+  startGesture(card,event.pointerId,event.clientX,event.clientY);
+ });
  container.addEventListener('pointermove',event=>{
-  const g=gesture;if(!g||g.pointerId!==event.pointerId)return;const dx=event.clientX-g.startX,dy=event.clientY-g.startY,dist=Math.hypot(dx,dy);
-  if(!g.moved&&dist<9)return;if(!g.armed&&Date.now()-g.startedAt<220)return;
-  if(!g.moved){if(g.menuOpened)return;g.moved=true;clearTimeout(g.menuTimer);g.card.classList.add('is-week-drag-source');document.body.classList.add('forma-week-dragging');}
-  event.preventDefault();const hit=document.elementFromPoint(event.clientX,event.clientY)?.closest('.day-select[data-day]');
-  container.querySelectorAll('.day-select.is-week-drop-target').forEach(el=>el.classList.remove('is-week-drop-target'));
-  if(hit&&Number(hit.dataset.day)!==g.source){hit.classList.add('is-week-drop-target');g.target=Number(hit.dataset.day);}else g.target=null;
+  const g=gesture;if(!g||g.pointerId!==event.pointerId)return;
+  moveGesture(container,g,event.clientX,event.clientY,event);
  },{passive:false});
- const finish=event=>{
-  const g=gesture;if(!g||g.pointerId!==event.pointerId)return;const didMove=g.moved,target=g.target,source=g.source,opened=g.menuOpened;
-  g.card.classList.remove('is-week-drag-source');container.querySelectorAll('.day-select.is-week-drop-target').forEach(el=>el.classList.remove('is-week-drop-target'));endGesture();
-  if(didMove){suppressClick=true;if(target!==null){if(moveDay(source,target))toast('Ficha transferida para '+DAYS[target]+'.');}else toast('Solte a ficha sobre outro dia da semana.');}
-  else if(opened)suppressClick=true;
- };
- container.addEventListener('pointerup',finish);
- container.addEventListener('pointercancel',event=>{if(gesture?.pointerId===event.pointerId){gesture.card.classList.remove('is-week-drag-source');container.querySelectorAll('.is-week-drop-target').forEach(el=>el.classList.remove('is-week-drop-target'));endGesture();}});
+ container.addEventListener('pointerup',event=>{
+  const g=gesture;if(!g||g.pointerId!==event.pointerId)return;
+  finishGesture(container,g,event.clientX,event.clientY);
+ });
+ container.addEventListener('pointercancel',event=>{
+  if(gesture?.pointerId===event.pointerId){gesture.card.classList.remove('is-week-drag-source');container.querySelectorAll('.is-week-drop-target').forEach(el=>el.classList.remove('is-week-drop-target'));endGesture();}
+ });
+ container.addEventListener('touchstart',event=>{
+  const card=event.target.closest('.day-select[data-day]'),touch=event.changedTouches?.[0];
+  if(!card||!touch||state.sessionActive)return;
+  startGesture(card,'touch',touch.clientX,touch.clientY);
+ },{passive:true});
+ container.addEventListener('touchmove',event=>{
+  const g=gesture,touch=event.touches?.[0];if(!g||g.pointerId!=='touch'||!touch)return;
+  moveGesture(container,g,touch.clientX,touch.clientY,event);
+ },{passive:false});
+ container.addEventListener('touchend',event=>{
+  const g=gesture,touch=event.changedTouches?.[0];if(!g||g.pointerId!=='touch'||!touch)return;
+  finishGesture(container,g,touch.clientX,touch.clientY);
+ },{passive:true});
+ container.addEventListener('touchcancel',()=>{
+  if(gesture?.pointerId==='touch'){gesture.card.classList.remove('is-week-drag-source');container.querySelectorAll('.is-week-drop-target').forEach(el=>el.classList.remove('is-week-drop-target'));endGesture();}
+ });
  container.addEventListener('click',event=>{if(!suppressClick)return;suppressClick=false;event.preventDefault();event.stopImmediatePropagation();},true);
  container.addEventListener('contextmenu',event=>{if(event.target.closest('.day-select'))event.preventDefault();});
 }
