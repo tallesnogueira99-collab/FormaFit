@@ -70,3 +70,14 @@ test('moving onto an empty-looking day preserves its saved builder draft by swap
  assert.equal(app.workouts[1].ex[0][0],'Prancha');
  assert.equal(app.state.workoutBuilderDrafts['0'].title,'Rascunho da terça');
 });
+
+test('drag creates a floating visual only after movement starts',()=>{
+ assert.match(source,/if\(!g\.moved\)\{if\(g\.menuOpened\)return false;g\.moved=true;[\s\S]*?createDragGhost\(g,x,y\);\}/);
+ assert.match(source,/function positionDragGhost\(g,x,y\)/);
+ assert.match(source,/removeDragGhost\(gesture\)/);
+});
+test('context menu ends with delete action and has no close menu item',()=>{
+ const menu=source.slice(source.indexOf('function renderMenu'),source.indexOf('function openMenu'));
+ assert.match(menu,/data-week-action="rest"[\s\S]*?data-week-action="delete"/);
+ assert.doesNotMatch(menu,/data-week-action="cancel"/);
+});
