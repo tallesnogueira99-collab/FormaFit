@@ -122,7 +122,9 @@
   document.body.append(box);box.querySelector('button').addEventListener('click',()=>box.remove());setTimeout(()=>box.remove(),5000);
  }
  function contextId(){
-  const view=document.querySelector('.view.active');const id=view?.id||'inicio';
+  const view=document.querySelector('.view.active');
+  const activeNav=document.querySelector('.top-tabs .top-tab.active');
+  const id=activeNav?.dataset.tab||view?.id||'inicio';
   if(id==='treino'&&document.querySelector('[data-workout-mode="cardio"]')?.getAttribute('aria-selected')==='true')return 'cardio-session';
   const map={inicio:'navigation',treino:'build-workout',biblioteca:'exercise-library',nutritionOverview:'nutrition-goals',dieta:'food-diary',nutritionPlanning:'nutrition-planning',nutritionLibrary:'food-library',progresso:'body-progress',configuracoes:'backup-create'};
   return map[id]||'complete';
@@ -136,7 +138,7 @@
   if(tools&&!$('formaContextHelpBtn')){
    const b=document.createElement('button');b.type='button';b.id='formaContextHelpBtn';b.className='menu-item';b.setAttribute('role','menuitem');b.innerHTML='<span aria-hidden="true">✦</span><span class="menu-item-copy"><strong>Tutorial desta tela</strong><small>Aprenda a usar a área atual</small></span>';
    const divider=tools.querySelector('.tools-menu-divider');if(divider)divider.after(b);else tools.append(b);
-   b.addEventListener('click',()=>{if(typeof window.closeTabMenu==='function')window.closeTabMenu();startTutorial(contextId());});
+   b.addEventListener('click',()=>{const trigger=$('toolsTrigger');if(trigger?.getAttribute('aria-expanded')==='true')trigger.click();startTutorial(contextId());});
   }
   const help=$('formaHelpModal');
   if(help&&!$('formaHelpSearchLink')){
