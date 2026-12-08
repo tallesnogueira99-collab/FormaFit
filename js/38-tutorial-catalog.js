@@ -21,11 +21,63 @@
   step('Acompanhe seu progresso','A área Progresso reúne tendências de treinamento, cardio, alimentação e corpo. Observe períodos e contexto; calorias estimadas não são medições diretas.','progresso','#progressTrainingTab'),
   step('Proteja e sincronize seus dados','Use a mesma conta para sincronizar entre dispositivos e faça backups periódicos. Antes de restaurar ou importar, leia a prévia e confirme o que será alterado.','inicio','#toolsTrigger')
  ]));
- const add=(id,title,cat,desc,tab,selector,extra)=>C.push(make(id,title,cat,desc,[
-  step('Encontre o recurso',desc,tab,selector,extra&&extra.mode),
-  step('Confira as opções','Observe os campos, comandos e informações disponíveis. Leia os rótulos e confira os valores antes de confirmar qualquer alteração.',tab,extra&&extra.second||selector,extra&&extra.mode),
-  step('Conclua com segurança','Quando terminar, salve ou confirme somente se os dados estiverem corretos. Você pode voltar a este tutorial pela Central de Aprendizado.',tab,extra&&extra.third||selector,extra&&extra.mode)
- ]));
+ const add=(id,title,cat,desc,tab,selector,extra)=>{
+  const mode=extra&&extra.mode;
+  const defaults=[
+   step('Encontre o recurso',desc,tab,selector,mode),
+   step('Confira as opções','Observe os campos, comandos e informações disponíveis. Leia os rótulos e confira os valores antes de confirmar qualquer alteração.',tab,extra&&extra.second||selector,mode),
+   step('Conclua com segurança','Quando terminar, salve ou confirme somente se os dados estiverem corretos. Você pode voltar a este tutorial pela Central de Aprendizado.',tab,extra&&extra.third||selector,mode)
+  ];
+  const guided={
+   'build-workout':[
+    step('Abra o construtor','Na ficha do dia, use “Montar plano de treino”. O construtor abre em uma janela própria e mantém o rascunho separado até você salvar.','treino','#formaOpenWorkoutBuilder'),
+    step('Identifique sua ficha','Defina o nome do treino e, se desejar, o foco muscular. Esses campos organizam a ficha, mas não substituem a seleção dos exercícios.','treino','#formaBuilderWorkoutName'),
+    step('Adicione exercícios','Toque em “Adicionar da biblioteca”, pesquise e selecione um ou mais exercícios. Depois confira a ordem e as configurações de cada item.','treino','#formaBuilderAdd'),
+    step('Revise e salve','Confira o resumo e use “Salvar treino”. Se sair antes, o rascunho pode ser retomado; salvar aplica a ficha ao dia selecionado.','treino','#formaBuilderSave')
+   ],
+   'food-import':[
+    step('Abra a importação','Acesse Importar e exportar e selecione a opção de importar arquivo. Use somente um documento compatível com o modelo do FORMA.','configuracoes','#unifiedImportBtn'),
+    step('Selecione e confira o arquivo','Escolha o PDF. O FORMA tenta identificar alimentos e apresenta uma prévia; verifique nomes, bases de medida e valores nutricionais.','configuracoes','#settingsImportPreview'),
+    step('Confirme os itens corretos','Revise duplicatas e linhas inválidas. Confirme somente quando a prévia corresponder ao que deseja cadastrar; a importação não registra consumo no diário.','configuracoes','#settingsImportStatus')
+   ],
+   'meal-import':[
+    step('Abra a importação','Acesse Importar e exportar e selecione o arquivo de refeições compatível.','configuracoes','#unifiedImportBtn'),
+    step('Revise a prévia','Confira nomes das refeições, ingredientes, quantidades e vínculos com os alimentos disponíveis.','configuracoes','#settingsImportPreview'),
+    step('Confirme com atenção','Confirme somente depois de revisar os itens aceitos e ignorados. Importar uma refeição não significa registrá-la como consumida.','configuracoes','#settingsImportStatus')
+   ],
+   'import-workout':[
+    step('Abra Treinos','Na área de musculação, encontre a opção de importar plano ou ficha.','treino','#chooseWorkoutImport'),
+    step('Selecione e revise','Escolha o PDF compatível e confira a prévia, os dias e os exercícios reconhecidos antes de aplicar.','treino','#workoutImportPreview'),
+    step('Aplique somente após conferir','A importação pode alterar o planejamento. Leia o resumo e confirme apenas se o conteúdo e o destino estiverem corretos.','treino','#applyWorkoutImport')
+   ],
+   'run-workout':[
+    step('Inicie a sessão','Abra a ficha do dia e toque em “Iniciar treino”. A sessão registra o que você realmente executar.','treino','#startWorkoutSession'),
+    step('Registre o exercício','Durante a sessão, confira o exercício atual e registre as séries, cargas e repetições realizadas.','treino','#sessionExercisePanel'),
+    step('Finalize para salvar','Ao terminar, use a opção de finalizar. Pausar não é o mesmo que concluir; o histórico deve refletir o que foi realizado.','treino','#finishWorkout')
+   ],
+   'exercise-library':[
+    step('Pesquise um exercício','Use a busca e os filtros para localizar um exercício na biblioteca.','biblioteca','#exerciseSearch'),
+    step('Consulte os resultados','Abra a ficha informativa e confira músculos trabalhados, equipamentos, instruções e observações.','biblioteca','#exerciseLibraryResults'),
+    step('Escolha com critério','Use favoritos ou alternativas quando necessário. Confira a ficha antes de adicionar o exercício ao seu planejamento.','biblioteca','#exerciseFavoritesResults')
+   ],
+   'food-library':[
+    step('Abra o cadastro de alimento','Na Biblioteca alimentar, expanda “Cadastrar ou editar alimento”.','nutritionLibrary','#foodLibraryEditor'),
+    step('Preencha a referência nutricional','Informe nome, base por 100 g/ml, calorias, proteínas, carboidratos e gorduras. Registre também fonte e preparo quando disponíveis.','nutritionLibrary','#foodLibraryName'),
+    step('Confira e salve','Revise unidade e valores antes de salvar. O alimento ficará disponível para registros futuros, sem alterar refeições já registradas.','nutritionLibrary','#foodLibrarySave')
+   ],
+   'cardio-plan':[
+    step('Abra Cardiovascular','Na área Treinos, alterne para Cardiovascular e escolha a opção de montar ou personalizar uma atividade.','treino','#workoutModeCardio','cardio'),
+    step('Configure o plano','Informe nome, modalidade, duração e intensidade. Se houver etapas ou intervalos, revise cada fase do planejamento.','treino','#cardioPlanName','cardio'),
+    step('Revise e salve','Confira a prévia e salve o plano. Ele ficará disponível para iniciar uma sessão, mas não será contado como atividade realizada.','treino','#saveCardioPlan','cardio')
+   ],
+   'cardio-session':[
+    step('Escolha uma atividade','Abra a área Cardiovascular e selecione um plano ou atividade disponível.','treino','#startCardioSession','cardio'),
+    step('Acompanhe a sessão','Durante a execução, confira a etapa atual, o tempo decorrido e os parâmetros exibidos.','treino','#cardioLiveView','cardio'),
+    step('Finalize a atividade','Ao terminar, finalize a sessão para salvar o registro. Confira os dados disponíveis no histórico.','treino','#finishCardioSession','cardio')
+   ]
+  };
+  C.push(make(id,title,cat,desc,guided[id]||defaults));
+ };
  // Primeiros passos e perfil
  add('navigation','Navegação e áreas do FORMA','Primeiros passos','Entenda como alternar entre Treinos e Nutrição e localizar as abas principais.','inicio','.area-brand-trigger');
  add('profile','Configurar e atualizar o perfil','Primeiros passos','Veja onde consultar e atualizar dados pessoais, objetivos e preferências.','inicio','#profileBadge');
