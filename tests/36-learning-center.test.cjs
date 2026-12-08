@@ -98,7 +98,7 @@ test('cardio planning simulation completes its configuration path',()=>{
  h.change({field:'template'},'bike');h.click({action:'apply-template'});
  h.change({stageField:'name',index:'0'},'Aquecimento atualizado');
  h.click({action:'duplicate',index:'0'});h.click({action:'down',index:'0'});
- h.change({stageField:'duration',index:'0'},'6');h.change({stageField:'rpe',index:'0'},'5');
+ h.change({stageField:'durationUnit',index:'0'},'sec');h.change({stageField:'duration',index:'0'},'360');h.change({stageField:'rpe',index:'0'},'5');
  h.change({field:'day'},'2');h.click({action:'save'});
  assert.match(title(),/Você concluiu este tutorial/);
 });
