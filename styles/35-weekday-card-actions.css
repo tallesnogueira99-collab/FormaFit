@@ -28,3 +28,8 @@ body.forma-week-dragging{cursor:grabbing!important;user-select:none!important}
 .forma-canonical-save-row .forma-save-canonical-plan{margin:0;min-height:42px}
 @media(max-width:520px){.forma-week-action-dialog{padding:15px;border-radius:16px}.forma-week-action-destinations{grid-template-columns:1fr 1fr}.forma-week-action-list button{min-height:45px}}
 @media(prefers-reduced-motion:reduce){.forma-week-action-dialog{animation:none}.forma-week-action-overlay *{transition:none!important}}
+
+/* Cartão espelhado que acompanha o dedo/mouse apenas depois do início real do arraste. */
+.forma-week-drag-ghost{position:fixed!important;z-index:10110!important;pointer-events:none!important;margin:0!important;opacity:.98!important;transform-origin:top left!important;box-shadow:0 22px 55px rgba(0,0,0,.34),0 0 0 1px color-mix(in srgb,var(--accent,#ff555d) 48%,transparent)!important;border-color:var(--accent,#ff555d)!important;filter:saturate(1.08);will-change:transform;transition:none!important}
+.forma-week-day-wrap .day-select.is-week-drag-source{opacity:.24;transform:scale(.985);border-style:dashed!important}
+body.forma-week-dragging .forma-week-drag-ghost{cursor:grabbing!important}
