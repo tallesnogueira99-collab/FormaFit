@@ -20,5 +20,5 @@ test('simulator source is valid JavaScript and documents isolated fictitious dat
  assert.doesNotMatch(simulatorSource,/window\.FORMAWorkoutBuilder|window\.supabase|save\(/);
 });
 test('tutorial catalog has no other active journeys',()=>{
- const ids=catalog().map(x=>x.id);assert.deepEqual(ids,['build-workout']);
+ const ids=catalog().map(x=>x.id);assert.equal(ids.join(','),'build-workout');
 });
