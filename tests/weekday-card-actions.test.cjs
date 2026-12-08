@@ -79,5 +79,5 @@ test('drag creates a floating visual only after movement starts',()=>{
 test('context menu ends with delete action and has no close menu item',()=>{
  const menu=source.slice(source.indexOf('function renderMenu'),source.indexOf('function openMenu'));
  assert.match(menu,/data-week-action="rest"[\s\S]*?data-week-action="delete"/);
- assert.doesNotMatch(menu,/<span>Fechar<\\/span>/);
+ assert.equal(menu.includes('<span>Fechar</span>'),false);
 });
