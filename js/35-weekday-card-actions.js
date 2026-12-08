@@ -8,13 +8,14 @@ const SHORT=['SEG','TER','QUA','QUI','SEX','SÁB','DOM'];
 const clone=value=>JSON.parse(JSON.stringify(value??null));
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hasWorkout=snapshot=>!!(snapshot?.workout?.ex&&snapshot.workout.ex.length);
+const hasDayPayload=snapshot=>hasWorkout(snapshot)||!!snapshot?.builderDraft?.exercises?.length||!!snapshot?.custom?.length||!!snapshot?.timed?.some(Boolean)||!!(snapshot?.methods&&Object.keys(snapshot.methods).length)||!!snapshot?.defaults;
 const emptySnapshot=day=>({workout:{day:DAYS[day],short:SHORT[day],title:'Dia sem ficha',sub:'',ex:[]},rest:false,methods:{},defaults:null,custom:[],timed:[],builderDraft:null});
 function transferSnapshots(source,target,targetHasWorkout,sourceDay=0){
  const moved=clone(source);
  if(targetHasWorkout)return {source:clone(target),target:moved,swapped:true};
  return {source:emptySnapshot(sourceDay),target:moved,swapped:false};
 }
-window.FORMAWeekdayActionsCore={hasWorkout,emptySnapshot,transferSnapshots};
+window.FORMAWeekdayActionsCore={hasWorkout,hasDayPayload,emptySnapshot,transferSnapshots};
 let overlay=null,menuDay=null,gesture=null,suppressClick=false,toastTimer=null;
 function ensureState(){
  state.workoutDayTypes=state.workoutDayTypes&&typeof state.workoutDayTypes==='object'?state.workoutDayTypes:{};
@@ -99,7 +100,7 @@ function moveDay(source,target){
  if(source===target||source<0||source>6||target<0||target>6)return false;
  if(state.sessionActive){toast('Pause ou finalize a sessão antes de reorganizar a semana.');return false;}
  const from=daySnapshot(source),to=daySnapshot(target);if(!hasWorkout(from)){toast('Este dia não possui uma ficha para mover.');return false;}
- const beforeState=clone(state),beforeWorkouts=workouts.map(w=>clone(w)),result=transferSnapshots(from,to,hasWorkout(to),source);
+ const beforeState=clone(state),beforeWorkouts=workouts.map(w=>clone(w)),result=transferSnapshots(from,to,hasDayPayload(to),source);
  if(result.swapped){applyDaySnapshot(source,result.source,false);applyDaySnapshot(target,result.target,false);}
  else{applyDaySnapshot(source,emptySnapshot(source),false);applyDaySnapshot(target,result.target,false);}
  return commitMutation(beforeState,beforeWorkouts,target);
@@ -112,18 +113,18 @@ function copyDay(day){
 }
 function pasteDay(day){
  const clipboard=state.workoutDayClipboard;if(!clipboard||!hasWorkout(clipboard)){toast('Copie uma ficha antes de colar.');return;}
- if(snapshotHasContent(day)||isRest(day)){const current=isRest(day)?'Este dia está marcado como descanso.':'Este dia já possui uma ficha.';if(!confirm(current+' Deseja substituir o conteúdo pela ficha copiada?'))return;}
+ if(hasDayPayload(daySnapshot(day))||isRest(day)){const current=isRest(day)?'Este dia está marcado como descanso.':snapshotHasContent(day)?'Este dia já possui uma ficha.':'Este dia possui um rascunho ou configurações salvas.';if(!confirm(current+' Deseja substituir o conteúdo pela ficha copiada?'))return;}
  const beforeState=clone(state),beforeWorkouts=workouts.map(w=>clone(w));applyDaySnapshot(day,clipboard,false);
  if(commitMutation(beforeState,beforeWorkouts,day)){closeMenu();toast('Cópia independente aplicada a '+DAYS[day]+'.');}
 }
 function deleteDay(day){
  if(!snapshotHasContent(day)){toast('Não há ficha para excluir.');return;}
- if(!confirm('Excluir a ficha de '+DAYS[day]+'? O histórico de sessões já realizadas será preservado.'))return;
+ if(!confirm('Excluir a ficha de '+DAYS[day]+' e os rascunhos associados? O histórico de sessões já realizadas será preservado.'))return;
  const beforeState=clone(state),beforeWorkouts=workouts.map(w=>clone(w));applyDaySnapshot(day,emptySnapshot(day),false);
  if(commitMutation(beforeState,beforeWorkouts,day)){closeMenu();toast('Ficha excluída. O histórico foi preservado.');}
 }
 function toggleRest(day){
- const rest=isRest(day);if(!rest&&snapshotHasContent(day)&&!confirm('Marcar '+DAYS[day]+' como descanso? A ficha atual será removida deste dia, mas os registros de sessões anteriores serão preservados.'))return;
+ const rest=isRest(day),hasSavedData=hasDayPayload(daySnapshot(day));if(!rest&&hasSavedData&&!confirm('Marcar '+DAYS[day]+' como descanso? A ficha e eventuais rascunhos/configurações salvos serão removidos deste dia, mas os registros de sessões anteriores serão preservados.'))return;
  const beforeState=clone(state),beforeWorkouts=workouts.map(w=>clone(w));
  if(rest)applyDaySnapshot(day,emptySnapshot(day),false);else applyDaySnapshot(day,emptySnapshot(day),true);
  if(commitMutation(beforeState,beforeWorkouts,day)){closeMenu();toast(rest?'Dia liberado para receber uma ficha.':'Dia marcado como descanso.');}
@@ -185,9 +186,11 @@ function bindGestures(){
   const g=gesture;if(!g||g.pointerId!==event.pointerId)return;
   finishGesture(container,g,event.clientX,event.clientY);
  });
+ document.addEventListener('pointerup',event=>{const g=gesture;if(!g||g.pointerId!==event.pointerId)return;finishGesture(container,g,event.clientX,event.clientY);});
  container.addEventListener('pointercancel',event=>{
   if(gesture?.pointerId===event.pointerId){gesture.card.classList.remove('is-week-drag-source');container.querySelectorAll('.is-week-drop-target').forEach(el=>el.classList.remove('is-week-drop-target'));endGesture();}
  });
+ document.addEventListener('pointercancel',event=>{if(gesture?.pointerId===event.pointerId){gesture.card.classList.remove('is-week-drag-source');container.querySelectorAll('.is-week-drop-target').forEach(el=>el.classList.remove('is-week-drop-target'));endGesture();}});
  container.addEventListener('touchstart',event=>{
   const card=event.target.closest('.day-select[data-day]'),touch=event.changedTouches?.[0];
   if(!card||!touch||state.sessionActive)return;
