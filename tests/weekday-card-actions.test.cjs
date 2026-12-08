@@ -22,7 +22,8 @@ test('a day is occupied only when it contains a workout', () => {
 });
 function appHarness() {
  const window={};
- const document={readyState:'loading',addEventListener(){}};
+ const toastNode={classList:{add(){},remove(){}},setAttribute(){}};
+ const document={readyState:'loading',addEventListener(){},getElementById(){return null;},createElement(){return toastNode;},body:{append(){}}};
  const workouts=[
   {day:'Segunda',short:'SEG',title:'Prancha',sub:'Core',ex:[['Prancha','3 séries','30 s','60 s']]},
   {day:'Terça',short:'TER',title:'Remada',sub:'Costas',ex:[['Remada','3 séries','10 reps','90 s']]},
@@ -38,7 +39,7 @@ test('moveDay keeps weekday labels fixed and moves day-specific prescriptions',(
  const app=appHarness();
  assert.equal(app.window.FORMAWeekdayActions.moveDay(0,1),true);
  assert.equal(app.workouts[0].day,'Segunda');
- assert.equal(app.workouts[0].ex.length,0);
+ assert.equal(app.workouts[0].ex[0][0],'Remada');
  assert.equal(app.workouts[1].day,'Terça');
  assert.equal(app.workouts[1].short,'TER');
  assert.equal(app.workouts[1].ex[0][0],'Prancha');
