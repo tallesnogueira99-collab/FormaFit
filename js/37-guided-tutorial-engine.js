@@ -40,7 +40,7 @@
   if(e.target===overlay||e.target.closest('.forma-learning-close')){closeCenter();return;}
   const category=e.target.closest('[data-learning-category]');if(category){selectedCategory=category.dataset.learningCategory||'Todas';renderCatalog();return;}
   const start=e.target.closest('[data-learning-start]');if(start){startTutorial(start.dataset.learningStart);return;}
-  if(e.target.closest('[data-learning-reset]')){if(confirm('Reiniciar o progresso do tutorial? Isso não altera treinos, alimentação, perfil ou histórico.')){const p=read();p.completed=(p.completed||[]).filter(id=>id!=='build-workout');p.active=null;write(p);renderCatalog();}}
+  if(e.target.closest('[data-learning-reset]')){if(confirm('Reiniciar o progresso do tutorial? Isso não altera treinos, alimentação, perfil ou histórico.')){const p=read();p.completed=[];p.active=null;delete p.simulation;delete p.trainingSimulation;write(p);renderCatalog();}}
  }
  function contextId(){return 'build-workout';}
  function addEntryPoints(){
