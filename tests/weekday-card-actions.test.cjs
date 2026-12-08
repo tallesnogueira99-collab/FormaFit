@@ -20,3 +20,39 @@ test('moving into an empty day leaves the source weekday empty', () => {
 test('a day is occupied only when it contains a workout', () => {
  assert.equal(core.hasWorkout({workout:{ex:[['Supino']]}}),true);assert.equal(core.hasWorkout({workout:{ex:[]}}),false);
 });
+function appHarness() {
+ const window={};
+ const document={readyState:'loading',addEventListener(){}};
+ const workouts=[
+  {day:'Segunda',short:'SEG',title:'Prancha',sub:'Core',ex:[['Prancha','3 séries','30 s','60 s']]},
+  {day:'Terça',short:'TER',title:'Remada',sub:'Costas',ex:[['Remada','3 séries','10 reps','90 s']]},
+  ...['Quarta','Quinta','Sexta','Sábado','Domingo'].map((day,i)=>({day,short:['QUA','QUI','SEX','SÁB','DOM'][i],title:'Dia sem ficha',sub:'',ex:[]}))
+ ];
+ const state={selected:0,sessionActive:false,workoutDayTypes:{},workoutMethods:{'0':{prancha:{type:'none'}},'1':{remada:{type:'dropset'}}},workoutDefaults:{'0':{sets:'3 séries'},'1':{sets:'4 séries'}},customWorkouts:{'0-0':['Prancha','3 séries','30 s','60 s'],'1-0':['Remada','3 séries','10 reps','90 s']},exerciseExecution:{'legacy:0:prancha:1':{type:'time',durationSeconds:30}},workoutBuilderDrafts:{'0':{title:'Prancha',exercises:[]}},sessionHistory:[]};
+ window.FORMAExerciseExecution={getExerciseKeys(day){const seen=new Map();return (workouts[day]?.ex||[]).map(ex=>{const name=String(ex[0]).toLowerCase();const n=(seen.get(name)||0)+1;seen.set(name,n);return 'legacy:'+day+':'+name+':'+n;});}};
+ const context={window,document,state,workouts,save(){return true;},renderWeekButtons(){},renderWorkout(){},updateDashboard(){},renderProgress(){},confirm(){return true;},alert(){},setTimeout,clearTimeout,Date,Math,Number,String,Array,Object,JSON,console};
+ vm.runInNewContext(source,context);
+ return {window,state,workouts};
+}
+test('moveDay keeps weekday labels fixed and moves day-specific prescriptions',()=>{
+ const app=appHarness();
+ assert.equal(app.window.FORMAWeekdayActions.moveDay(0,1),true);
+ assert.equal(app.workouts[0].day,'Segunda');
+ assert.equal(app.workouts[0].ex.length,0);
+ assert.equal(app.workouts[1].day,'Terça');
+ assert.equal(app.workouts[1].short,'TER');
+ assert.equal(app.workouts[1].ex[0][0],'Prancha');
+ assert.equal(app.state.workoutDefaults['1'].sets,'3 séries');
+ assert.equal(app.state.exerciseExecution['legacy:1:prancha:1'].durationSeconds,30);
+ assert.equal(app.state.workoutMethods['1'].prancha.type,'none');
+ assert.equal(app.state.selected,1);
+});
+test('copy and paste create an independent workout on the destination weekday',()=>{
+ const app=appHarness();
+ app.window.FORMAWeekdayActions.copyDay(0);
+ assert.equal(app.window.FORMAWeekdayActions.pasteDay(1),undefined);
+ assert.equal(app.workouts[1].day,'Terça');
+ assert.equal(app.workouts[1].ex[0][0],'Prancha');
+ app.workouts[1].ex[0][0]='Prancha modificada';
+ assert.equal(app.workouts[0].ex[0][0],'Prancha');
+});
