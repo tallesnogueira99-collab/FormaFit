@@ -81,3 +81,10 @@ test('context menu ends with delete action and has no close menu item',()=>{
  assert.match(menu,/data-week-action="rest"[\s\S]*?data-week-action="delete"/);
  assert.equal(menu.includes('<span>Fechar</span>'),false);
 });
+
+test('drag requires a slightly longer hold and a larger intentional movement',()=>{
+ assert.match(source,/armTimer=setTimeout\(\(\)=>\{if\(gesture&&!gesture\.moved\)gesture\.armed=true;\},300\)/);
+ assert.match(source,/if\(!g\.moved&&dist<14\)return false/);
+ assert.match(source,/Date\.now\(\)-g\.startedAt<290/);
+ assert.match(source,/menuTimer=setTimeout\(\(\)=>\{if\(gesture&&!gesture\.moved\)\{gesture\.menuOpened=true;[\s\S]*?\},680\)/);
+});

@@ -170,13 +170,13 @@ function removeDragGhost(g){if(g?.ghost){g.ghost.remove();g.ghost=null;}}
 function startGesture(card,pointerId,x,y){
  const day=Number(card.dataset.day);
  gesture={pointerId,source:day,startX:x,startY:y,startedAt:Date.now(),armed:false,moved:false,menuOpened:false,target:null,card};
- gesture.armTimer=setTimeout(()=>{if(gesture&&!gesture.moved)gesture.armed=true;},230);
+ gesture.armTimer=setTimeout(()=>{if(gesture&&!gesture.moved)gesture.armed=true;},300);
  gesture.menuTimer=setTimeout(()=>{if(gesture&&!gesture.moved){gesture.menuOpened=true;markClickSuppressed();openMenu(day);}},680);
 }
 function moveGesture(container,g,x,y,event){
  const dx=x-g.startX,dy=y-g.startY,dist=Math.hypot(dx,dy);
- if(!g.moved&&dist<9)return false;
- if(!g.armed&&Date.now()-g.startedAt<220)return false;
+ if(!g.moved&&dist<14)return false;
+ if(!g.armed&&Date.now()-g.startedAt<290)return false;
  if(!g.moved){if(g.menuOpened)return false;g.moved=true;clearTimeout(g.menuTimer);g.card.classList.add('is-week-drag-source');document.body.classList.add('forma-week-dragging');createDragGhost(g,x,y);}
  if(event?.cancelable)event.preventDefault();
  positionDragGhost(g,x,y);updateDropTarget(container,g,x,y);return true;
