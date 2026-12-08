@@ -57,3 +57,16 @@ test('copy and paste create an independent workout on the destination weekday',(
  app.workouts[1].ex[0][0]='Prancha modificada';
  assert.equal(app.workouts[0].ex[0][0],'Prancha');
 });
+
+test('a saved builder draft makes an otherwise empty destination occupied',()=>{
+ assert.equal(core.hasDayPayload({workout:{ex:[]},builderDraft:{exercises:[{name:'Supino'}]}}),true);
+});
+test('moving onto an empty-looking day preserves its saved builder draft by swapping day data',()=>{
+ const app=appHarness();
+ app.state.workoutBuilderDrafts['1']={title:'Rascunho da terça',exercises:[{name:'Remada baixa'}]};
+ assert.equal(app.window.FORMAWeekdayActions.moveDay(0,1),true);
+ assert.equal(app.workouts[0].day,'Segunda');
+ assert.equal(app.workouts[1].day,'Terça');
+ assert.equal(app.workouts[1].ex[0][0],'Prancha');
+ assert.equal(app.state.workoutBuilderDrafts['0'].title,'Rascunho da terça');
+});
