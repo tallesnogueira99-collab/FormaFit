@@ -17,7 +17,7 @@ test('simulator source is valid JavaScript and documents isolated fictitious dat
  assert.match(simulatorSource,/ambiente didático isolado/i);
  assert.match(simulatorSource,/forma\.learning\.progress\.v1/);
  assert.match(simulatorSource,/window\.FORMASimulation/);
- assert.match(simulatorSource,/sel===undefined\?document\.getElementById\(root\):root\.querySelector\(sel\)/,'the simulator selector helper must support both document IDs and scoped selectors');
+ assert.match(simulatorSource,/b===undefined\?document\.querySelector\(a\):typeof a==='string'\?b\.querySelector\(a\):a\.querySelector\(b\)/,'the simulator selector helper must support global and scoped selectors in either argument order');
  assert.doesNotMatch(simulatorSource,/window\.FORMAWorkoutBuilder|window\.supabase|save\(/);
 });
 test('tutorial catalog has no other active journeys',()=>{
