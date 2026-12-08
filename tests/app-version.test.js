@@ -5,15 +5,16 @@ const fs = require("node:fs");
 const versionSource = fs.readFileSync("js/33-app-version.js", "utf8");
 const html = fs.readFileSync("index.html", "utf8");
 const worker = fs.readFileSync("sw.js", "utf8");
+const versionMatch = versionSource.match(/const APP_VERSION = "([^"]+)"/);
+const appVersion = versionMatch && versionMatch[1];
 
 test("app version follows the major.patch format", () => {
-  const match = versionSource.match(/const APP_VERSION = "([^"]+)"/);
-  assert.ok(match, "central version constant must exist");
-  assert.match(match[1], /^\d+\.[0-9]$/);
+  assert.ok(versionMatch, "central version constant must exist");
+  assert.match(appVersion, /^\d+\.[0-9]$/);
 });
 
-test("footer displays the app version and loads its centralized source", () => {
-  assert.ok(html.includes('id="appVersion" aria-label="Versão do aplicativo">v126.1</strong>'));
+test("footer displays the centralized app version", () => {
+  assert.ok(html.includes('id="appVersion" aria-label="Versão do aplicativo">v' + appVersion + '</strong>'));
   assert.ok(html.includes('<script src="./js/33-app-version.js"></script>'));
 });
 
