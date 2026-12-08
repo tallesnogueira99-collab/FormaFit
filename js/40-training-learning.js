@@ -68,7 +68,7 @@
  function onClick(e){const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action;if(a==='exit'){close();return;}if(a==='prev'){if(index>0)goTo(index-1);return;}if(a==='next'||a==='skip'){advance();return;}if(a==='close-menu'){menuDay=null;render();return;}
   if(id==='organize-week'){
    if(a==='day'){sim.selectedDay=b.dataset.day;if(step()[0]==='choose'&&sim.selectedDay==='Terça')advance();else if(step()[0]==='target'&&sim.selectedDay==='Quinta')advance();else if(step()[0]==='source'&&sim.selectedDay==='Segunda')advance();else if(step()[0]==='move-target'&&sim.selectedDay==='Sábado'){const item=sim.cards.Segunda;sim.cards.Segunda={};sim.cards.Sábado=item;advance();}else if(step()[0]==='rest'&&sim.selectedDay==='Domingo'){menuDay='Domingo';render();}else render();return;}
-   if(a==='menu'){menuDay=sim.selectedDay;render();if(step()[0]==='menu')return;return;}
+   if(a==='menu'){menuDay=sim.selectedDay;render();if(step()[0]==='menu')advance();return;}
    if(a==='copy'&&step()[0]==='copy'){clipboard=JSON.parse(JSON.stringify(sim.cards[menuDay]));advance();return;}
    if(a==='paste'&&step()[0]==='paste'){sim.cards[menuDay]=JSON.parse(JSON.stringify(clipboard));advance();return;}
    if(a==='move'&&step()[0]==='move-menu'){menuDay=null;advance();return;}
