@@ -1,0 +1,30 @@
+.forma-week-day-wrap{min-width:0}
+.forma-week-day-wrap .day-select{width:100%;height:100%;min-height:106px;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:pan-y;transition:transform .16s,border-color .16s,box-shadow .16s,opacity .16s}
+.forma-week-day-wrap .day-select.is-week-drag-source{opacity:.48;transform:scale(.97)}
+.forma-week-day-wrap .day-select.is-week-drop-target{border-color:var(--accent,#ff555d)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent,#ff555d) 30%,transparent),0 10px 30px rgba(0,0,0,.18);transform:translateY(-3px)}
+body.forma-week-dragging{cursor:grabbing!important;user-select:none!important}
+.forma-week-action-overlay{position:fixed;inset:0;z-index:10120;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(3,8,18,.62);backdrop-filter:blur(7px)}
+.forma-week-action-overlay.open{display:flex}
+.forma-week-action-dialog{width:min(100%,410px);max-height:min(82dvh,720px);overflow:auto;padding:18px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:19px;background:var(--panel,#111b2b);color:var(--text,#f5f7fb);box-shadow:0 24px 80px rgba(0,0,0,.38);animation:forma-week-menu-in .16s ease-out}
+@keyframes forma-week-menu-in{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.forma-week-action-dialog header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.forma-week-action-dialog header .eyebrow{font-size:9px;letter-spacing:.12em;color:var(--accent,#ff555d);font-weight:900}
+.forma-week-action-dialog h3{margin:4px 0 0;font-size:19px;letter-spacing:-.35px}
+.forma-week-action-close{width:34px;height:34px;flex:none;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--text);font-size:22px;line-height:1}
+.forma-week-action-subtitle{margin:10px 0 13px;color:var(--muted);font-size:11px;line-height:1.45}
+.forma-week-action-list{display:grid;gap:5px}
+.forma-week-action-list button,.forma-week-action-destination{width:100%;display:flex;align-items:center;gap:12px;min-height:47px;padding:9px 11px;border:1px solid transparent;border-radius:11px;background:var(--surface,rgba(255,255,255,.035));color:var(--text);text-align:left;font:inherit;font-size:12px;font-weight:750;cursor:pointer}
+.forma-week-action-list button:hover,.forma-week-action-destination:hover{border-color:var(--line);background:var(--panel2,rgba(255,255,255,.07))}
+.forma-week-action-list button:disabled{opacity:.36;cursor:not-allowed}
+.forma-week-action-list button.is-danger{color:#f07878}
+.forma-week-action-icon{width:27px;height:27px;display:grid;place-items:center;flex:none;border-radius:8px;background:var(--panel2,rgba(255,255,255,.06));font-size:16px}
+.forma-week-action-destinations{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.forma-week-action-destination{justify-content:space-between;min-height:54px}
+.forma-week-action-destination span{font-size:12px}
+.forma-week-action-destination small{color:var(--muted);font-size:9px;font-weight:600}
+.forma-week-action-toast{position:fixed;z-index:10130;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translate(-50%,12px);max-width:min(90vw,440px);padding:11px 15px;border:1px solid var(--line);border-radius:12px;background:var(--panel,#111b2b);color:var(--text);font-size:11px;font-weight:750;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.28);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s}
+.forma-week-action-toast.visible{opacity:1;transform:translate(-50%,0)}
+.forma-canonical-save-row{display:flex;justify-content:flex-start;margin-top:15px;padding-top:13px;border-top:1px solid var(--line,rgba(255,255,255,.1))}
+.forma-canonical-save-row .forma-save-canonical-plan{margin:0;min-height:42px}
+@media(max-width:520px){.forma-week-action-dialog{padding:15px;border-radius:16px}.forma-week-action-destinations{grid-template-columns:1fr 1fr}.forma-week-action-list button{min-height:45px}}
+@media(prefers-reduced-motion:reduce){.forma-week-action-dialog{animation:none}.forma-week-action-overlay *{transition:none!important}}

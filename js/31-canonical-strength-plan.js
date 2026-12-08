@@ -115,7 +115,8 @@ function renderPlans(){
  ensure();
  const list=(state.trainingPlans||[]).filter(p=>p.status!=='draft'),active=activePlan();
  host.innerHTML='<div class="forma-canonical-head"><div><span class="eyebrow">PLANEJAMENTO OFICIAL</span><h3>Planos de musculação consolidados</h3><p>Uma versão única do seu plano semanal, com dias de treino, descansos, métodos e prescrições.</p></div><span class="forma-canonical-count">'+list.length+'</span></div>'+
- (list.length?'<div class="forma-canonical-grid">'+list.map(p=>'<article class="forma-canonical-card '+(p.id===active?.id?'is-active':'')+'"><div class="forma-canonical-card-top"><strong>'+esc(p.name)+'</strong>'+(p.id===active?.id?'<span>ATIVO</span>':'')+'</div><p>'+esc(p.objective||'Objetivo não informado')+'</p><small>'+(p.schedule||[]).filter(x=>!x.rest&&x.sessionId).length+' dias de treino · '+(p.schedule||[]).filter(x=>x.rest).length+' dias de descanso · revisão '+(p.revision||1)+'</small><div class="forma-canonical-actions">'+(p.id===active?.id?'<button type="button" class="btn secondary" disabled>Plano ativo</button>':'<button type="button" class="btn" data-canonical-activate="'+esc(p.id)+'">Ativar plano</button>')+'<button type="button" class="btn secondary" data-canonical-export="'+esc(p.id)+'">Exportar JSON</button></div></article>').join('')+'</div>':'<p class="forma-canonical-empty">Nenhum plano consolidado ainda. Monte sua semana na aba Treinos e salve uma cópia oficial aqui.</p>');
+ (list.length?'<div class="forma-canonical-grid">'+list.map(p=>'<article class="forma-canonical-card '+(p.id===active?.id?'is-active':'')+'"><div class="forma-canonical-card-top"><strong>'+esc(p.name)+'</strong>'+(p.id===active?.id?'<span>ATIVO</span>':'')+'</div><p>'+esc(p.objective||'Objetivo não informado')+'</p><small>'+(p.schedule||[]).filter(x=>!x.rest&&x.sessionId).length+' dias de treino · '+(p.schedule||[]).filter(x=>x.rest).length+' dias de descanso · revisão '+(p.revision||1)+'</small><div class="forma-canonical-actions">'+(p.id===active?.id?'<button type="button" class="btn secondary" disabled>Plano ativo</button>':'<button type="button" class="btn" data-canonical-activate="'+esc(p.id)+'">Ativar plano</button>')+'<button type="button" class="btn secondary" data-canonical-export="'+esc(p.id)+'">Exportar JSON</button></div></article>').join('')+'</div>':'<p class="forma-canonical-empty">Nenhum plano consolidado ainda. Monte sua semana na aba Treinos e salve uma cópia oficial aqui.</p>')+
+ '<div class="forma-canonical-save-row"><button type="button" class="btn forma-save-canonical-plan" data-canonical-save>Salvar semana como plano oficial</button></div>';
 }
 function exportPlan(planId){
  const plan=state.trainingPlans.find(p=>p.id===planId)||activePlan();if(!plan)return;
@@ -124,13 +125,9 @@ function exportPlan(planId){
 }
 function wireLibrary(){
  const section=document.getElementById('libraryStrengthSection');if(!section||section.dataset.canonicalPlansWired)return;section.dataset.canonicalPlansWired='1';
- section.addEventListener('click',e=>{const a=e.target.closest('[data-canonical-activate]');if(a){activate(a.dataset.canonicalActivate);return;}const x=e.target.closest('[data-canonical-export]');if(x)exportPlan(x.dataset.canonicalExport);});
+ section.addEventListener('click',e=>{const save=e.target.closest('[data-canonical-save]');if(save){saveCurrentPlan();return;}const a=e.target.closest('[data-canonical-activate]');if(a){activate(a.dataset.canonicalActivate);return;}const x=e.target.closest('[data-canonical-export]');if(x)exportPlan(x.dataset.canonicalExport);});
 }
-function addWeekSaveButton(){
- const container=document.getElementById('weekButtons');if(!container||document.getElementById('formaSaveCanonicalPlan'))return;
- const button=document.createElement('button');button.type='button';button.id='formaSaveCanonicalPlan';button.className='btn forma-save-canonical-plan';button.textContent='Salvar semana como plano oficial';button.addEventListener('click',saveCurrentPlan);
- container.insertAdjacentElement('afterend',button);
-}
+
 function wrapPersistence(){
  if(typeof window.save!=='function'||window.save.__formaCanonicalWrapped)return;
  const original=window.save;
@@ -172,9 +169,8 @@ function applyCanonicalWithoutSave(plan){
  workouts.forEach((w,i)=>{const slot=(plan.schedule||[]).find(x=>Number(x.weekday)===i),s=sessions.get(slot?.sessionId),keys=window.FORMAExerciseExecution?.getExerciseKeys?.(i)||[];(s?.exercises||[]).forEach((ex,j)=>{if(keys[j]&&ex.executionType==='time')state.exerciseExecution[keys[j]]={type:'time',durationSeconds:ex.durationSeconds||30};});});
 }
 function boot(){
- ensure();const migrated=migrate();wrapPersistence();wrapExport();wrapImport();if(migrated)save();renderPlans();wireLibrary();addWeekSaveButton();
+ ensure();const migrated=migrate();wrapPersistence();wrapExport();wrapImport();if(migrated)save();renderPlans();wireLibrary();
  const section=document.getElementById('libraryStrengthSection');if(section)new MutationObserver(()=>{renderPlans();}).observe(section,{childList:true,subtree:false});
- const week=document.getElementById('weekButtons');if(week)new MutationObserver(()=>addWeekSaveButton()).observe(week,{childList:true});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 window.FORMACanonicalTrainingPlan={version:1,getActive:activePlan,list:()=>{ensure();return clone(state.trainingPlans);},saveCurrent:saveCurrentPlan,activate,exportPlan,sync:syncActiveFromRuntime};
