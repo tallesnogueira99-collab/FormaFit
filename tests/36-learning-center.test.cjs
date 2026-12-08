@@ -40,6 +40,14 @@ test('simulator renders its first screen and advances to the next step',()=>{
  window.FORMASimulation.start();
  assert.match(nodes['#formaSimApp'].innerHTML,/Seu plano\. Seu ritmo\./);
  assert.match(nodes['#formaSimStepTitle'].textContent,/Bem-vindo/);
- clickHandler({target:{closest(){return {dataset:{action:'next'}};}}});
+ const click=dataset=>clickHandler({target:{closest(){return {dataset};}}});
+ click({action:'next'});
  assert.match(nodes['#formaSimStepTitle'].textContent,/Encontre a área de Treinos/);
+ click({action:'training'});
+ assert.match(nodes['#formaSimStepTitle'].textContent,/Escolha o dia/,'clicking Treinos should complete the current step and advance');
+ click({action:'day',day:'Quarta'});
+ assert.match(nodes['#formaSimStepTitle'].textContent,/Entenda a ficha/,'choosing a day should advance automatically');
+ click({action:'next'});
+ click({action:'open-builder'});
+ assert.match(nodes['#formaSimStepTitle'].textContent,/Conheça a estrutura/,'opening the simulated builder should advance automatically');
 });
