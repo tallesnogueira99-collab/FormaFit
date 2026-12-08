@@ -9,7 +9,7 @@ const simulatorSource=fs.readFileSync(path.join(__dirname,'../js/39-simulated-le
 function catalog(){const window={};vm.runInNewContext(catalogSource,{window});return window.FORMALearningCatalog;}
 test('pilot learning catalog exposes only the complete workout-plan tutorial',()=>{
  const items=catalog();assert.equal(items.length,1);assert.equal(items[0].id,'build-workout');
- assert.match(items[0].title,/musculação/i);assert.equal(items[0].steps.length,25);
+ assert.match(items[0].title,/musculação/i);assert.equal(items[0].steps.length,27);
  assert.ok(items[0].steps.every((step,i)=>step.title&&step.index===i+1));
 });
 test('simulator source is valid JavaScript and documents isolated fictitious data',()=>{
