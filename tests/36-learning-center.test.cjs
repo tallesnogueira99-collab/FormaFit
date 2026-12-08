@@ -23,3 +23,23 @@ test('simulator source is valid JavaScript and documents isolated fictitious dat
 test('tutorial catalog has no other active journeys',()=>{
  const ids=catalog().map(x=>x.id);assert.equal(ids.join(','),'build-workout');
 });
+
+test('simulator renders its first screen and advances to the next step',()=>{
+ const nodes={};
+ const makeNode=()=>({innerHTML:'',textContent:'',disabled:false,style:{},classList:{add(){},remove(){}},addEventListener(){},querySelector(){return null;},scrollIntoView(){},setAttribute(){},append(){}});
+ for(const id of ['formaSimApp','formaSimSection','formaSimCount','formaSimStepTitle','formaSimStepText','formaSimTask','formaSimProgress'])nodes['#'+id]=makeNode();
+ nodes.prev=makeNode();nodes.next=makeNode();
+ let clickHandler;
+ const root=makeNode();
+ root.addEventListener=(name,fn)=>{if(name==='click')clickHandler=fn;};
+ root.querySelector=selector=>selector.includes('data-action="prev"')?nodes.prev:selector.includes('data-action="next"')?nodes.next:null;
+ const document={body:{classList:{add(){},remove(){}},append(){}},createElement(){return root;},querySelector(selector){return nodes[selector]||null;},addEventListener(){}};
+ const window={};
+ const localStorage={getItem(){return null;},setItem(){}};
+ vm.runInNewContext(simulatorSource,{window,document,localStorage});
+ window.FORMASimulation.start();
+ assert.match(nodes['#formaSimApp'].innerHTML,/Seu plano\. Seu ritmo\./);
+ assert.match(nodes['#formaSimStepTitle'].textContent,/Bem-vindo/);
+ clickHandler({target:{closest(){return {dataset:{action:'next'}};}}});
+ assert.match(nodes['#formaSimStepTitle'].textContent,/Encontre a área de Treinos/);
+});
