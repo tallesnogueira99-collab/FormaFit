@@ -1,0 +1,12 @@
+/* Tutoriais complementares da aba Treinos — extensão visual do simulador isolado. */
+.forma-training-sim .forma-sim-week-menu{display:grid;gap:7px;margin-top:12px;padding:12px;border:1px solid #52647a;border-radius:12px;background:#142238}
+.forma-training-sim .forma-sim-week-menu strong{font-size:12px;margin-bottom:3px}
+.forma-training-sim .forma-sim-week-menu button{min-height:38px;padding:8px 10px;text-align:left;border:1px solid #40546c;border-radius:8px;background:#0d1726;color:#f3f6fb;font-size:11px}
+.forma-training-sim .forma-sim-week-menu button:disabled{opacity:.35}
+.forma-training-sim .forma-training-meta{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:11px;margin:10px 0;background:#17263a;border:1px solid #34485f;border-radius:12px}
+.forma-training-sim .forma-training-meta>span,.forma-training-sim .forma-training-meta label>span{font-size:9px;color:#aebdd0;font-weight:800}
+.forma-training-sim .forma-training-meta input,.forma-training-sim .forma-training-meta select,.forma-training-sim .forma-sim-section-head select{box-sizing:border-box;width:100%;min-width:0;min-height:36px;padding:8px;border:1px solid #3a4f68;border-radius:8px;background:#0d1726;color:#f3f6fb;font:inherit;font-size:11px}
+.forma-training-sim .forma-sim-section-head select{max-width:220px}
+.forma-training-sim .forma-sim-fields{margin-top:8px}
+.forma-training-sim .forma-sim-fields label{min-width:0}
+@media(max-width:620px){.forma-training-sim .forma-training-meta{grid-template-columns:1fr}.forma-training-sim .forma-sim-section-head select{max-width:none;width:100%}}

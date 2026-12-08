@@ -22,9 +22,10 @@
  }
  function renderCatalog(){
   const items=catalog(),p=read(),done=new Set(Array.isArray(p.completed)?p.completed:[]),q=($('formaLearningSearch')?.value||'').trim().toLocaleLowerCase('pt-BR');
-  $('formaLearningCategories').innerHTML='<button type="button" class="forma-learning-chip active" data-learning-category="Musculação">Musculação</button>';
-  const visible=items.filter(x=>(x.title+' '+x.description+' '+x.category).toLocaleLowerCase('pt-BR').includes(q));
-  $('formaLearningResults').innerHTML=visible.map(x=>'<article class="forma-learning-item"><div class="forma-learning-item-copy"><span>Musculação · Tutorial interativo</span><strong>'+esc(x.title)+'</strong><p>'+esc(x.description)+'</p><small>'+(done.has(x.id)?'✓ Concluído':'27 etapas de aprendizagem')+'</small></div><button type="button" class="btn '+(done.has(x.id)?'secondary':'')+'" data-learning-start="'+esc(x.id)+'">'+(done.has(x.id)?'Rever':'Aprender')+'</button></article>').join('')||'<div class="forma-learning-empty">Nenhum resultado encontrado.</div>';
+  const categories=Array.from(new Set(items.map(x=>x.category)));
+  $('formaLearningCategories').innerHTML='<button type="button" class="forma-learning-chip '+(selectedCategory==='Todas'?'active':'')+'" data-learning-category="Todas">Todas</button>'+categories.map(c=>'<button type="button" class="forma-learning-chip '+(selectedCategory===c?'active':'')+'" data-learning-category="'+esc(c)+'">'+esc(c)+'</button>').join('');
+  const visible=items.filter(x=>(selectedCategory==='Todas'||x.category===selectedCategory)&&(x.title+' '+x.description+' '+x.category).toLocaleLowerCase('pt-BR').includes(q));
+  $('formaLearningResults').innerHTML=visible.map(x=>'<article class="forma-learning-item"><div class="forma-learning-item-copy"><span>'+esc(x.category)+' · Tutorial interativo</span><strong>'+esc(x.title)+'</strong><p>'+esc(x.description)+'</p><small>'+(done.has(x.id)?'✓ Concluído':x.steps.length+' etapas de aprendizagem')+'</small></div><button type="button" class="btn '+(done.has(x.id)?'secondary':'')+'" data-learning-start="'+esc(x.id)+'">'+(done.has(x.id)?'Rever':'Aprender')+'</button></article>').join('')||'<div class="forma-learning-empty">Nenhum resultado encontrado.</div>';
   const total=items.length,count=items.filter(x=>done.has(x.id)).length;
   $('formaLearningProgress').innerHTML='<div><strong>'+count+' de '+total+' tutoriais concluídos</strong><span>'+Math.round(count/Math.max(1,total)*100)+'%</span></div><i><b style="width:'+Math.min(100,count/Math.max(1,total)*100)+'%"></b></i>';
  }
@@ -32,14 +33,14 @@
  function closeCenter(){if(!overlay)return;overlay.classList.remove('open');overlay.setAttribute('aria-hidden','true');document.body.classList.remove('forma-learning-locked');}
  function startTutorial(id){
   if(id==='complete'||!id)id='build-workout';
-  if(id!=='build-workout'||!window.FORMASimulation?.start)return false;
-  closeCenter();window.FORMASimulation.start();return true;
+  if(id==='build-workout'){if(!window.FORMASimulation?.start)return false;closeCenter();window.FORMASimulation.start();return true;}
+  if(!window.FORMATrainingSimulation?.start)return false;closeCenter();return window.FORMATrainingSimulation.start(id);
  }
  function onCenterClick(e){
   if(e.target===overlay||e.target.closest('.forma-learning-close')){closeCenter();return;}
-  if(e.target.closest('[data-learning-category]'))return;
+  const category=e.target.closest('[data-learning-category]');if(category){selectedCategory=category.dataset.learningCategory||'Todas';renderCatalog();return;}
   const start=e.target.closest('[data-learning-start]');if(start){startTutorial(start.dataset.learningStart);return;}
-  if(e.target.closest('[data-learning-reset]')){if(confirm('Reiniciar o progresso do tutorial? Isso não altera treinos, alimentação, perfil ou histórico.')){const p=read();p.completed=(p.completed||[]).filter(id=>id!=='build-workout');p.active=null;write(p);renderCatalog();}}
+  if(e.target.closest('[data-learning-reset]')){if(confirm('Reiniciar o progresso do tutorial? Isso não altera treinos, alimentação, perfil ou histórico.')){const p=read();p.completed=[];p.active=null;delete p.simulation;delete p.trainingSimulation;write(p);renderCatalog();}}
  }
  function contextId(){return 'build-workout';}
  function addEntryPoints(){

@@ -1,15 +1,12 @@
-/* FORMA — catálogo temporário do piloto de tutoriais simulados.
- * Somente a montagem de plano de musculação fica disponível nesta fase.
+/* FORMA — catálogo de aprendizagem do módulo Treinos.
+ * O tutorial de musculação existente permanece como piloto aprovado.
  */
 (function(){
  'use strict';
- window.FORMALearningCatalog=[{
-  id:'build-workout',
-  title:'Montar um plano de musculação do início ao fim',
-  category:'Musculação',
-  description:'Aprenda a escolher o dia, nomear o treino, selecionar e ordenar exercícios, configurar séries, repetições ou duração, descanso e métodos de execução, revisar e salvar com segurança.',
-  steps:[
-   'Boas-vindas e isolamento da simulação','Navegação até Treinos','Escolha do dia da semana','Entenda a ficha existente','Abrir o construtor','Conheça a estrutura do construtor','Nome do treino','Foco muscular opcional','Rascunho e salvamento','Abrir biblioteca','Pesquisar e filtrar','Selecionar exercícios','Confirmar seleção','Ordenar exercícios','Configurar séries','Repetições ou duração','Descanso','Métodos de execução','Bi-set e tri-set','Super-set','Drop-set','Pirâmides crescente e decrescente','Rest-pause','Revisão da ficha','Salvar a simulação','Boas práticas','Verificação final'
-  ].map((title,index)=>({title,index:index+1}))
- }];
+ const steps=titles=>titles.map((title,index)=>({title,index:index+1}));
+ window.FORMALearningCatalog=[
+  {id:'build-workout',title:'Montar um plano de musculação do início ao fim',category:'Musculação',description:'Aprenda a escolher o dia, nomear o treino, selecionar e ordenar exercícios, configurar séries, repetições ou duração, descanso e métodos de execução, revisar e salvar com segurança.',steps:steps(['Boas-vindas e isolamento da simulação','Navegação até Treinos','Escolha do dia da semana','Entenda a ficha existente','Abrir o construtor','Conheça a estrutura do construtor','Nome do treino','Foco muscular opcional','Rascunho e salvamento','Abrir biblioteca','Pesquisar e filtrar','Selecionar exercícios','Confirmar seleção','Ordenar exercícios','Configurar séries','Repetições ou duração','Descanso','Métodos de execução','Bi-set e tri-set','Super-set','Drop-set','Pirâmides crescente e decrescente','Rest-pause','Revisão da ficha','Salvar a simulação','Boas práticas','Verificação final'])},
+  {id:'organize-week',title:'Organizar a semana de musculação',category:'Organização semanal',description:'Pratique selecionar dias, copiar e colar fichas, mover treinos, marcar descanso e entender a exclusão sem afetar sessões já realizadas.',steps:steps(['Conheça a organização semanal','Selecione um dia','Abra as ações da ficha','Copie uma ficha','Escolha o destino','Cole a ficha','Volte à ficha de origem','Abra a movimentação','Escolha o novo dia','Marque um dia de descanso','Entenda a exclusão','Conclusão'])},
+  {id:'cardio-plan',title:'Montar um plano cardiovascular',category:'Cardiovascular',description:'Aprenda a criar um plano, escolher tipo e impacto, aplicar modelos, editar e organizar etapas, ajustar duração e esforço e incluir o plano na semana.',steps:steps(['Conheça o planejamento cardiovascular','Comece um novo plano','Identifique o plano','Escolha o tipo de treino','Defina o impacto','Use um modelo inicial','Edite uma etapa','Duplique uma etapa','Organize a sequência','Confira a duração','Ajuste o esforço-alvo','Inclua na semana','Salve o plano','Conclusão'])}
+ ];
 })();
