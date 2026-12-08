@@ -7,10 +7,13 @@ const vm=require('node:vm');
 const catalogSource=fs.readFileSync(path.join(__dirname,'../js/38-tutorial-catalog.js'),'utf8');
 const simulatorSource=fs.readFileSync(path.join(__dirname,'../js/39-simulated-learning.js'),'utf8');
 function catalog(){const window={};vm.runInNewContext(catalogSource,{window});return window.FORMALearningCatalog;}
-test('pilot learning catalog exposes only the complete workout-plan tutorial',()=>{
- const items=catalog();assert.equal(items.length,1);assert.equal(items[0].id,'build-workout');
- assert.match(items[0].title,/musculação/i);assert.equal(items[0].steps.length,27);
- assert.ok(items[0].steps.every((step,i)=>step.title&&step.index===i+1));
+test('training learning catalog exposes the approved pilot and two independent training journeys',()=>{
+ const items=catalog();assert.equal(items.length,3);
+ assert.deepEqual(items.map(x=>x.id),['build-workout','organize-week','cardio-plan']);
+ assert.equal(items[0].steps.length,27);
+ assert.equal(items[1].steps.length,12);
+ assert.equal(items[2].steps.length,14);
+ assert.ok(items.every(x=>x.title&&x.description&&x.category&&x.steps.every((step,i)=>step.title&&step.index===i+1)));
 });
 test('simulator source is valid JavaScript and documents isolated fictitious data',()=>{
  assert.doesNotThrow(()=>new vm.Script(simulatorSource));
@@ -20,8 +23,10 @@ test('simulator source is valid JavaScript and documents isolated fictitious dat
  assert.match(simulatorSource,/b===undefined\?document\.querySelector\(a\):typeof a==='string'\?b\.querySelector\(a\):a\.querySelector\(b\)/,'the simulator selector helper must support global and scoped selectors in either argument order');
  assert.doesNotMatch(simulatorSource,/window\.FORMAWorkoutBuilder|window\.supabase|save\(/);
 });
-test('tutorial catalog has no other active journeys',()=>{
- const ids=catalog().map(x=>x.id);assert.equal(ids.join(','),'build-workout');
+test('training tutorials are categorized independently',()=>{
+ const items=catalog();
+ assert.equal(items.find(x=>x.id==='organize-week').category,'Organização semanal');
+ assert.equal(items.find(x=>x.id==='cardio-plan').category,'Cardiovascular');
 });
 
 test('simulator renders its first screen and advances to the next step',()=>{
@@ -52,10 +57,24 @@ test('simulator renders its first screen and advances to the next step',()=>{
  assert.match(nodes['#formaSimStepTitle'].textContent,/Conheça a estrutura/,'opening the simulated builder should advance automatically');
 });
 
+
+const trainingSimulatorSource=fs.readFileSync(path.join(__dirname,'../js/40-training-learning.js'),'utf8');
+test('additional training simulator is valid, isolated and exposes both journeys',()=>{
+ assert.doesNotThrow(()=>new vm.Script(trainingSimulatorSource));
+ assert.match(trainingSimulatorSource,/organize-week/);
+ assert.match(trainingSimulatorSource,/cardio-plan/);
+ assert.match(trainingSimulatorSource,/window\.FORMATrainingSimulation/);
+ assert.match(trainingSimulatorSource,/forma\.learning\.progress\.v1/);
+ assert.doesNotMatch(trainingSimulatorSource,/window\.FORMAWorkoutBuilder|window\.FORMA_CardioBuilder|window\.FORMA_CardioRuntime|window\.supabase/);
+});
+
 const simulatorCss=fs.readFileSync(path.join(__dirname,'../styles/39-simulated-learning.css'),'utf8');
+const trainingSimulatorCss=fs.readFileSync(path.join(__dirname,'../styles/40-training-learning.css'),'utf8');
 test('simulated tutorial uses neutral white and gray highlights, preserving semantic feedback',()=>{
  assert.doesNotMatch(simulatorCss,/#c7f36b|#91b747|#627b45|#283b2d/i);
  assert.match(simulatorCss,/\.forma-sim \.is-focus\{outline:2px solid #f5f7fa/i);
  assert.match(simulatorCss,/\.forma-sim-quiz p\.correct\{color:#a6d98a\}/i);
  assert.match(simulatorCss,/\.forma-sim-quiz p\.incorrect\{color:#ffb0a8\}/i);
 });
+
+test('additional training tutorial styles keep mobile layout and isolated menu styling',()=>{assert.match(trainingSimulatorCss,/forma-sim-week-menu/);assert.match(trainingSimulatorCss,/@media\(max-width:620px\)/);});
