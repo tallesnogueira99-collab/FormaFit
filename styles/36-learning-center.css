@@ -1,0 +1,62 @@
+/* FORMA — Central de Aprendizado e tutoriais guiados */
+.forma-learning-center{display:none;position:fixed;inset:0;z-index:17000;background:rgba(3,8,16,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:16px}
+.forma-learning-center.open{display:flex}
+.forma-learning-panel{width:min(900px,100%);max-height:min(92dvh,960px);overflow:auto;overscroll-behavior:contain;padding:22px;border:1px solid #31465f;border-radius:24px;background:#111d30;color:#f2f6fc;box-shadow:0 28px 90px #000b}
+.forma-learning-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}
+.forma-learning-head h2{margin:4px 0;font-size:clamp(23px,3vw,30px);letter-spacing:-.7px}
+.forma-learning-head p{margin:0;color:#aebdd0;font-size:12px;line-height:1.5}
+.forma-learning-close{width:38px;height:38px;flex:0 0 38px;border:1px solid #354b64;border-radius:12px;background:#0c1727;color:#fff;font-size:22px}
+.forma-learning-feature{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:20px;border:1px solid #38546a;border-radius:19px;background:radial-gradient(circle at 85% 10%,#4b9a7430,transparent 35%),linear-gradient(125deg,#1a3545,#142238)}
+.forma-learning-eyebrow{font-size:10px;font-weight:850;letter-spacing:1.3px;color:#79d7ae}
+.forma-learning-feature h3{font-size:21px;margin:5px 0}
+.forma-learning-feature p{font-size:12px;color:#c0cedc;margin:0 0 13px;line-height:1.5}
+.forma-learning-feature-mark{width:72px;height:72px;flex:0 0 72px;display:grid;place-items:center;border-radius:21px;background:#df3545;color:#fff;font-size:43px;font-weight:950;box-shadow:0 12px 28px #0004}
+.forma-learning-progress{margin:15px 0}
+.forma-learning-progress>div{display:flex;justify-content:space-between;gap:12px;font-size:11px;color:#c4d0df}
+.forma-learning-progress>div span{color:#8de0b7;font-weight:800}
+.forma-learning-progress>i,.forma-learning-tour-progress{display:block;height:5px;margin-top:7px;border-radius:9px;background:#293c52;overflow:hidden}
+.forma-learning-progress>i b,.forma-learning-tour-progress i{display:block;height:100%;background:#42b887;border-radius:9px;transition:width .2s}
+.forma-learning-search{display:flex;gap:8px;margin:15px 0}
+.forma-learning-search input{min-width:0;flex:1;min-height:44px;padding:10px 13px;border:1px solid #354b64;border-radius:12px;background:#0b1626;color:#fff}
+.forma-learning-search button,.forma-learning-foot button{border:1px solid #354b64;border-radius:11px;padding:0 13px;background:#17263b;color:#c9d5e3;font-size:11px}
+.forma-learning-categories{display:flex;gap:7px;overflow:auto;padding:2px 0 10px;scrollbar-width:thin}
+.forma-learning-chip{white-space:nowrap;border:1px solid #354b64;border-radius:999px;padding:8px 11px;background:#142238;color:#bdc9d8;font-size:10px}
+.forma-learning-chip.active{border-color:#57bd91;background:#1b3b36;color:#d9ffeb}
+.forma-learning-chip small{opacity:.7}
+.forma-learning-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.forma-learning-item{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:13px;border:1px solid #2b4058;border-radius:14px;background:#0e1a2a}
+.forma-learning-item-copy{min-width:0}
+.forma-learning-item-copy>span{display:block;color:#80d4ae;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.7px}
+.forma-learning-item-copy strong{display:block;margin-top:4px;font-size:12px;line-height:1.3}
+.forma-learning-item-copy p{margin:4px 0;color:#aebdd0;font-size:10px;line-height:1.45}
+.forma-learning-item-copy small{color:#8498b0;font-size:9px}
+.forma-learning-item>.btn{flex:0 0 auto;min-height:34px;padding:7px 10px;font-size:10px}
+.forma-learning-empty{grid-column:1/-1;padding:28px 12px;text-align:center;color:#aebdd0;font-size:12px}
+.forma-learning-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:13px;border-top:1px solid #293c52;color:#879bb3;font-size:10px}
+.forma-learning-foot button{min-height:34px}
+.forma-learning-inline-link{display:block;width:100%;margin:0 0 14px;padding:12px 14px;border:1px solid #365b53;border-radius:12px;background:#14332d;color:#bff4dc;text-align:left;font-size:12px;font-weight:750}
+.forma-learning-tour{display:none;position:fixed;inset:0;z-index:18000;pointer-events:none}
+.forma-learning-tour.open{display:block}
+.forma-learning-spotlight{position:fixed;display:none;z-index:18001;border:2px solid #70e0ae;border-radius:13px;box-shadow:0 0 0 9999px rgba(3,8,16,.76),0 0 0 6px #70e0ae30;pointer-events:none;transition:all .18s ease}
+.forma-learning-tour-card{position:fixed;z-index:18002;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(540px,calc(100vw - 22px));padding:17px;border:1px solid #3a566e;border-radius:19px;background:#132238;color:#f2f6fc;box-shadow:0 20px 65px #000c;pointer-events:auto}
+.forma-learning-tour-meta{display:flex;justify-content:space-between;gap:10px;color:#8de0b7;font-size:9px;font-weight:850;letter-spacing:.8px}
+.forma-learning-tour-card h3{margin:8px 0 5px;font-size:18px}
+.forma-learning-tour-card>p{margin:0;color:#c1cedd;font-size:12px;line-height:1.6}
+.forma-learning-tour-note{margin-top:10px;padding:9px 10px;border-radius:10px;background:#0c1b2b;color:#91a7bd;font-size:10px;line-height:1.45}
+.forma-learning-tour-actions{display:flex;align-items:center;gap:7px;margin-top:12px}
+.forma-learning-tour-actions>span{flex:1}
+.forma-learning-tour-actions .btn{min-height:37px;padding:8px 11px;font-size:11px}
+.forma-learning-toast{position:fixed;z-index:19000;right:16px;bottom:calc(90px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:4px;max-width:min(340px,calc(100vw - 32px));padding:13px 42px 13px 14px;border:1px solid #397b60;border-radius:13px;background:#123329;color:#e4fff1;box-shadow:0 12px 35px #0008}
+.forma-learning-toast strong{font-size:12px}.forma-learning-toast span{font-size:10px;color:#b8e4d0}
+.forma-learning-toast button{position:absolute;right:8px;top:8px;border:0;background:transparent;color:#e4fff1;font-size:18px}
+body.forma-learning-locked{overflow:hidden}
+@media(max-width:650px){
+ .forma-learning-center{padding:0;align-items:flex-end}
+ .forma-learning-panel{width:100%;max-height:94dvh;padding:17px 14px calc(16px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0}
+ .forma-learning-feature{padding:15px}.forma-learning-feature-mark{width:54px;height:54px;flex-basis:54px;font-size:32px;border-radius:16px}
+ .forma-learning-results{grid-template-columns:1fr}
+ .forma-learning-item{padding:11px}.forma-learning-item>.btn{min-width:76px}
+ .forma-learning-foot{align-items:flex-start;flex-direction:column}
+ .forma-learning-tour-card{bottom:max(8px,env(safe-area-inset-bottom));padding:14px}
+}
+@media(prefers-reduced-motion:reduce){.forma-learning-spotlight,.forma-learning-progress>i b{transition:none!important}}
