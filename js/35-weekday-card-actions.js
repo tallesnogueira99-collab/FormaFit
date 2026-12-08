@@ -85,8 +85,9 @@ function renderMenu(day,mode){
  '<button type="button" data-week-action="copy" '+(!has?'disabled':'')+'><span class="forma-week-action-icon">▢</span><span>Copiar ficha de treino</span></button>'+
  '<button type="button" data-week-action="paste" '+(!clipboard?'disabled':'')+'><span class="forma-week-action-icon">▣</span><span>Colar ficha de treino</span></button>'+
  '<button type="button" data-week-action="move" '+(!has?'disabled':'')+'><span class="forma-week-action-icon">↗</span><span>Mover ficha de treino</span></button>'+
- '<button type="button" data-week-action="delete" '+(!has?'disabled':'')+' class="is-danger"><span class="forma-week-action-icon">⌫</span><span>Excluir ficha de treino</span></button>'+
+
  '<button type="button" data-week-action="rest"><span class="forma-week-action-icon">☾</span><span>'+(rest?'Remover marcação de descanso':'Marcar como dia de descanso')+'</span></button>'+
+ '<button type="button" data-week-action="delete" '+(!has?'disabled':'')+' class="is-danger"><span class="forma-week-action-icon">⌫</span><span>Excluir ficha de treino</span></button>'+
  '<button type="button" data-week-action="cancel"><span class="forma-week-action-icon">×</span><span>Fechar</span></button></div>';
  overlay.innerHTML='<section class="forma-week-action-dialog" role="dialog" aria-modal="true" aria-labelledby="formaWeekActionTitle"><header><div><span class="eyebrow">FORMA · PLANEJAMENTO SEMANAL</span><h3 id="formaWeekActionTitle">'+esc(title)+'</h3></div><button type="button" class="forma-week-action-close" data-week-action="cancel" aria-label="Fechar">×</button></header><p class="forma-week-action-subtitle">'+(mode==='move'?'Escolha o dia de destino. Os nomes dos dias não mudam.':has?esc(w.title||'Ficha de treino'):(rest?'Dia reservado para recuperação':'Este dia ainda não possui ficha'))+'</p>'+body+'</section>';
 }
@@ -142,12 +143,30 @@ function onMenuClick(event){
 }
 function clearGestureTimers(g){if(g?.armTimer)clearTimeout(g.armTimer);if(g?.menuTimer)clearTimeout(g.menuTimer);}
 function markClickSuppressed(){suppressClick=true;setTimeout(()=>{suppressClick=false;},550);}
-function endGesture(){if(!gesture)return;clearGestureTimers(gesture);gesture=null;document.body.classList.remove('forma-week-dragging');}
+function endGesture(){if(!gesture)return;clearGestureTimers(gesture);removeDragGhost(gesture);gesture=null;document.body.classList.remove('forma-week-dragging');}
 function updateDropTarget(container,g,x,y){
  const hit=document.elementFromPoint(x,y)?.closest('.day-select[data-day]');
  container.querySelectorAll('.day-select.is-week-drop-target').forEach(el=>el.classList.remove('is-week-drop-target'));
  if(hit&&Number(hit.dataset.day)!==g.source){hit.classList.add('is-week-drop-target');g.target=Number(hit.dataset.day);}else g.target=null;
 }
+function createDragGhost(g,x,y){
+ const rect=g.card.getBoundingClientRect(),ghost=g.card.cloneNode(true);
+ ghost.classList.remove('is-week-drag-source','is-week-drop-target');
+ ghost.classList.add('forma-week-drag-ghost');
+ ghost.removeAttribute('id');ghost.removeAttribute('data-day');
+ ghost.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
+ ghost.setAttribute('aria-hidden','true');ghost.setAttribute('inert','');
+ ghost.style.width=rect.width+'px';ghost.style.height=rect.height+'px';
+ ghost.style.left='0';ghost.style.top='0';
+ g.offsetX=Math.max(0,Math.min(rect.width,g.startX-rect.left));
+ g.offsetY=Math.max(0,Math.min(rect.height,g.startY-rect.top));
+ g.ghost=ghost;document.body.append(ghost);positionDragGhost(g,x,y);
+}
+function positionDragGhost(g,x,y){
+ if(!g.ghost)return;
+ g.ghost.style.transform='translate3d('+Math.round(x-g.offsetX)+'px,'+Math.round(y-g.offsetY)+'px,0) scale(1.035)';
+}
+function removeDragGhost(g){if(g?.ghost){g.ghost.remove();g.ghost=null;}}
 function startGesture(card,pointerId,x,y){
  const day=Number(card.dataset.day);
  gesture={pointerId,source:day,startX:x,startY:y,startedAt:Date.now(),armed:false,moved:false,menuOpened:false,target:null,card};
@@ -158,9 +177,9 @@ function moveGesture(container,g,x,y,event){
  const dx=x-g.startX,dy=y-g.startY,dist=Math.hypot(dx,dy);
  if(!g.moved&&dist<9)return false;
  if(!g.armed&&Date.now()-g.startedAt<220)return false;
- if(!g.moved){if(g.menuOpened)return false;g.moved=true;clearTimeout(g.menuTimer);g.card.classList.add('is-week-drag-source');document.body.classList.add('forma-week-dragging');}
+ if(!g.moved){if(g.menuOpened)return false;g.moved=true;clearTimeout(g.menuTimer);g.card.classList.add('is-week-drag-source');document.body.classList.add('forma-week-dragging');createDragGhost(g,x,y);}
  if(event?.cancelable)event.preventDefault();
- updateDropTarget(container,g,x,y);return true;
+ positionDragGhost(g,x,y);updateDropTarget(container,g,x,y);return true;
 }
 function finishGesture(container,g,x,y){
  if(!g)return;
@@ -188,7 +207,7 @@ function bindGestures(){
  });
  document.addEventListener('pointerup',event=>{const g=gesture;if(!g||g.pointerId!==event.pointerId)return;finishGesture(container,g,event.clientX,event.clientY);});
  container.addEventListener('pointercancel',event=>{
-  if(gesture?.pointerId===event.pointerId){gesture.card.classList.remove('is-week-drag-source');container.querySelectorAll('.is-week-drop-target').forEach(el=>el.classList.remove('is-week-drop-target'));endGesture();}
+  if(gesture?.pointerId===event.pointerId){gesture.card.classList.remove('is-week-drag-source');removeDragGhost(gesture);container.querySelectorAll('.is-week-drop-target').forEach(el=>el.classList.remove('is-week-drop-target'));endGesture();}
  });
  document.addEventListener('pointercancel',event=>{if(gesture?.pointerId===event.pointerId){gesture.card.classList.remove('is-week-drag-source');container.querySelectorAll('.is-week-drop-target').forEach(el=>el.classList.remove('is-week-drop-target'));endGesture();}});
  container.addEventListener('touchstart',event=>{
