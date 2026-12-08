@@ -88,7 +88,7 @@ function renderMenu(day,mode){
 
  '<button type="button" data-week-action="rest"><span class="forma-week-action-icon">☾</span><span>'+(rest?'Remover marcação de descanso':'Marcar como dia de descanso')+'</span></button>'+
  '<button type="button" data-week-action="delete" '+(!has?'disabled':'')+' class="is-danger"><span class="forma-week-action-icon">⌫</span><span>Excluir ficha de treino</span></button>'+
- '<button type="button" data-week-action="cancel"><span class="forma-week-action-icon">×</span><span>Fechar</span></button></div>';
+ '</div>';
  overlay.innerHTML='<section class="forma-week-action-dialog" role="dialog" aria-modal="true" aria-labelledby="formaWeekActionTitle"><header><div><span class="eyebrow">FORMA · PLANEJAMENTO SEMANAL</span><h3 id="formaWeekActionTitle">'+esc(title)+'</h3></div><button type="button" class="forma-week-action-close" data-week-action="cancel" aria-label="Fechar">×</button></header><p class="forma-week-action-subtitle">'+(mode==='move'?'Escolha o dia de destino. Os nomes dos dias não mudam.':has?esc(w.title||'Ficha de treino'):(rest?'Dia reservado para recuperação':'Este dia ainda não possui ficha'))+'</p>'+body+'</section>';
 }
 function openMenu(day,mode='actions'){
