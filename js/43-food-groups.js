@@ -283,8 +283,10 @@
       searchInput.setAttribute('data-food-groups-enter', 'true');
       searchInput.addEventListener('keydown', function (event) {
         if (event.key !== 'Enter') return;
-        var firstGroup = document.querySelector('#foodSearchResults [data-food-search-group]');
-        if (firstGroup) { event.preventDefault(); firstGroup.click(); }
+        var results = document.getElementById('foodSearchResults');
+        var firstGroup = results && results.querySelector('[data-food-search-group]');
+        var individual = results && results.querySelector('[data-food-search-pick]');
+        if (firstGroup && !individual) { event.preventDefault(); firstGroup.click(); }
       });
     }
     if (typeof renderFoodLibrary === 'function') renderFoodLibrary();
