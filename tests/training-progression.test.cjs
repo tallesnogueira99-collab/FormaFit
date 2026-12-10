@@ -48,3 +48,5 @@ test('new session records preserve catalog and plan-occurrence identities plus l
 test('classifies bodyweight, bench-supported and elastic exercises without fixed kg increments',()=>{const a=api();assert.equal(a.defaultForEquipment('Peso corporal','Ponte de glúteos').mode,'not_applicable');assert.equal(a.defaultForEquipment('Banco','Mergulho de tríceps no banco').mode,'not_applicable');assert.equal(a.defaultForEquipment('Elástico','Abdução de quadril com elástico').mode,'not_applicable');});
 
 test('uses the first reference plate as the starting point for fixed machine increments',()=>{const a=api();assert.equal(a.nextAvailableLoad(0,a.defaultForEquipment('Polia','Tríceps na corda')),2.5);assert.equal(a.nextAvailableLoad(0,a.defaultForEquipment('Máquina','Cadeira extensora')),5);});
+
+test('timed recommendations can be explicitly applied as a new duration target',()=>{assert.match(importer,/state\\.exerciseExecution\\[key\\]=\\{type:'time',durationSeconds\\}/);assert.match(importer,/Adotar nova meta de tempo/);});
