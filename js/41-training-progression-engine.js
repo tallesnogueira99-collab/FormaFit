@@ -102,7 +102,7 @@
    const next=nextAvailableLoad(currentLoad,progression);
    if(!next)return empty('hold','Não há próximo incremento cadastrado','A sequência cadastrada não informa uma carga superior à atual. Continue consolidando o desempenho ou revise a informação da Biblioteca.',{confidence:'low',currentLoad});
    const jump=(next-currentLoad)/Math.max(currentLoad,0.01)*100;
-   if(jump>10)return empty('hold','Próximo salto pode ser elevado','O próximo incremento cadastrado representa '+round(jump,1)+'% de aumento. Consolide o desempenho e considere microcarga se houver opção compatível.',{confidence:'medium',currentLoad,nextLoad:next,jumpPercent:round(jump,1)});
+   if(jump>15)return empty('hold','Próximo salto pode ser elevado','O próximo incremento cadastrado representa '+round(jump,1)+'% de aumento. Consolide o desempenho e considere microcarga se houver opção compatível.',{confidence:'medium',currentLoad,nextLoad:next,jumpPercent:round(jump,1)});
    return {kind:'load',title:'Próxima meta: testar '+next.toLocaleString('pt-BR')+' kg',reason:'Você atingiu o topo da faixa em duas sessões comparáveis. O próximo incremento indicado na Biblioteca é '+(next-currentLoad).toLocaleString('pt-BR')+' kg. Reavalie a técnica e permaneça dentro da faixa de repetições.',weight:next,reps:range.min,records:records.length,confidence:progression.confidence==='high'?confidence:'medium',currentLoad,nextLoad:next,jumpPercent:round(jump,1),loadSource:progression.source};
   }
   const reps=valid.map(s=>Number(s.reps)),minReps=Math.min(...reps),maxReps=Math.max(...reps);
