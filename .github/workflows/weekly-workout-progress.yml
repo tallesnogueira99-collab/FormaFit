@@ -9,6 +9,7 @@ on:
       - "tests/weekly-workout-progress.test.cjs"
       - "tests/app-version.test.js"
       - "tests/project-integrity.test.cjs"
+      - "index.html"
       - ".github/workflows/weekly-workout-progress.yml"
   push:
     branches:
