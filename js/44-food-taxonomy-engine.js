@@ -38,7 +38,7 @@
       ]
     },
     {
-      id: 'vegetarian-burger', label: 'Hambúrguer vegetariano',
+      id: 'vegetarian-burger', label: 'Hambúrguer vegetariano', priority: 10,
       aliases: ['hamburguer vegetariano', 'hamburguer vegetal', 'hamburguer vegano'],
       signals: [/hamburg(?:uer|ueres)/],
       requires: [/vegetarian/, /vegano/, /vegana/, /vegetal/, /plant based/, /pts/, /proteina texturizada/, /soja/, /seitan/, /gluten/, /grao de bico/, /lentilha/, /ervilha/, /polvilho/],
