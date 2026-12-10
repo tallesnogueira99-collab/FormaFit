@@ -107,7 +107,7 @@
     var orderedFamilies = TAXONOMY.slice().sort(function (a, b) { return (b.priority || 0) - (a.priority || 0); });
     for (var i = 0; i < orderedFamilies.length; i++) {
       var family = orderedFamilies[i];
-      var aliasMatch = (family.aliases || []).some(function (alias) { return text.indexOf(normalize(alias)) >= 0; });
+      var aliasMatch = (family.aliases || []).some(function (alias) { return (' ' + text + ' ').indexOf(' ' + normalize(alias) + ' ') >= 0; });
       if (!matches(text, family.signals) && !aliasMatch) continue;
       if (matches(text, family.excludes)) continue;
       if (family.requires && !matches(text, family.requires)) continue;
