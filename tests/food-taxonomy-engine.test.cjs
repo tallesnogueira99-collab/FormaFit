@@ -138,3 +138,30 @@ test('does not mix fried potato products with boiled or sweet potatoes', () => {
     assert.notEqual(engine.classifyFood('x', { name }, {})?.familyId, 'fried-potato');
   }
 });
+
+test('adds meaningful variants for yogurt, plant drinks and tofu', () => {
+  const engine = api();
+  assert.equal(engine.classifyFood('yogurt', { name: 'Iogurte natural integral' }, {}).variantId, 'whole');
+  assert.equal(engine.classifyFood('yogurt-skim', { name: 'Iogurte natural desnatado' }, {}).variantId, 'skimmed');
+  assert.equal(engine.classifyFood('oat-drink', { name: 'Bebida de aveia' }, {}).variantId, 'oat');
+  assert.equal(engine.classifyFood('soy-drink', { name: 'Leite de soja' }, {}).variantId, 'soy');
+  assert.equal(engine.classifyFood('tofu-firm', { name: 'Tofu firme' }, {}).variantId, 'firm');
+  assert.equal(engine.classifyFood('tofu-smoked', { name: 'Tofu defumado' }, {}).variantId, 'smoked');
+});
+
+test('taxonomy families remain stable and are created only from confident names', () => {
+  const engine = api();
+  const groups = engine.buildIndex([
+    ['rice-a', { name: 'Arroz branco cozido' }],
+    ['rice-b', { name: 'Arroz integral cozido' }],
+    ['bread-a', { name: 'Pão francês' }],
+    ['bread-b', { name: 'Pão integral' }],
+    ['cheese-a', { name: 'Queijo muçarela' }],
+    ['cheese-b', { name: 'Queijo cottage' }],
+    ['history-rice', { name: 'Arroz parboilizado' }]
+  ], {});
+  const ids = groups.families.map(family => family.id).sort();
+  assert.deepEqual(JSON.parse(JSON.stringify(ids)), ['bread', 'cheese', 'rice']);
+  assert.equal(groups.families.reduce((sum, family) => sum + family.items.length, 0), 6);
+  assert.equal(groups.byFoodKey['history-rice'], undefined);
+});
