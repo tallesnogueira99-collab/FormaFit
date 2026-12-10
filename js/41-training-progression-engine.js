@@ -64,6 +64,8 @@
   const empty=(kind,title,reason,extra={})=>({kind,title,reason,records:records.length,confidence:'low',...extra});
   if(records.length<2)return empty('none','Construindo sua referência','Ainda preciso de pelo menos duas sessões válidas para sugerir uma progressão com mais segurança.');
   const latest=records[records.length-1],previous=records[records.length-2],sets=latest.sets.filter(s=>s&&s.completed!==false),prevSets=previous.sets.filter(s=>s&&s.completed!==false);
+  const recordTypes=records.map(r=>r.sets.some(s=>s.executionType==='time'||Number(s.actualDurationSeconds)>0||Number(s.durationSeconds)>0)?'time':'reps');
+  if(recordTypes.some(v=>v!==recordTypes[0])||(x.executionType&&recordTypes[0]!==x.executionType))return empty('hold','Tipo de execução alterado','O exercício mudou entre execução por tempo e por repetições. Aguarde sessões comparáveis antes de receber uma recomendação.',{confidence:'low'});
   const notes=records.slice(-2).map(r=>String(r.notes||r.log?.notes||'')).join(' ');
   if(/dor|desconfort|inc[oô]modo|les[aã]o/i.test(notes))return empty('hold','Priorize conforto e técnica','Há uma observação recente sobre dor ou desconforto. Não vou sugerir progressão de carga; reveja o exercício e procure orientação adequada se necessário.');
   const rpe=finite(latest.rpe)&&latest.rpe!==''?Number(latest.rpe):null;
@@ -72,7 +74,7 @@
   if((method!=='none'&&method!=='traditional')||recordMethods.some(v=>v!==method)||recordMethods.some(v=>v!=='none'&&v!=='traditional'))return empty('hold','Compare sessões equivalentes','O método ou a ordem de execução mudou entre as sessões. A recomendação automática ficará conservadora até haver exposições comparáveis.',{confidence:'low'});
   const orderValues=records.map(r=>r.snapshot?.index).filter(v=>Number.isFinite(Number(v))).map(Number);
   if(orderValues.length>1&&orderValues.some(v=>v!==orderValues[orderValues.length-1]))return empty('hold','Ordem do exercício alterada','A posição deste exercício no treino mudou. Compare algumas sessões na nova ordem antes de recomendar aumento de carga.',{confidence:'low'});
-  const isTimed=mode==='time'||sets.some(s=>s.executionType==='time'||finite(s.actualDurationSeconds)||finite(s.durationSeconds));
+  const isTimed=mode==='time'||recordTypes[0]==='time';
   if(isTimed){
    const duration=s=>Number(s.actualDurationSeconds??s.durationSeconds??s.reps)||0;
    const current=sets.map(duration),prior=prevSets.map(duration),target=range.max;
