@@ -41,3 +41,6 @@ test('loads progression modules in dependency order and precaches them in the PW
 
 test('does not call a normal rep drop a regression when the load increased',()=>{const a=api(),records=[20,22.5,25].map((weight,i)=>({sets:[{weight,reps:[12,10,8][i],completed:true},{weight,reps:[12,10,8][i],completed:true}]})),out=a.analyze({prescription:'8–12',plannedSets:2,loadProgression:{mode:'fixed_increment',stepKg:2.5},records});assert.notEqual(out.kind,'regression');});
 test('identifies regression only after repeated rep drops at a comparable load',()=>{const a=api(),records=[12,10,8].map(reps=>({sets:[{weight:20,reps,completed:true},{weight:20,reps,completed:true}]})),out=a.analyze({prescription:'8–12',plannedSets:2,loadProgression:{mode:'fixed_increment',stepKg:2.5},records});assert.equal(out.kind,'regression');});
+
+test('exercise-level modes and personalized progression settings are persisted',()=>{assert.match(library,/detailProgressionMode/);assert.match(library,/personalized/);assert.match(library,/monitoring/);assert.match(importer,/exerciseProgressionSettings/);assert.match(importer,/maxLoadIncreasePercent/);});
+test('new session records preserve catalog and plan-occurrence identities plus load snapshots',()=>{assert.match(importer,/planExerciseId/);assert.match(importer,/catalogId/);assert.match(importer,/loadProgression:item\\?\\.loadProgression/);});
