@@ -20,7 +20,7 @@ test('agrupa duas ou mais variantes mantendo as chaves originais', () => {
   assert.equal(rows.filter(row => row.type === 'family').length, 1);
   assert.deepEqual(rows.find(row => row.type === 'family').items.map(item => item.key), ['pts_dry', 'pts_hydrated']);
   assert.equal(rows.find(row => row.type === 'option').option.value, 'rice');
-  assert.equal(rows.find(row => row.type === 'option' && row.option.value === '').option.text, 'Selecione…');
+  assert.equal(rows.some(row => row.type === 'option' && row.option.value === ''), false);
 });
 test('não agrupa família com apenas uma opção disponível no seletor', () => {
   const rows = buildSelectionGroups([{ value: 'pts_dry', text: 'PTS seca' }], [
