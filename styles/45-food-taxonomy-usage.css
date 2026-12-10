@@ -1,0 +1,5 @@
+
+/* Etapa 3 — atalhos e seletores agrupados por família alimentar */
+.food-chip.forma-food-shortcut-family{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:38px;padding:7px 11px}
+.forma-food-shortcut-family strong{font-size:11px;line-height:1.25}
+.forma-food-shortcut-family small{font-size:9px;line-height:1.2;color:var(--muted);font-weight:500}
