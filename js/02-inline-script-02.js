@@ -462,7 +462,33 @@ window.FORMAProgressionData={
   }));
   return rows;
  },
- getAdvice:(exercise,dayIndex)=>getProgressionAdvice(exercise,dayIndex)
+ getAdvice:(exercise,dayIndex,exerciseIndex)=>getProgressionAdvice(exercise,dayIndex,exerciseIndex),
+ getMuscleSummary(){
+  const catalog=typeof window.getExerciseCatalog==="function"?window.getExerciseCatalog():(window.FORMAExerciseLibrary?.getExerciseCatalog?.()||[]);
+  const byId=Object.fromEntries(catalog.map(x=>[String(x.id),x]));
+  const now=new Date(),currentStart=new Date(now.getTime()-30*86400000),previousStart=new Date(now.getTime()-60*86400000),groups={};
+  const ensure=name=>groups[name]||(groups[name]={muscle:name,directSets:0,indirectSets:0,previousDirectSets:0,previousIndirectSets:0,sessions:new Set(),previousSessions:new Set(),exercises:new Set(),previousExercises:new Set()});
+  (Array.isArray(state.sessionHistory)?state.sessionHistory:[]).filter(x=>x&&x.finishedAt).forEach(session=>{
+   const dateText=sessionDateOf(session),date=dateText?new Date(dateText+"T12:00:00"):null;if(!date||Number.isNaN(date.getTime())||date<previousStart)return;
+   const recent=date>=currentStart, snapshots=Array.isArray(session.exerciseSnapshot)?session.exerciseSnapshot:[];
+   snapshots.forEach((snapshot,index)=>{
+    const item=byId[String(snapshot?.catalogId||snapshot?.exerciseId||"")]||catalog.find(x=>normalizeProgressionExercise(x.name)===normalizeProgressionExercise(snapshot?.name));
+    if(!item)return;
+    const log=state.logs?.[session.id+"-"+index]||Object.values(state.logs||{}).find(v=>v&&String(v.sessionId||"")===String(session.id)&&normalizeProgressionExercise(v.exerciseName)===normalizeProgressionExercise(snapshot?.name));
+    const completed=(Array.isArray(log?.sets)?log.sets:[]).filter(st=>st?.completed).length;if(!completed)return;
+    const primary=String(item.muscle||"").trim();if(!primary)return;
+    const direct=ensure(primary);if(recent){direct.directSets+=completed;direct.sessions.add(session.id);direct.exercises.add(item.id);}else{direct.previousDirectSets+=completed;direct.previousSessions.add(session.id);direct.previousExercises.add(item.id);}
+    (Array.isArray(item.secondary)?item.secondary:[]).map(String).map(v=>v.trim()).filter(v=>v&&normalizeProgressionExercise(v)!==normalizeProgressionExercise(primary)).forEach(name=>{
+     const secondary=ensure(name);if(recent){secondary.indirectSets+=completed;secondary.sessions.add(session.id);secondary.exercises.add(item.id);}else{secondary.previousIndirectSets+=completed;secondary.previousSessions.add(session.id);secondary.previousExercises.add(item.id);}
+    });
+   });
+  });
+  return Object.values(groups).map(g=>{
+   const equivalent=g.directSets+g.indirectSets*0.5,previous=g.previousDirectSets+g.previousIndirectSets*0.5;
+   const trend=previous<=0?'Sem comparação':equivalent>previous*1.1?'Aumento do volume registrado':equivalent<previous*0.9?'Redução do volume registrado':'Volume semelhante';
+   return {muscle:g.muscle,directSets:g.directSets,indirectSets:g.indirectSets,equivalentSets:equivalent,previousEquivalentSets:previous,frequency:g.sessions.size,exerciseCount:g.exercises.size,trend};
+  }).sort((a,b)=>b.equivalentSets-a.equivalentSets).slice(0,12);
+ }
 };
 function renderWorkoutCyclePanel(){
  const host=$("workoutCyclePanel");if(!host)return;
