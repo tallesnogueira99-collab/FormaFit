@@ -7,13 +7,13 @@
  const classes={load:'positive',reps:'positive',duration:'positive',plateau:'attention',regression:'attention',hold:'neutral',duration_hold:'neutral',none:'neutral'};
  function render(){
   const host=document.getElementById('trainingProgressionInsights');if(!host)return;
-  const rows=root.FORMAProgressionData?.getRecommendations?.()||[];
+  const data=root.FORMAProgressionData,rows=data?.getRecommendations?.()||[],muscles=data?.getMuscleSummary?.()||[];
   const actionable=rows.filter(x=>x.advice&&x.advice.kind!=='none');
   const counts={load:0,reps:0,duration:0,plateau:0,regression:0,hold:0};
   actionable.forEach(x=>{if(counts[x.advice.kind]!==undefined)counts[x.advice.kind]++;});
   const summary=[['Em evolução',counts.load+counts.reps+counts.duration],['Possíveis estagnações',counts.plateau],['Quedas em observação',counts.regression],['Manter/reavaliar',counts.hold]];
   const cards=actionable.slice(0,8).map(x=>'<article class="forma-progression-item"><div class="forma-progression-item-head"><strong>'+esc(x.name)+'</strong><span class="forma-progression-tag '+(classes[x.advice.kind]||'neutral')+'">'+esc(labels[x.advice.kind]||'Acompanhamento')+'</span></div><p>'+esc(x.advice.title)+'</p><small>'+esc(x.advice.reason)+'</small><div class="forma-progression-meta">'+esc(x.day||'Treino')+' · '+(x.advice.records||0)+' sessão(ões) analisadas'+(x.advice.confidence?' · confiança '+esc(x.advice.confidence):'')+'</div></article>').join('');
-  host.innerHTML='<div class="forma-progression-summary">'+summary.map(x=>'<div><span>'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join('')+'</div>'+(cards||'<p class="forma-progression-empty">As recomendações aparecerão após pelo menos duas sessões válidas de um exercício. O FORMA continuará registrando e exibindo sua evolução enquanto constrói essa referência.</p>');
+  host.innerHTML='<div class="forma-progression-summary">'+summary.map(x=>'<div><span>'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join('')+'</div>'+(cards||'<p class="forma-progression-empty">As recomendações aparecerão após pelo menos duas sessões válidas de um exercício. O FORMA continuará registrando e exibindo sua evolução enquanto constrói essa referência.</p>')+'<section class="forma-muscle-load-summary"><h4>Distribuição muscular · últimos 30 dias</h4><p>Estimativa de séries diretas e participação indireta. Séries indiretas são exibidas separadamente e não equivalem automaticamente a séries diretas.</p>'+(muscles.length?'<div class="forma-muscle-load-list">'+muscles.map(m=>'<div class="forma-muscle-load-row"><strong>'+esc(m.muscle)+'</strong><span>'+m.directSets+' diretas · '+m.indirectSets+' indiretas</span><small>'+m.frequency+' sessão(ões) · '+m.exerciseCount+' exercício(s) · '+esc(m.trend)+'</small></div>').join('')+'</div>':'<small>Os dados por grupo muscular aparecerão quando houver sessões concluídas com exercícios identificados na Biblioteca.</small>')+'</section>';
  }
  root.FORMATrainingProgressionUI={render};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',render,{once:true});else render();
