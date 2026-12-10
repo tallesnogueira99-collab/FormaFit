@@ -44,3 +44,5 @@ test('identifies regression only after repeated rep drops at a comparable load',
 
 test('exercise-level modes and personalized progression settings are persisted',()=>{assert.match(library,/detailProgressionMode/);assert.match(library,/personalized/);assert.match(library,/monitoring/);assert.match(importer,/exerciseProgressionSettings/);assert.match(importer,/maxLoadIncreasePercent/);});
 test('new session records preserve catalog and plan-occurrence identities plus load snapshots',()=>{assert.match(importer,/planExerciseId/);assert.match(importer,/catalogId/);assert.ok(importer.includes('loadProgression:item?.loadProgression'));});
+
+test('classifies bodyweight, bench-supported and elastic exercises without fixed kg increments',()=>{const a=api();assert.equal(a.defaultForEquipment('Peso corporal','Ponte de glúteos').mode,'not_applicable');assert.equal(a.defaultForEquipment('Banco','Mergulho de tríceps no banco').mode,'not_applicable');assert.equal(a.defaultForEquipment('Elástico','Abdução de quadril com elástico').mode,'not_applicable');});
