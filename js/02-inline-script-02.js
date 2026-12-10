@@ -408,17 +408,18 @@ function saveSessionSet(exIndex,setIndex,complete=false){
  return true;
 }
 function normalizeProgressionExercise(value){return String(value||"").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();}
-function getExerciseSessionRecord(session,name,exerciseId){
+function getExerciseSessionRecord(session,name,exerciseId,planExerciseId){
  if(!session||!session.id)return null;
  const target=normalizeProgressionExercise(name),snapshot=Array.isArray(session.exerciseSnapshot)?session.exerciseSnapshot:[];
- let index=exerciseId?snapshot.findIndex(ex=>(String(ex?.exerciseId||"")===String(exerciseId)||String(ex?.catalogId||"")===String(exerciseId))):-1;
+ let index=planExerciseId?snapshot.findIndex(ex=>String(ex?.planExerciseId||"")===String(planExerciseId)):-1;
+ if(index<0)index=exerciseId?snapshot.findIndex(ex=>(String(ex?.exerciseId||"")===String(exerciseId)||String(ex?.catalogId||"")===String(exerciseId))):-1;
  if(index<0)index=snapshot.findIndex(ex=>normalizeProgressionExercise(ex?.name)===target);
  if(index<0){
-  const found=Object.entries(state.logs||{}).find(([key,log])=>log&&String(log.sessionId||key.split("-")[0])===String(session.id)&&((exerciseId&&String(log.exerciseId||log.catalogId||"")===String(exerciseId))||normalizeProgressionExercise(log.exerciseName)===target));
+  const found=Object.entries(state.logs||{}).find(([key,log])=>log&&String(log.sessionId||key.split("-")[0])===String(session.id)&&((planExerciseId&&String(log.planExerciseId||"")===String(planExerciseId))||(exerciseId&&String(log.exerciseId||log.catalogId||"")===String(exerciseId))||normalizeProgressionExercise(log.exerciseName)===target));
   if(found){const match=String(found[0]).match(/-(\d+)$/);index=match?Number(match[1]):-1;}
  }
  if(index<0)return null;
- const log=state.logs?.[session.id+"-"+index]||Object.values(state.logs||{}).find(item=>item&&String(item.sessionId||"")===String(session.id)&&((exerciseId&&String(item.exerciseId||item.catalogId||"")===String(exerciseId))||normalizeProgressionExercise(item.exerciseName)===target));
+ const log=state.logs?.[session.id+"-"+index]||Object.values(state.logs||{}).find(item=>item&&String(item.sessionId||"")===String(session.id)&&((planExerciseId&&String(item.planExerciseId||"")===String(planExerciseId))||(exerciseId&&String(item.exerciseId||item.catalogId||"")===String(exerciseId))||normalizeProgressionExercise(item.exerciseName)===target));
  if(!log)return null;
  const executionSnapshot=Array.isArray(session.executionSnapshot)?session.executionSnapshot[index]||{}:{};
  const itemSnapshot={...(snapshot[index]||{}),...executionSnapshot};
@@ -430,21 +431,22 @@ function getExerciseSessionRecord(session,name,exerciseId){
  if(!sets.length)return null;
  return {session,log,sets,rpe:Number.isFinite(Number(log.rpe))&&log.rpe!==null&&log.rpe!==""?Number(log.rpe):null,date:sessionDateOf(session),snapshot:itemSnapshot,notes:String(log.notes||""),method:itemSnapshot.method||log.method||"none"};
 }
-function getProgressionAdvice(exercise,dayIndex){
+function getProgressionAdvice(exercise,dayIndex,exerciseIndex){
  const name=String(exercise?.[0]||"").trim();if(!name)return {kind:"none",title:"Sem recomendação",reason:"Não foi possível identificar o exercício."};
  const engine=window.FORMATrainingProgressionEngine;
  if(!engine)return {kind:"none",title:"Inteligência indisponível",reason:"O módulo de progressão ainda não foi carregado."};
  const catalog=typeof window.getExerciseCatalog==="function"?window.getExerciseCatalog():(window.FORMAExerciseLibrary?.getExerciseCatalog?.()||[]);
  const norm=normalizeProgressionExercise,item=catalog.find(x=>norm(x.name)===norm(name))||null,exerciseId=item?.id||null;
  const sessions=(Array.isArray(state.sessionHistory)?state.sessionHistory:[]).filter(x=>x&&x.id&&x.finishedAt).sort((a,b)=>sessionDateOf(a).localeCompare(sessionDateOf(b))||String(a.finishedAt).localeCompare(String(b.finishedAt)));
- let records=sessions.map(session=>getExerciseSessionRecord(session,name,exerciseId)).filter(Boolean);
+ let records=sessions.map(session=>getExerciseSessionRecord(session,name,exerciseId,planExerciseId)).filter(Boolean);
  const equipment=String(item?.equipment||"").trim();
  if(equipment)records=records.filter(r=>!r.snapshot?.equipment||String(r.snapshot.equipment).trim()===equipment);
  records=records.slice(-6);
  const currentMethod=state.workoutMethods?.[String(dayIndex)]?.[norm(name)]?.type||"none";
  const keys=window.FORMAExerciseExecution?.getExerciseKeys?.(Number(dayIndex))||[];
- const currentIndex=(workouts[Number(dayIndex)]?.ex||[]).findIndex(ex=>norm(ex?.[0])===norm(name));
- const execution=currentIndex>=0?window.FORMAExerciseExecution?.executionFor?.(keys[currentIndex]):null;
+ const currentIndex=Number.isInteger(Number(exerciseIndex))&&exerciseIndex!==null?Number(exerciseIndex):(workouts[Number(dayIndex)]?.ex||[]).findIndex(ex=>norm(ex?.[0])===norm(name));
+ const planExerciseId=keys[currentIndex]||null;
+ const execution=currentIndex>=0?window.FORMAExerciseExecution?.executionFor?.(planExerciseId):null;
  const executionType=execution?.type||(records.at(-1)?.snapshot?.type==="time"||records.at(-1)?.snapshot?.executionType==="time"?"time":"reps");
  const plannedSets=Math.max(1,parseInt(String(exercise?.[1]||"3").match(/\d+/)?.[0]||"3",10));
  const advice=engine.analyze({name,prescription:exercise?.[2]||"8–12 reps",plannedSets,loadProgression:records.at(-1)?.snapshot?.loadProgression||item?.loadProgression||engine.defaultForEquipment(item?.equipment,name),method:currentMethod,executionType,durationSeconds:execution?.durationSeconds},records);
@@ -454,8 +456,8 @@ function getProgressionAdvice(exercise,dayIndex){
 window.FORMAProgressionData={
  getRecommendations(){
   const rows=[];
-  (workouts||[]).forEach((day,dayIndex)=>(day?.ex||[]).forEach(exercise=>{
-   const advice=getProgressionAdvice(exercise,dayIndex);
+  (workouts||[]).forEach((day,dayIndex)=>(day?.ex||[]).forEach((exercise,exerciseIndex)=>{
+   const advice=getProgressionAdvice(exercise,dayIndex,exerciseIndex);
    rows.push({name:String(exercise?.[0]||"Exercício"),day:day?.day||("Treino "+(dayIndex+1)),dayIndex,advice});
   }));
   return rows;
@@ -491,7 +493,7 @@ function renderWorkoutSession(){
  const setIndex=Math.max(0,Math.min(n-1,Number(state.sessionSet)||0));state.sessionSet=setIndex;const st=sets[setIndex]||{},prev=previousSetForExercise(e[0],id,setIndex),weight=st.weight??(prev?prev.weight:""),reps=st.reps??(prev?prev.reps:"");const defaultRest=st.restSeconds??plannedRestSeconds(e[3]);const completedCount=sets.filter(x=>x?.completed).length;
  const setNav=Array.from({length:n},(_,si)=>{const item=sets[si]||{};return `<button type="button" class="set-step-btn ${si===setIndex?"active":""} ${item.completed?"done":""}" data-set-nav="${si}" aria-current="${si===setIndex?"step":"false"}">${item.completed?"✓ ":""}${si+1}</button>`}).join("");
  const setCard=`<div class="current-set-card" data-session-set="${setIndex}"><div class="current-set-top"><span class="current-set-badge">SÉRIE ${setIndex+1} DE ${n}</span><span class="sub" style="margin:0">${st.completed?"Série concluída":"Série em andamento"}</span></div><div class="current-set-fields"><div class="field"><label for="sessionWeight-${setIndex}">Carga (kg)</label><input id="sessionWeight-${setIndex}" type="number" inputmode="decimal" min="0" step="0.5" value="${esc(weight)}" placeholder="${prev?"Última: "+prev.weight:"Ex.: 40"}" data-session-field="weight" aria-label="Carga da série ${setIndex+1}"></div><div class="field"><label for="sessionReps-${setIndex}">Repetições</label><input id="sessionReps-${setIndex}" type="number" inputmode="numeric" min="1" step="1" value="${esc(reps)}" placeholder="Ex.: 12" data-session-field="reps" aria-label="Repetições da série ${setIndex+1}"></div></div><div class="current-set-rest"><label for="sessionRest-${setIndex}" class="sub" style="margin:0">Descanso (s)</label><input id="sessionRest-${setIndex}" type="number" inputmode="numeric" min="0" max="900" step="5" value="${esc(defaultRest)}" data-session-field="restSeconds" aria-label="Descanso após a série"></div><div class="current-set-actions"><button type="button" class="btn ${st.completed?"secondary":""}" id="sessionCompleteCurrent">${st.completed?"✓ Série concluída — salvar alterações":"✓ Salvar e concluir série"}</button><button type="button" class="btn ghost" id="sessionSaveCurrent">Salvar sem concluir</button></div><div class="set-nav-controls"><button type="button" class="btn secondary" id="sessionPrevSet" ${setIndex===0?"disabled":""}>← Série anterior</button><button type="button" class="btn secondary" id="sessionNextSet" ${setIndex>=n-1?"disabled":""}>Próxima série →</button></div></div>`;
- const sessionFocus=getExerciseFocus(e[0],typeof window.inferExercise==="function"?window.inferExercise(e[0]):null);$("sessionExercisePanel").innerHTML=`<div class="eyebrow">EXERCÍCIO ${exIndex+1} DE ${w.ex.length}</div><h3 class="session-exercise-title">${esc(e[0])}</h3><p class="session-exercise-focus">Foco específico: ${esc(sessionFocus)}</p><p class="session-exercise-meta">Planejado: ${esc(e[1])} · ${esc(e[2])} · descanso ${esc(e[3])}</p>${(()=>{const advice=getProgressionAdvice(e,state.sessionDay);return `<div class="progression-advice"><div class="advice-title">SUGESTÃO INTELIGENTE · PRÓXIMA META</div><strong>${esc(advice.title)}</strong><p>${esc(advice.reason)}</p>${advice.alternatives?.length?`<p><strong>Variações relacionadas no catálogo:</strong> ${advice.alternatives.map(esc).join(" · ")}. Confira o foco e o equipamento antes de substituir.</p>`:""}${["load","reps"].includes(advice.kind)?`<button type="button" class="btn secondary" id="applyProgressionAdvice">Usar como meta nas séries pendentes</button>`:""}</div>`})()}<div class="set-title">PROGRESSO DAS SÉRIES · ${completedCount}/${n} CONCLUÍDAS</div><div class="set-stepper" aria-label="Escolher série">${setNav}</div>${setCard}<div class="session-tools"><button class="btn ghost" id="sessionMarkExercise" type="button">${log.done?"✓ Exercício concluído":"Marcar exercício concluído"}</button></div><div class="session-notes"><div><label for="sessionNotes">Observações (opcional)</label><textarea id="sessionNotes" maxlength="500" placeholder="Técnica, ajuste do equipamento, desconforto…">${esc(log.notes||"")}</textarea></div><div><label for="sessionRpe">Esforço percebido (1–10)</label><select id="sessionRpe"><option value="">Não informado</option>${Array.from({length:10},(_,r)=>`<option value="${r+1}" ${Number(log.rpe)===r+1?"selected":""}>${r+1}</option>`).join("")}</select></div></div>`;
+ const sessionFocus=getExerciseFocus(e[0],typeof window.inferExercise==="function"?window.inferExercise(e[0]):null);$("sessionExercisePanel").innerHTML=`<div class="eyebrow">EXERCÍCIO ${exIndex+1} DE ${w.ex.length}</div><h3 class="session-exercise-title">${esc(e[0])}</h3><p class="session-exercise-focus">Foco específico: ${esc(sessionFocus)}</p><p class="session-exercise-meta">Planejado: ${esc(e[1])} · ${esc(e[2])} · descanso ${esc(e[3])}</p>${(()=>{const advice=getProgressionAdvice(e,state.sessionDay,exIndex);return `<div class="progression-advice"><div class="advice-title">SUGESTÃO INTELIGENTE · PRÓXIMA META</div><strong>${esc(advice.title)}</strong><p>${esc(advice.reason)}</p>${advice.alternatives?.length?`<p><strong>Variações relacionadas no catálogo:</strong> ${advice.alternatives.map(esc).join(" · ")}. Confira o foco e o equipamento antes de substituir.</p>`:""}${["load","reps"].includes(advice.kind)?`<button type="button" class="btn secondary" id="applyProgressionAdvice">Usar como meta nas séries pendentes</button>`:""}</div>`})()}<div class="set-title">PROGRESSO DAS SÉRIES · ${completedCount}/${n} CONCLUÍDAS</div><div class="set-stepper" aria-label="Escolher série">${setNav}</div>${setCard}<div class="session-tools"><button class="btn ghost" id="sessionMarkExercise" type="button">${log.done?"✓ Exercício concluído":"Marcar exercício concluído"}</button></div><div class="session-notes"><div><label for="sessionNotes">Observações (opcional)</label><textarea id="sessionNotes" maxlength="500" placeholder="Técnica, ajuste do equipamento, desconforto…">${esc(log.notes||"")}</textarea></div><div><label for="sessionRpe">Esforço percebido (1–10)</label><select id="sessionRpe"><option value="">Não informado</option>${Array.from({length:10},(_,r)=>`<option value="${r+1}" ${Number(log.rpe)===r+1?"selected":""}>${r+1}</option>`).join("")}</select></div></div>`;
  const adviceForCurrent=getProgressionAdvice(e,state.sessionDay),applyAdviceButton=$("applyProgressionAdvice");if(applyAdviceButton)applyAdviceButton.onclick=()=>{if(!confirm("Aplicar esta meta apenas às séries ainda não concluídas? Séries já concluídas não serão alteradas."))return;applyProgressionAdvice(adviceForCurrent);};
  const moveToExercise=index=>{if(!flushVisibleSessionDraft())return false;const beforeExercise=state.sessionExercise,beforeSet=state.sessionSet;state.sessionExercise=Math.max(0,Math.min(w.ex.length-1,Number(index)||0));const sl=state.logs[getSessionExerciseId(state.sessionExercise)]?.sets||[],planned=sessionSetCount(w.ex[state.sessionExercise]),pending=Array.from({length:planned},(_,si)=>si).find(si=>!sl[si]?.completed);state.sessionSet=pending===undefined?0:pending;if(!save()){state.sessionExercise=beforeExercise;state.sessionSet=beforeSet;renderWorkoutSession();return false;}renderWorkoutSession();window.scrollTo({top:0,behavior:"smooth"});return true;};
  document.querySelectorAll("[data-session-nav]").forEach(b=>b.onclick=()=>moveToExercise(Number(b.dataset.sessionNav)));
