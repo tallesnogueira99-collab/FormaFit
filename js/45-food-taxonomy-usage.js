@@ -63,12 +63,12 @@
       groupShortcutHost(document.getElementById('foodRecentList'));
     }
     function groupSelect(select) {
-      if (!select || select.getAttribute('data-food-taxonomy-usage') === 'true') return;
+      if (!select) return;
       var options = Array.from(select.options || []).map(function (option) {
         return { value: option.value, text: option.textContent, disabled: option.disabled };
       });
       var rows = buildSelectionGroups(options, api.groupsForCurrentProfile());
-      if (!rows.some(function (row) { return row.type === 'family'; })) return;
+      if (!rows.some(function (row) { return row.type === 'family'; })) { select.removeAttribute('data-food-taxonomy-usage'); return; }
       var current = select.value;
       var placeholder = options.find(function (option) { return !option.value; });
       var html = placeholder ? '<option value=""' + (placeholder.disabled ? ' disabled' : '') + '>' + escapeHtml(placeholder.text) + '</option>' : '';
