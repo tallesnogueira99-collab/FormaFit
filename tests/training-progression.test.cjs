@@ -6,6 +6,8 @@ const source=fs.readFileSync(require('node:path').join(__dirname,'../js/41-train
 const importer=fs.readFileSync(require('node:path').join(__dirname,'../js/02-inline-script-02.js'),'utf8');
 const template=fs.readFileSync(require('node:path').join(__dirname,'../js/13-inline-script-13.js'),'utf8');
 const library=fs.readFileSync(require('node:path').join(__dirname,'../js/03-inline-script-03.js'),'utf8');
+const index=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
+const serviceWorker=fs.readFileSync(require('node:path').join(__dirname,'../sw.js'),'utf8');
 function api(){const window={};vm.runInNewContext(source,{window,Math,Number,String,Array,Object,RegExp});return window.FORMATrainingProgressionEngine;}
 test('interprets repetition ranges as repetitions, not seconds',()=>{const a=api();assert.deepEqual(JSON.parse(JSON.stringify(a.parseRange('8–12 reps'))),{min:8,max:12,unit:'reps'});assert.equal(a.parseRange('30 s').unit,'seconds');});
 test('normalizes fixed increments and calculates the next available load',()=>{const a=api(),p=a.normalizeLoadProgression({mode:'fixed_increment',stepKg:2.5,startKg:0});assert.equal(a.nextAvailableLoad(20,p),22.5);assert.equal(a.nextAvailableLoad(22.5,p),25);});
@@ -34,3 +36,5 @@ test('timed progression uses the configured duration even when the old plan was 
 test('does not compare timed and repetition-based sessions as equivalent',()=>{const a=api(),timed=[{executionType:'time',durationSeconds:30,actualDurationSeconds:30,completed:true}],reps=[{weight:20,reps:12,completed:true}],out=a.analyze({executionType:'reps',prescription:'8–12 reps',records:[{sets:timed},{sets:reps}]});assert.equal(out.kind,'hold');assert.match(out.reason,/tempo e por repetições/i);});
 
 test('allows a moderately larger machine increment with an explicit caution',()=>{const a=api(),sets=[{weight:30,reps:12,completed:true},{weight:30,reps:12,completed:true}],out=a.analyze({prescription:'8–12',plannedSets:2,loadProgression:{mode:'fixed_increment',stepKg:5,confidence:'low'},records:[{sets},{sets}]});assert.equal(out.kind,'load');assert.equal(out.weight,35);assert.match(out.reason,/tentativa conservadora/i);});
+
+test('loads progression modules in dependency order and precaches them in the PWA',()=>{assert.ok(index.indexOf('./js/41-training-progression-engine.js')<index.indexOf('./js/02-inline-script-02.js'));assert.ok(index.indexOf('./js/42-training-progression-ui.js')>index.indexOf('./js/36-learning-center.js'));for(const asset of ['./js/41-training-progression-engine.js','./js/42-training-progression-ui.js','./styles/41-training-progression.css'])assert.ok(serviceWorker.includes(asset),asset+' missing from service worker');assert.match(serviceWorker,/forma-pwa-v191/);});
