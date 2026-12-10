@@ -411,7 +411,7 @@ function normalizeProgressionExercise(value){return String(value||"").toLocaleLo
 function getExerciseSessionRecord(session,name,exerciseId){
  if(!session||!session.id)return null;
  const target=normalizeProgressionExercise(name),snapshot=Array.isArray(session.exerciseSnapshot)?session.exerciseSnapshot:[];
- let index=exerciseId?snapshot.findIndex(ex=>String(ex?.exerciseId||ex?.catalogId||"")===String(exerciseId)):-1;
+ let index=exerciseId?snapshot.findIndex(ex=>(String(ex?.exerciseId||"")===String(exerciseId)||String(ex?.catalogId||"")===String(exerciseId))):-1;
  if(index<0)index=snapshot.findIndex(ex=>normalizeProgressionExercise(ex?.name)===target);
  if(index<0){
   const found=Object.entries(state.logs||{}).find(([key,log])=>log&&String(log.sessionId||key.split("-")[0])===String(session.id)&&((exerciseId&&String(log.exerciseId||log.catalogId||"")===String(exerciseId))||normalizeProgressionExercise(log.exerciseName)===target));
