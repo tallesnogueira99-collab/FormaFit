@@ -74,7 +74,17 @@
         { id: 'cashew', label: 'Castanhas', signals: [/castanha/] }
       ]
     },
-    { id: 'tofu', label: 'Tofu', signals: [/\btofu\b/] },
+    {
+      id: 'tofu', label: 'Tofu', signals: [/\btofu\b/],
+      variants: [
+        { id: 'firm', label: 'Firme', signals: [/firme/, /duro/] },
+        { id: 'soft', label: 'Macio', signals: [/macio/, /soft/] },
+        { id: 'silken', label: 'Sedoso', signals: [/sedoso/, /silken/] },
+        { id: 'smoked', label: 'Defumado', signals: [/defumado/] },
+        { id: 'fried', label: 'Frito', signals: [/frito/, /frita/] },
+        { id: 'baked', label: 'Assado', signals: [/assado/, /assada/] }
+      ]
+    },
     {
       id: 'vegetarian-sausage', label: 'Embutido vegetariano',
       signals: [/(linguica|salsicha|mortadela|presunto)/],
