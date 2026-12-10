@@ -166,8 +166,8 @@ function loadProgressionDetail(x){
  const engine=window.FORMATrainingProgressionEngine,p=engine?.normalizeLoadProgression?.(x?.loadProgression)||engine?.defaultForEquipment?.(x?.equipment,x?.name)||{mode:'unknown'};
  let label=engine?.describeLoadProgression?.(p)||'Incremento ainda não confirmado';
  if(p.mode==='sequence')label+=' · '+p.weightsKg.slice(0,8).map(v=>v.toLocaleString('pt-BR')+' kg').join(' → ')+(p.weightsKg.length>8?' …':'');
- const reference=p.source==='library_reference';
- return '<div class="detail-section forma-load-progression"><h3>Progressão de carga</h3><strong>'+html(label)+'</strong><p class="custom-note">'+html(p.notes||'A recomendação considera os incrementos cadastrados para este exercício.')+'</p>'+(reference?'<span class="custom-note">Valor de referência: pode variar conforme fabricante e equipamento disponível.</span>':'')+'</div>';
+ const reference=p.source==='library_reference',confidenceLabel={high:'alta',medium:'moderada',low:'baixa'}[p.confidence]||'não definida';
+ return '<div class="detail-section forma-load-progression"><h3>Progressão de carga</h3><strong>'+html(label)+'</strong><p class="custom-note">'+html(p.notes||'A recomendação considera os incrementos cadastrados para este exercício.')+'</p>'+(reference?'<span class="custom-note">Referência de confiança '+confidenceLabel+': pode variar conforme fabricante e equipamento disponível.</span>':'')+'</div>';
 }
 function progressionSettingsDetail(x){
  const settings=state.exerciseProgressionSettings?.[String(x.id)]||{},mode=['automatic','personalized','monitoring'].includes(settings.mode)?settings.mode:'automatic';
