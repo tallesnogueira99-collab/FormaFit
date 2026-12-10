@@ -37,7 +37,7 @@
       button.type = 'button';
       button.className = 'food-chip forma-food-shortcut-family';
       button.setAttribute('data-food-family-pick', family.id);
-      button.innerHTML = '<strong>' + escapeHtml(family.label) + '</strong><small>' + count + ' variantes recentes/favoritas</small>';
+      button.innerHTML = '<strong>' + escapeHtml(family.label) + '</strong><small>' + count + ' variantes</small>';
       button.addEventListener('click', function () { api.openGroup(family, 'diary'); });
       return button;
     }
