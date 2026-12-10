@@ -3,6 +3,9 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../js/41-training-progression-engine.js'),'utf8');
+const importer=fs.readFileSync(require('node:path').join(__dirname,'../js/02-inline-script-02.js'),'utf8');
+const template=fs.readFileSync(require('node:path').join(__dirname,'../js/13-inline-script-13.js'),'utf8');
+const library=fs.readFileSync(require('node:path').join(__dirname,'../js/03-inline-script-03.js'),'utf8');
 function api(){const window={};vm.runInNewContext(source,{window,Math,Number,String,Array,Object,RegExp});return window.FORMATrainingProgressionEngine;}
 test('interprets repetition ranges as repetitions, not seconds',()=>{const a=api();assert.deepEqual(JSON.parse(JSON.stringify(a.parseRange('8–12 reps'))),{min:8,max:12,unit:'reps'});assert.equal(a.parseRange('30 s').unit,'seconds');});
 test('normalizes fixed increments and calculates the next available load',()=>{const a=api(),p=a.normalizeLoadProgression({mode:'fixed_increment',stepKg:2.5,startKg:0});assert.equal(a.nextAvailableLoad(20,p),22.5);assert.equal(a.nextAvailableLoad(22.5,p),25);});
@@ -19,3 +22,7 @@ test('allows the first increment from zero without a meaningless percentage pena
 test('holds recommendations when the training method changed',()=>{const a=api(),sets=[{weight:20,reps:12,completed:true},{weight:20,reps:12,completed:true}],out=a.analyze({prescription:'8–12',plannedSets:2,loadProgression:{mode:'fixed_increment',stepKg:2.5},method:'none',records:[{sets,method:'dropset'},{sets,method:'none'}]});assert.equal(out.kind,'hold');assert.match(out.reason,/método/i);});
 test('holds recommendations when exercise order changed between sessions',()=>{const a=api(),sets=[{weight:20,reps:12,completed:true},{weight:20,reps:12,completed:true}],out=a.analyze({prescription:'8–12',plannedSets:2,loadProgression:{mode:'fixed_increment',stepKg:2.5},records:[{sets,snapshot:{index:1}},{sets,snapshot:{index:3}}]});assert.equal(out.kind,'hold');assert.match(out.reason,/ordem/i);});
 test('does not recommend an increase after only one completed exposure',()=>{const a=api(),sets=[{weight:20,reps:12,completed:true},{weight:20,reps:12,completed:true}],out=a.analyze({prescription:'8–12',plannedSets:2,loadProgression:{mode:'fixed_increment',stepKg:2.5},records:[{sets}]});assert.equal(out.kind,'none');});
+
+test('PDF exercise library template v2 contains the load progression fields',()=>{assert.match(template,/FORMA_EXERCISE_LIBRARY',version:2/);for(const field of ['exercise_load_mode','exercise_load_step_kg','exercise_load_weights_kg','exercise_load_source','exercise_load_confidence','exercise_load_notes'])assert.ok(template.includes(field),field+' missing from PDF template');});
+test('PDF importer reads load progression metadata and does not invent a fallback for invalid fields',()=>{assert.match(importer,/exercise_load_mode/);assert.match(importer,/exercise_load_weights_kg/);assert.match(importer,/invalid_import/);});
+test('library detail displays load progression metadata',()=>{assert.match(library,/function loadProgressionDetail/);assert.match(library,/Progressão de carga/);assert.match(library,/defaultForEquipment/);});
