@@ -57,6 +57,15 @@
     return buildGroups(getCatalog(), getOverrides());
   }
 
+  function familyMatchesQuery(group, query) {
+    if (!query) return false;
+    if (normalize(group.label).indexOf(query) >= 0) return true;
+    var definition = engine.families.find(function (family) { return family.id === group.id; });
+    return !!(definition && (definition.aliases || []).some(function (alias) {
+      return normalize(alias).indexOf(query) >= 0;
+    }));
+  }
+
   function saveOverride(key, value) {
     if (typeof state === 'undefined' || !key) return false;
     state.foodGroupOverrides = state.foodGroupOverrides && typeof state.foodGroupOverrides === 'object' ? state.foodGroupOverrides : {};
@@ -118,7 +127,8 @@
         var status = document.getElementById('formaFoodGroupStatus');
         if (saveOverride(separateKey, 'independent')) {
           if (status) status.textContent = 'Opção mantida separada. A preferência foi salva neste perfil.';
-          renderLibraryGrouped();
+          if (typeof renderFoodLibrary === 'function') renderFoodLibrary();
+          else renderLibraryGrouped();
           window.setTimeout(closeModal, 700);
         } else if (status) status.textContent = 'Não foi possível salvar. Seus dados anteriores foram preservados.';
       }
@@ -240,7 +250,7 @@
       var matchingItems = group.items.filter(function (item) {
         var c = item.classification || {};
         return !q || normalize(item.food.name).indexOf(q) >= 0 ||
-          normalize(group.label).indexOf(q) >= 0 ||
+          familyMatchesQuery(group, q) ||
           normalize(c.subfamilyLabel || '').indexOf(q) >= 0 ||
           normalize(c.variantLabel || '').indexOf(q) >= 0 ||
           normalize(item.key).indexOf(q) >= 0;
@@ -331,7 +341,7 @@
       var favoritesOnly = !!document.getElementById('foodLibraryFavoritesOnly')?.checked;
       var matchedFamilies = normalizedQuery.length >= 2 && (!groupFilter || groupFilter.value === 'all') && !favoritesOnly
         ? groupsForCurrentProfile().filter(function (family) {
-            return normalize(family.label).indexOf(normalizedQuery) >= 0 ||
+            return familyMatchesQuery(family, normalizedQuery) ||
               family.items.some(function (item) {
                 return normalize(item.food.name).indexOf(normalizedQuery) >= 0 ||
                   normalize(item.key).indexOf(normalizedQuery) >= 0;
