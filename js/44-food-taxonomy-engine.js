@@ -104,8 +104,9 @@
       return resultFor(manualFamily, text, 'manual', override);
     }
 
-    for (var i = 0; i < TAXONOMY.length; i++) {
-      var family = TAXONOMY[i];
+    var orderedFamilies = TAXONOMY.slice().sort(function (a, b) { return (b.priority || 0) - (a.priority || 0); });
+    for (var i = 0; i < orderedFamilies.length; i++) {
+      var family = orderedFamilies[i];
       if (!matches(text, family.signals)) continue;
       if (matches(text, family.excludes)) continue;
       if (family.requires && !matches(text, family.requires)) continue;
