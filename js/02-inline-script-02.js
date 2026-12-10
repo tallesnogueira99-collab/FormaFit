@@ -437,6 +437,9 @@ function getProgressionAdvice(exercise,dayIndex,exerciseIndex){
  if(!engine)return {kind:"none",title:"Inteligência indisponível",reason:"O módulo de progressão ainda não foi carregado."};
  const catalog=typeof window.getExerciseCatalog==="function"?window.getExerciseCatalog():(window.FORMAExerciseLibrary?.getExerciseCatalog?.()||[]);
  const norm=normalizeProgressionExercise,item=catalog.find(x=>norm(x.name)===norm(name))||null,exerciseId=item?.id||null;
+ const setting=state.exerciseProgressionSettings?.[String(exerciseId)]||{};
+ if(setting.mode==='monitoring')return {kind:'monitor',title:'Monitoramento ativo',reason:'Este exercício está configurado para registrar e analisar o desempenho sem sugerir aumentos automáticos.',records:0,confidence:'high'};
+ const personalizedRange=setting.mode==='personalized'&&Number(setting.minReps)>0&&Number(setting.maxReps)>=Number(setting.minReps)?String(setting.minReps)+'–'+String(setting.maxReps)+' reps':null;
  const sessions=(Array.isArray(state.sessionHistory)?state.sessionHistory:[]).filter(x=>x&&x.id&&x.finishedAt).sort((a,b)=>sessionDateOf(a).localeCompare(sessionDateOf(b))||String(a.finishedAt).localeCompare(String(b.finishedAt)));
  let records=sessions.map(session=>getExerciseSessionRecord(session,name,exerciseId,planExerciseId)).filter(Boolean);
  const equipment=String(item?.equipment||"").trim();
@@ -449,7 +452,7 @@ function getProgressionAdvice(exercise,dayIndex,exerciseIndex){
  const execution=currentIndex>=0?window.FORMAExerciseExecution?.executionFor?.(planExerciseId):null;
  const executionType=execution?.type||(records.at(-1)?.snapshot?.type==="time"||records.at(-1)?.snapshot?.executionType==="time"?"time":"reps");
  const plannedSets=Math.max(1,parseInt(String(exercise?.[1]||"3").match(/\d+/)?.[0]||"3",10));
- const advice=engine.analyze({name,prescription:exercise?.[2]||"8–12 reps",plannedSets,loadProgression:records.at(-1)?.snapshot?.loadProgression||item?.loadProgression||engine.defaultForEquipment(item?.equipment,name),method:currentMethod,executionType,durationSeconds:execution?.durationSeconds},records);
+ const advice=engine.analyze({name,prescription:personalizedRange||exercise?.[2]||"8–12 reps",plannedSets,loadProgression:records.at(-1)?.snapshot?.loadProgression||item?.loadProgression||engine.defaultForEquipment(item?.equipment,name),method:currentMethod,executionType,durationSeconds:execution?.durationSeconds,maxLoadIncreasePercent:setting.maxLoadIncreasePercent},records);
  if(advice.kind==="load"&&advice.loadSource==="library_reference")advice.reason+=" O incremento é uma referência da Biblioteca e pode variar conforme o equipamento utilizado.";
  return advice;
 }
