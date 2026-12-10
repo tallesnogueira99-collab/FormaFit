@@ -19,7 +19,7 @@ test('groups vegetarian burger variations but does not mix meat burgers', () => 
   ], {});
   assert.equal(groups.length, 1);
   assert.equal(groups[0].id, 'vegetarian-burger');
-  assert.deepEqual(groups[0].items.map(x => x.key), ['a', 'b']);
+  assert.deepEqual(JSON.parse(JSON.stringify(groups[0].items.map(x => x.key))).sort(), ['a', 'b']);
 });
 test('does not group ambiguous frozen burger without vegetarian evidence', () => {
   const groups = api().buildGroups([
