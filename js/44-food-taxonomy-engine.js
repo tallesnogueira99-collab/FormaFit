@@ -6,7 +6,7 @@
   'use strict';
   if (root.formaFoodTaxonomy) return;
 
-  var VERSION = 2;
+  var VERSION = 3;
   var HISTORY_PREFIX = 'history_';
   var own = function (obj, key) { return Object.prototype.hasOwnProperty.call(obj || {}, key); };
   var normalize = function (value) {
