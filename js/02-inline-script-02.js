@@ -102,7 +102,33 @@ function sessionDateOf(session){const value=String(session?.sessionDate||session
 function weekdayDateLabel(date){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date||"")))return "Data não informada";const d=new Date(date+"T12:00:00");return d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"})}
 function weekKey(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+3-((d.getDay()+6)%7));const thursday=new Date(d.getFullYear(),0,4);const week=1+Math.round(((d-thursday)/86400000-3+((thursday.getDay()+6)%7))/7);return d.getFullYear()+"-W"+String(week).padStart(2,"0")}
 function dayFromDate(){const d=new Date().getDay();if(d===0&&workouts.length===7)return 6;return d>=1&&d<=workouts.length?d-1:Math.max(0,Math.min(workouts.length-1,Number(state.selected)||0))}
-function doneCount(){return workouts.filter((_,i)=>state.completed[weekKey()+"-"+i]).length}
+function plannedWorkoutDays(){
+ const canonical=window.FORMACanonicalTrainingPlan;
+ if(canonical&&typeof canonical.getActive==="function"){
+  try{
+   const plan=canonical.getActive();
+   if(plan){
+    const sessions=new Map((Array.isArray(plan.sessions)?plan.sessions:[]).map(session=>[String(session?.id||""),session]));
+    const scheduled=(Array.isArray(plan.schedule)?plan.schedule:[])
+     .filter(slot=>{
+      if(!slot||slot.rest||!Number.isInteger(Number(slot.weekday))||Number(slot.weekday)<0||Number(slot.weekday)>6||!slot.sessionId)return false;
+      const session=sessions.get(String(slot.sessionId));
+      return !!session&&Array.isArray(session.exercises)&&session.exercises.length>0;
+     })
+     .map(slot=>Number(slot.weekday));
+    return [...new Set(scheduled)].sort((a,b)=>a-b);
+   }
+  }catch(error){console.warn("FORMA: não foi possível ler o plano semanal consolidado para o painel.",error);}
+ }
+ return workouts.reduce((days,workout,index)=>{
+  const isRest=state.workoutDayTypes?.[String(index)]==="rest";
+  if(!isRest&&Array.isArray(workout?.ex)&&workout.ex.length)days.push(index);
+  return days;
+ },[]);
+}
+function doneCount(plannedDays=plannedWorkoutDays()){
+ return plannedDays.filter(index=>!!state.completed?.[weekKey()+"-"+index]).length;
+}
 
 function hasUnfinishedWorkoutSession(dayIndex){
  const finishedIds=new Set((Array.isArray(state.sessionHistory)?state.sessionHistory:[]).filter(x=>x&&x.finishedAt&&x.id).map(x=>String(x.id)));
@@ -580,7 +606,7 @@ function updateRings(){
  $("sessionRing").style.setProperty("--progress",pct+"%");$("sessionRingText").textContent=pct+"%";$("sessionCount").textContent=count+" de "+w.ex.length+" exercícios marcados";renderSessionStats();
 }
 function updateDashboard(){
- const hasPlan=workouts.length>0&&Array.isArray(workouts[0]?.ex)&&workouts.some(x=>x.ex.length);const count=doneCount(),total=hasPlan?workouts.length:0;$("weeklyStat").textContent=hasPlan?count+"/"+total:"—";$("ringText").textContent=hasPlan?count+"/"+total:"—";$("weekRing").style.setProperty("--progress",(count/Math.max(1,total)*100)+"%");
+ const plannedDays=plannedWorkoutDays(),count=doneCount(plannedDays),total=plannedDays.length,hasPlan=total>0;$("weeklyStat").textContent=hasPlan?count+"/"+total:"—";$("ringText").textContent=hasPlan?count+"/"+total:"—";$("weekRing").style.setProperty("--progress",(hasPlan?count/total*100:0)+"%");
  $("weekMessage").textContent=!hasPlan?"Crie seu plano para acompanhar os treinos.":count===total?"Semana completa. Excelente consistência!":count===0?"Sua próxima sessão começa com uma decisão.":`Você concluiu ${count} de ${total} sessões. Continue no seu ritmo.`;
  const idx=dayFromDate(),w=workouts[idx];$("todayWorkoutTitle").textContent=!hasPlan?"Nenhum treino planejado":w.day+" — "+getWorkoutMuscleTitle(w);$("todayWorkoutSub").textContent=!hasPlan?"Comece pela criação do seu plano.":w.sub;
  $("todaySummary").innerHTML=hasPlan?w.ex.map((e,i)=>`<div style="display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:9px 0;font-size:12px"><span>${esc(e[0])}</span><span class="muted">${esc(e[1].replace(" séries","×"))} · ${esc(e[2])}</span></div>`).join(""):'<p class="sub">Nenhum exercício cadastrado.</p>';

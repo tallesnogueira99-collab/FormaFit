@@ -1,0 +1,43 @@
+name: Weekly workout progress tests
+
+on:
+  pull_request:
+    paths:
+      - "js/02-inline-script-02.js"
+      - "js/33-app-version.js"
+      - "sw.js"
+      - "tests/weekly-workout-progress.test.cjs"
+      - "tests/app-version.test.js"
+      - "tests/project-integrity.test.cjs"
+      - "index.html"
+      - ".github/workflows/weekly-workout-progress.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "js/02-inline-script-02.js"
+      - "js/33-app-version.js"
+      - "sw.js"
+      - "tests/weekly-workout-progress.test.cjs"
+      - "tests/app-version.test.js"
+      - "tests/project-integrity.test.cjs"
+      - ".github/workflows/weekly-workout-progress.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  weekly-workout-progress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        run: node --check js/02-inline-script-02.js && node --check js/33-app-version.js
+      - name: Run weekly progress and integrity tests
+        run: node --test tests/weekly-workout-progress.test.cjs tests/app-version.test.js tests/project-integrity.test.cjs
