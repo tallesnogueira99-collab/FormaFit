@@ -112,6 +112,7 @@
       var choose = event.target.closest('[data-food-group-choose]');
       if (choose) {
         var key = choose.getAttribute('data-food-group-choose');
+        if (modal.getAttribute('data-context') === 'library' && typeof setupFoodAreaNavToDiary === 'function') setupFoodAreaNavToDiary();
         if (typeof chooseFood === 'function') chooseFood(key);
         closeModal();
       }
@@ -139,6 +140,7 @@
 
   function openGroup(group, context) {
     var modal = ensureModal(), options = document.getElementById('formaFoodGroupOptions');
+    modal.setAttribute('data-context', context || 'library');
     document.getElementById('formaFoodGroupTitle').textContent = group.label;
     document.getElementById('formaFoodGroupDescription').textContent = context === 'diary'
       ? 'Escolha a versão exata para registrar. Os valores nutricionais serão os dessa opção.'
@@ -147,7 +149,7 @@
     options.innerHTML = group.items.map(function (item) {
       var food = item.food;
       var meta = 'Por 100 ' + (food.unit || 'g') + ' · ' + Number(food.k || 0).toLocaleString('pt-BR') + ' kcal · P ' + Number(food.p || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' g';
-      return '<article class="forma-food-group-option"><button type="button" class="forma-food-group-pick" data-food-group-choose="' + escapeHtml(item.key) + '"><strong>' + escapeHtml(food.name) + '</strong><small>' + escapeHtml(meta) + '</small></button><button type="button" class="forma-food-group-independent" data-food-group-separate="' + escapeHtml(item.key) + '" title="Manter este alimento fora de agrupamentos">Manter separado</button></article>';
+      return '<article class="forma-food-group-option"><button type="button" class="forma-food-group-pick" data-food-group-choose="' + escapeHtml(item.key) + '"><strong>' + escapeHtml(food.name) + '</strong><small>' + escapeHtml(meta) + '</small><em>' + (context === 'diary' ? 'Selecionar esta opção' : 'Usar no diário') + '</em></button>' + (context === 'library' ? '<button type="button" class="forma-food-group-independent" data-food-group-separate="' + escapeHtml(item.key) + '" title="Manter este alimento fora de agrupamentos">Manter separado</button>' : '') + '</article>';
     }).join('');
     modal.hidden = false;
     modal.setAttribute('aria-hidden', 'false');
