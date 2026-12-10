@@ -455,12 +455,21 @@ function getProgressionAdvice(exercise,dayIndex,exerciseIndex){
 }
 window.FORMAProgressionData={
  getRecommendations(){
-  const rows=[];
+  const rows=[],catalog=typeof window.getExerciseCatalog==="function"?window.getExerciseCatalog():(window.FORMAExerciseLibrary?.getExerciseCatalog?.()||[]);
   (workouts||[]).forEach((day,dayIndex)=>(day?.ex||[]).forEach((exercise,exerciseIndex)=>{
-   const advice=getProgressionAdvice(exercise,dayIndex,exerciseIndex);
-   rows.push({name:String(exercise?.[0]||"Exercício"),day:day?.day||("Treino "+(dayIndex+1)),dayIndex,advice});
+   const name=String(exercise?.[0]||"Exercício"),item=catalog.find(x=>normalizeProgressionExercise(x.name)===normalizeProgressionExercise(name))||null,advice=getProgressionAdvice(exercise,dayIndex,exerciseIndex);
+   rows.push({name,exerciseId:item?.id||name,muscle:item?.muscle||"Não identificado",day:day?.day||("Treino "+(dayIndex+1)),dayIndex,advice});
   }));
   return rows;
+ },
+ getFatigueSignals(){
+  const rows=this.getRecommendations().filter(x=>x.advice?.kind==="regression"),unique=new Map();
+  rows.forEach(x=>unique.set(String(x.exerciseId)+"|"+String(x.muscle),x));
+  const grouped={};[...unique.values()].forEach(x=>{(grouped[x.muscle]||(grouped[x.muscle]=new Set())).add(String(x.exerciseId));});
+  const local=Object.entries(grouped).filter(([,ids])=>ids.size>=2).map(([muscle,ids])=>({type:"localized",muscle,exerciseCount:ids.size,message:"Queda de desempenho em mais de um exercício associado a este grupo muscular."}));
+  const groups=Object.keys(grouped).length;
+  const global=unique.size>=3&&groups>=2?[{type:"general",exerciseCount:unique.size,groupCount:groups,message:"Queda de desempenho em vários exercícios e grupos musculares. Considere revisar recuperação, sono, estresse, volume e distribuição do treinamento."}]:[];
+  return [...global,...local];
  },
  getAdvice:(exercise,dayIndex,exerciseIndex)=>getProgressionAdvice(exercise,dayIndex,exerciseIndex),
  getMuscleSummary(){
