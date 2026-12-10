@@ -159,7 +159,7 @@ test('taxonomy families remain stable and are created only from confident names'
     ['bread-b', { name: 'Pão integral' }],
     ['cheese-a', { name: 'Queijo muçarela' }],
     ['cheese-b', { name: 'Queijo cottage' }],
-    ['history-rice', { name: 'Arroz parboilizado' }]
+    ['history_rice', { name: 'Arroz parboilizado' }]
   ], {});
   const ids = groups.families.map(family => family.id).sort();
   assert.deepEqual(JSON.parse(JSON.stringify(ids)), ['bread', 'cheese', 'rice']);
