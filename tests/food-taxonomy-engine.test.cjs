@@ -164,5 +164,5 @@ test('taxonomy families remain stable and are created only from confident names'
   const ids = groups.families.map(family => family.id).sort();
   assert.deepEqual(JSON.parse(JSON.stringify(ids)), ['bread', 'cheese', 'rice']);
   assert.equal(groups.families.reduce((sum, family) => sum + family.items.length, 0), 6);
-  assert.equal(groups.byFoodKey['history-rice'], undefined);
+  assert.equal(groups.byFoodKey['history_rice'], undefined);
 });
