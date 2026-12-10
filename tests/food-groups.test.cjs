@@ -76,3 +76,16 @@ test('uses the same taxonomy engine for classification and respects manual separ
   ], { a: 'independent' });
   assert.equal(groups.length, 0);
 });
+
+test('new catalog families are available to the same library grouping API', () => {
+  const groups = api().buildGroups([
+    ['rice-a', { name: 'Arroz branco cozido', k: 128, p: 2.5 }],
+    ['rice-b', { name: 'Arroz integral cozido', k: 124, p: 2.6 }],
+    ['bread-a', { name: 'Pão francês', k: 300, p: 8 }],
+    ['bread-b', { name: 'Pão integral', k: 250, p: 10 }],
+    ['history-rice', { name: 'Arroz parboilizado cozido' }]
+  ], {});
+  const ids = groups.map(group => group.id).sort();
+  assert.deepEqual(JSON.parse(JSON.stringify(ids)), ['bread', 'rice']);
+  assert.equal(groups.reduce((total, group) => total + group.items.length, 0), 4);
+});
