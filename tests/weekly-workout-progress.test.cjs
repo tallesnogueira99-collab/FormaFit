@@ -35,7 +35,7 @@ test('weekly target counts only sessions scheduled in the active canonical plan'
       { weekday: 6, sessionId: null, rest: true }
     ]
   };
-  assert.deepEqual(context({ plan }).plannedWorkoutDays(), [0, 2, 3]);
+  assert.deepEqual(Array.from(context({ plan }).plannedWorkoutDays()), [0, 2, 3]);
 });
 
 test('completed count is restricted to scheduled training days in the current week', () => {
@@ -58,11 +58,11 @@ test('legacy plan fallback counts only days with exercises and excludes configur
     workouts: [{ ex: [{}] }, { ex: [] }, { ex: [{}] }, { ex: [{}] }],
     dayTypes: { '2': 'rest' }
   });
-  assert.deepEqual(ctx.plannedWorkoutDays(), [0, 3]);
+  assert.deepEqual(Array.from(ctx.plannedWorkoutDays()), [0, 3]);
 });
 
 test('an active canonical plan with no scheduled sessions does not invent a weekly target', () => {
   const ctx = context({ plan: { sessions: [], schedule: [] }, workouts: [{ ex: [{}] }] });
-  assert.deepEqual(ctx.plannedWorkoutDays(), []);
+  assert.deepEqual(Array.from(ctx.plannedWorkoutDays()), []);
   assert.equal(ctx.doneCount(), 0);
 });
