@@ -88,6 +88,18 @@
         closeModal();
         return;
       }
+      var remove = event.target.closest('[data-food-group-delete]');
+      if (remove) {
+        var removeKey = remove.getAttribute('data-food-group-delete');
+        var deleteButtons = document.querySelectorAll('[data-library-delete]');
+        Array.from(deleteButtons).some(function (button) {
+          if (button.getAttribute('data-library-delete') !== removeKey) return false;
+          button.click();
+          return true;
+        });
+        closeModal();
+        return;
+      }
       var edit = event.target.closest('[data-food-group-edit]');
       if (edit) {
         var editKey = edit.getAttribute('data-food-group-edit');
@@ -152,6 +164,7 @@
         var meta = 'Por 100 ' + unit + ' · ' + Number(food.k || 0).toLocaleString('pt-BR') + ' kcal · P ' + Number(food.p || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' g · C ' + Number(food.c || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' g · G ' + Number(food.f || 0).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' g';
         html += '<article class="forma-food-group-option"><div class="forma-food-group-option-main"><strong>' + escapeHtml(food.name) + '</strong><small>' + escapeHtml(meta) + '</small></div><div class="forma-food-group-option-actions">' +
           (context === 'library' ? '<button type="button" class="forma-food-group-independent" data-food-group-edit="' + escapeHtml(item.key) + '">Editar</button>' : '') +
+          (context === 'library' && typeof state !== 'undefined' && state.customFoods && Object.prototype.hasOwnProperty.call(state.customFoods, item.key) ? '<button type="button" class="forma-food-group-independent" data-food-group-delete="' + escapeHtml(item.key) + '">Excluir</button>' : '') +
           '<button type="button" class="forma-food-group-pick" data-food-group-choose="' + escapeHtml(item.key) + '">' + (context === 'diary' ? 'Selecionar' : 'Usar no diário') + '</button>' +
           (context === 'library' ? '<button type="button" class="forma-food-group-independent" data-food-group-separate="' + escapeHtml(item.key) + '">Manter separado</button>' : '') +
           '</div></article>';
@@ -316,17 +329,17 @@
       var normalizedQuery = normalize(query);
       var groupFilter = document.getElementById('foodLibraryGroup');
       var favoritesOnly = !!document.getElementById('foodLibraryFavoritesOnly')?.checked;
-      var matchedFamily = normalizedQuery.length >= 2 && (!groupFilter || groupFilter.value === 'all') && !favoritesOnly
-        ? groupsForCurrentProfile().find(function (family) {
+      var matchedFamilies = normalizedQuery.length >= 2 && (!groupFilter || groupFilter.value === 'all') && !favoritesOnly
+        ? groupsForCurrentProfile().filter(function (family) {
             return normalize(family.label).indexOf(normalizedQuery) >= 0 ||
               family.items.some(function (item) {
                 return normalize(item.food.name).indexOf(normalizedQuery) >= 0 ||
                   normalize(item.key).indexOf(normalizedQuery) >= 0;
               });
           })
-        : null;
+        : [];
 
-      if (matchedFamily && input) {
+      if (matchedFamilies.length && input) {
         input.value = '';
         var familyResult = original.apply(this, arguments);
         input.value = query;
@@ -334,13 +347,14 @@
         var host = document.getElementById('foodLibraryList');
         if (host) Array.from(host.children).forEach(function (child) {
           if (child.classList.contains('forma-food-group-card')) {
-            child.hidden = child.getAttribute('data-food-group-card') !== matchedFamily.id;
+            child.hidden = !matchedFamilies.some(function (family) { return family.id === child.getAttribute('data-food-group-card'); });
           } else if (child.classList.contains('food-library-item')) {
             child.hidden = true;
           }
         });
         var count = document.getElementById('foodLibraryCount');
-        if (count) count.textContent = matchedFamily.items.length + ' opções na família “' + matchedFamily.label + '”';
+        var totalOptions = matchedFamilies.reduce(function (total, family) { return total + family.items.length; }, 0);
+        if (count) count.textContent = totalOptions + ' opções em ' + matchedFamilies.length + ' família(s) relacionada(s)';
         return familyResult;
       }
 
