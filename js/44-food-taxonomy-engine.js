@@ -53,12 +53,26 @@
     {
       id: 'natural-yogurt', label: 'Iogurte natural',
       signals: [/iogurte/], requires: [/natural/, /caseiro/, /integral/, /desnatado/, /semidesnatado/, /grego/],
-      excludes: [/bebida lactea/, /sobremesa lactea/, /sabor/, /morango/, /chocolate/, /frutas/]
+      excludes: [/bebida lactea/, /sobremesa lactea/, /sabor/, /morango/, /chocolate/, /frutas/],
+      variants: [
+        { id: 'whole', label: 'Integral', signals: [/integral/] },
+        { id: 'skimmed', label: 'Desnatado', signals: [/desnatado/] },
+        { id: 'semi-skimmed', label: 'Semidesnatado', signals: [/semidesnatado/] },
+        { id: 'greek', label: 'Grego', signals: [/grego/] }
+      ]
     },
     {
       id: 'plant-drink', label: 'Bebida vegetal',
       signals: [/(leite|bebida) de (soja|aveia|amendoa|amendoim|coco|arroz|castanha)/],
-      excludes: [/leite de vaca/, /leite bovino/]
+      excludes: [/leite de vaca/, /leite bovino/],
+      variants: [
+        { id: 'soy', label: 'Soja', signals: [/soja/] },
+        { id: 'oat', label: 'Aveia', signals: [/aveia/] },
+        { id: 'almond', label: 'Amêndoas', signals: [/amendoa/] },
+        { id: 'coconut', label: 'Coco', signals: [/coco/] },
+        { id: 'rice', label: 'Arroz', signals: [/arroz/] },
+        { id: 'cashew', label: 'Castanhas', signals: [/castanha/] }
+      ]
     },
     { id: 'tofu', label: 'Tofu', signals: [/\btofu\b/] },
     {
