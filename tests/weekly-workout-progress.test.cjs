@@ -12,7 +12,7 @@ const functions = source.slice(start, end);
 function context({plan, api = true, workouts = [], dayTypes = {}, completed = {}} = {}) {
   const state = { workoutDayTypes: dayTypes, completed };
   const window = api ? { FORMACanonicalTrainingPlan: { getActive: () => plan || null } } : {};
-  return vm.runInNewContext(functions, { state, window, workouts, weekKey: () => '2026-W50', console });
+  return vm.runInNewContext(functions + '\n({ plannedWorkoutDays, doneCount })', { state, window, workouts, weekKey: () => '2026-W50', console });
 }
 
 test('weekly target counts only sessions scheduled in the active canonical plan', () => {
