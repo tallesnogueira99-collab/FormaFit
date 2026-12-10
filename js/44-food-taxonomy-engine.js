@@ -90,8 +90,7 @@
       signals: [/(linguica|salsicha|mortadela|presunto)/],
       requires: [/vegetarian/, /vegano/, /vegana/, /soja/, /pts/, /proteina texturizada/, /vegetal/, /seitan/],
       excludes: [/frango/, /suino/, /porco/, /bovino/, /carne/]
-    }
-
+    },
     {
       id: 'rice', label: 'Arroz',
       signals: [/\barroz\b/],
