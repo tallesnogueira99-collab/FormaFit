@@ -194,6 +194,7 @@
       if (members.length < 2) return;
       var wrapper = document.createElement('section');
       wrapper.className = 'forma-food-group-card';
+      wrapper.setAttribute('data-food-group-card', group.id);
       var labels = Array.from(new Set(group.items.map(function (item) {
         var c = item.classification || {};
         return c.subfamilyLabel || c.variantLabel || '';
@@ -310,6 +311,39 @@
     if (typeof renderFoodLibrary !== 'function' || renderFoodLibrary.__foodGroupsWrapped) return;
     var original = renderFoodLibrary;
     var wrapped = function () {
+      var input = document.getElementById('foodLibrarySearch');
+      var query = input ? String(input.value || '') : '';
+      var normalizedQuery = normalize(query);
+      var groupFilter = document.getElementById('foodLibraryGroup');
+      var favoritesOnly = !!document.getElementById('foodLibraryFavoritesOnly')?.checked;
+      var matchedFamily = normalizedQuery.length >= 2 && (!groupFilter || groupFilter.value === 'all') && !favoritesOnly
+        ? groupsForCurrentProfile().find(function (family) {
+            return normalize(family.label).indexOf(normalizedQuery) >= 0 ||
+              family.items.some(function (item) {
+                return normalize(item.food.name).indexOf(normalizedQuery) >= 0 ||
+                  normalize(item.key).indexOf(normalizedQuery) >= 0;
+              });
+          })
+        : null;
+
+      if (matchedFamily && input) {
+        input.value = '';
+        var familyResult = original.apply(this, arguments);
+        input.value = query;
+        renderLibraryGrouped();
+        var host = document.getElementById('foodLibraryList');
+        if (host) Array.from(host.children).forEach(function (child) {
+          if (child.classList.contains('forma-food-group-card')) {
+            child.hidden = child.getAttribute('data-food-group-card') !== matchedFamily.id;
+          } else if (child.classList.contains('food-library-item')) {
+            child.hidden = true;
+          }
+        });
+        var count = document.getElementById('foodLibraryCount');
+        if (count) count.textContent = matchedFamily.items.length + ' opções na família “' + matchedFamily.label + '”';
+        return familyResult;
+      }
+
       var result = original.apply(this, arguments);
       renderLibraryGrouped();
       return result;
