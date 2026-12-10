@@ -482,7 +482,7 @@ window.FORMAProgressionData={
   const ensure=name=>groups[name]||(groups[name]={muscle:name,directSets:0,indirectSets:0,previousDirectSets:0,previousIndirectSets:0,sessions:new Set(),previousSessions:new Set(),exercises:new Set(),previousExercises:new Set()});
   (Array.isArray(state.sessionHistory)?state.sessionHistory:[]).filter(x=>x&&x.finishedAt).forEach(session=>{
    const dateText=sessionDateOf(session),date=dateText?new Date(dateText+"T12:00:00"):null;if(!date||Number.isNaN(date.getTime())||date<previousStart)return;
-   const recent=date>=currentStart, snapshots=Array.isArray(session.exerciseSnapshot)?session.exerciseSnapshot:[];
+   const recent=date>=currentStart, stored=Array.isArray(session.exerciseSnapshot)?session.exerciseSnapshot:[],snapshots=stored.length?stored:Object.entries(state.logs||{}).filter(([key,log])=>log&&String(log.sessionId||key.split("-")[0])===String(session.id)).map(([key,log])=>({index:Number(String(key).match(/-(\\d+)$/)?.[1]||0),name:log.exerciseName,catalogId:log.catalogId||log.exerciseId}));
    snapshots.forEach((snapshot,index)=>{
     const item=byId[String(snapshot?.catalogId||snapshot?.exerciseId||"")]||catalog.find(x=>normalizeProgressionExercise(x.name)===normalizeProgressionExercise(snapshot?.name));
     if(!item)return;
