@@ -68,8 +68,10 @@
   if(/dor|desconfort|inc[oô]modo|les[aã]o/i.test(notes))return empty('hold','Priorize conforto e técnica','Há uma observação recente sobre dor ou desconforto. Não vou sugerir progressão de carga; reveja o exercício e procure orientação adequada se necessário.');
   const rpe=finite(latest.rpe)&&latest.rpe!==''?Number(latest.rpe):null;
   if(rpe!==null&&rpe>=9)return empty('hold','Mantenha a carga por enquanto','O esforço percebido recente foi elevado. Repita com execução controlada e reavalie antes de progredir.',{confidence:'medium'});
-  const method=String(x.method||latest.method||'none');
-  if(method!=='none'&&method!=='traditional')return empty('hold','Compare sessões equivalentes','O método especial de execução exige comparar etapas equivalentes. A recomendação automática de carga ficará conservadora neste caso.',{confidence:'low'});
+  const method=String(x.method||latest.method||'none'),recordMethods=records.map(r=>String(r.method||r.snapshot?.method||'none'));
+  if((method!=='none'&&method!=='traditional')||recordMethods.some(v=>v!==method)||recordMethods.some(v=>v!=='none'&&v!=='traditional'))return empty('hold','Compare sessões equivalentes','O método ou a ordem de execução mudou entre as sessões. A recomendação automática ficará conservadora até haver exposições comparáveis.',{confidence:'low'});
+  const orderValues=records.map(r=>r.snapshot?.index).filter(v=>Number.isFinite(Number(v))).map(Number);
+  if(orderValues.length>1&&orderValues.some(v=>v!==orderValues[orderValues.length-1]))return empty('hold','Ordem do exercício alterada','A posição deste exercício no treino mudou. Compare algumas sessões na nova ordem antes de recomendar aumento de carga.',{confidence:'low'});
   const isTimed=mode==='time'||sets.some(s=>s.executionType==='time'||finite(s.actualDurationSeconds)||finite(s.durationSeconds));
   if(isTimed){
    const duration=s=>Number(s.actualDurationSeconds??s.durationSeconds??s.reps)||0;
@@ -102,9 +104,9 @@
    if(!progression||progression.mode==='unknown'||progression.mode==='not_applicable')return empty('hold','Faixa atingida; incremento não confirmado','Você alcançou o topo da faixa em duas sessões, mas a Biblioteca ainda não confirma o próximo incremento para este exercício. Acompanhe a evolução sem presumir um peso disponível.',{confidence:'low',currentLoad});
    const next=nextAvailableLoad(currentLoad,progression);
    if(!next)return empty('hold','Não há próximo incremento cadastrado','A sequência cadastrada não informa uma carga superior à atual. Continue consolidando o desempenho ou revise a informação da Biblioteca.',{confidence:'low',currentLoad});
-   const jump=(next-currentLoad)/Math.max(currentLoad,0.01)*100;
-   if(jump>15)return empty('hold','Próximo salto pode ser elevado','O próximo incremento cadastrado representa '+round(jump,1)+'% de aumento. Consolide o desempenho e considere microcarga se houver opção compatível.',{confidence:'medium',currentLoad,nextLoad:next,jumpPercent:round(jump,1)});
-   return {kind:'load',title:'Próxima meta: testar '+next.toLocaleString('pt-BR')+' kg',reason:'Você atingiu o topo da faixa em duas sessões comparáveis. O próximo incremento indicado na Biblioteca é '+(next-currentLoad).toLocaleString('pt-BR')+' kg. Reavalie a técnica e permaneça dentro da faixa de repetições.',weight:next,reps:range.min,records:records.length,confidence:progression.confidence==='high'?confidence:(progression.confidence==='medium'?'medium':'low'),currentLoad,nextLoad:next,jumpPercent:round(jump,1),loadSource:progression.source};
+   const jump=currentLoad>0?(next-currentLoad)/currentLoad*100:null;
+   if(jump!==null&&jump>15)return empty('hold','Próximo salto pode ser elevado','O próximo incremento cadastrado representa '+round(jump,1)+'% de aumento. Consolide o desempenho e considere microcarga se houver opção compatível.',{confidence:'medium',currentLoad,nextLoad:next,jumpPercent:round(jump,1)});
+   return {kind:'load',title:'Próxima meta: testar '+next.toLocaleString('pt-BR')+' kg',reason:'Você atingiu o topo da faixa em duas sessões comparáveis. O próximo incremento indicado na Biblioteca é '+(next-currentLoad).toLocaleString('pt-BR')+' kg. Reavalie a técnica e permaneça dentro da faixa de repetições.',weight:next,reps:range.min,records:records.length,confidence:progression.confidence==='high'?confidence:(progression.confidence==='medium'?'medium':'low'),currentLoad,nextLoad:next,jumpPercent:jump===null?null:round(jump,1),loadSource:progression.source};
   }
   const reps=valid.map(s=>Number(s.reps)),minReps=Math.min(...reps),maxReps=Math.max(...reps);
   if(minReps<range.max){
