@@ -23,7 +23,8 @@ test('classifies dry, hydrated and sauteed textured soy protein as distinct vari
 test('does not confuse soy beverages or soy sauce with textured soy protein', () => {
   const engine = api();
   for (const name of ['Leite de soja', 'Bebida de soja', 'Molho de soja', 'Shoyu']) {
-    const classification = engine.classifyFood('x', { name }, {});\n    assert.notEqual(classification && classification.familyId, 'soy-textured-protein');
+    const classification = engine.classifyFood('x', { name }, {});
+    assert.notEqual(classification && classification.familyId, 'soy-textured-protein');
   }
 });
 test('separates vegetarian burger subfamilies and rejects meat or ambiguous burgers', () => {
