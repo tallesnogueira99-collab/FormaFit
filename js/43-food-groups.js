@@ -272,6 +272,21 @@
     if (typeof state === 'undefined' || typeof save !== 'function') return;
     state.foodGroupOverrides = state.foodGroupOverrides && typeof state.foodGroupOverrides === 'object' ? state.foodGroupOverrides : {};
     wrapPicker(); wrapLibrary(); wrapSearch();
+    ['foodLibrarySearch', 'foodLibraryGroup', 'foodLibraryFavoritesOnly'].forEach(function (id) {
+      var control = document.getElementById(id);
+      if (!control || control.getAttribute('data-food-groups-listener')) return;
+      control.setAttribute('data-food-groups-listener', 'true');
+      control.addEventListener(id === 'foodLibrarySearch' ? 'input' : 'change', renderLibraryGrouped);
+    });
+    var searchInput = document.getElementById('foodSearch');
+    if (searchInput && !searchInput.getAttribute('data-food-groups-enter')) {
+      searchInput.setAttribute('data-food-groups-enter', 'true');
+      searchInput.addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter') return;
+        var firstGroup = document.querySelector('#foodSearchResults [data-food-search-group]');
+        if (firstGroup) { event.preventDefault(); firstGroup.click(); }
+      });
+    }
     if (typeof renderFoodLibrary === 'function') renderFoodLibrary();
     if (typeof populateFoodPicker === 'function') populateFoodPicker();
   }
