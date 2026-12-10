@@ -342,6 +342,7 @@
  <div class="section-head"><div><h2>Seu progresso</h2><p>Veja as tendências do corpo, o desempenho e a consistência sem se perder em números.</p></div><button class="btn update-data-btn" id="progressQuickCheckin" type="button">＋ Check-in</button></div>
  <div class="progress-switch" role="tablist" aria-label="Tipo de progresso"><button type="button" class="progress-switch-btn active" id="progressTrainingTab" role="tab" aria-selected="true" aria-controls="progressTrainingView"><svg class="progress-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8v8M3.5 10v4M18 8v8m2.5-6v4M6 12h12"/></svg><span>Treinos</span></button><button type="button" class="progress-switch-btn" id="progressCardioTab" role="tab" aria-selected="false" aria-controls="progressCardioView"><svg class="progress-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span>Cardio</span></button><button type="button" class="progress-switch-btn" id="progressNutritionTab" role="tab" aria-selected="false" aria-controls="progressNutritionView"><svg class="progress-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7a3 3 0 0 0 6 0V2M6 2v20M21 15V2a5 5 0 0 0-5 5v4a4 4 0 0 0 4 4h1Zm0 0v7"/></svg><span>Alimentação</span></button><button type="button" class="progress-switch-btn" id="progressBodyTab" role="tab" aria-selected="false" aria-controls="progressBodyView"><svg class="progress-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 6h10M6 8l-3 5h6L6 8Zm12 0-3 5h6l-3-5ZM7 18h10"/></svg><span>Corpo</span></button></div>
  <div id="progressTrainingView" class="progress-subview" role="tabpanel" aria-labelledby="progressTrainingTab">
+ <section class="card progress-panel" aria-labelledby="trainingProgressionTitle"><div class="section-head"><div><h3 id="trainingProgressionTitle">Evolução e recomendações</h3><p class="sub">Análise do histórico por exercício, considerando os incrementos da Biblioteca.</p></div></div><div id="trainingProgressionInsights" aria-live="polite"><p class="muted">Analisando o histórico de treinamento…</p></div></section>
  <section class="training-overview-card card progress-panel" aria-labelledby="trainingOverviewTitle">
   <div class="section-head"><div><h3 id="trainingOverviewTitle">Resumo do período</h3><p class="sub">Indicadores calculados a partir dos registros salvos neste perfil.</p></div><label class="training-period-control" for="trainingProgressPeriod">Período<select id="trainingProgressPeriod"><option value="7">7 dias</option><option value="30" selected>30 dias</option><option value="90">90 dias</option></select></label></div>
   <div id="trainingOverviewStats" class="training-overview-grid" aria-live="polite"><p class="muted">Calculando indicadores…</p></div>
@@ -573,6 +574,7 @@
 <script src="./js/01-inline-script-01.js"></script>
 
 <script src="./js/21-nutrition-progress.js"></script>
+<script src="./js/41-training-progression-engine.js"></script>
 <script src="./js/02-inline-script-02.js"></script>
 <script src="./js/03-inline-script-03.js"></script>
 <!-- Fallback independente para a navegação da área de cardio. Evita que um erro anterior de inicialização deixe o botão sem resposta. -->
@@ -736,5 +738,7 @@
 <script src="./js/38-tutorial-catalog.js"></script>
 <script src="./js/37-guided-tutorial-engine.js"></script>
 <script src="./js/36-learning-center.js"></script>
+<link rel="stylesheet" href="./styles/41-training-progression.css">
+<script src="./js/42-training-progression-ui.js"></script>
 </body>
 </html>
