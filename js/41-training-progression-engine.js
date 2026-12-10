@@ -24,7 +24,8 @@
  const clean=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
  const defaultForEquipment=(equipment,name)=>{
   const e=clean(equipment),n=clean(name);
-  if(/peso corporal/.test(e)&&/prancha|crunch|abdominal|flexao/.test(n))return {mode:'not_applicable',unit:'kg',source:'curated_reference',confidence:'medium',notes:'Progressão principalmente por repetições, duração ou variação do exercício.',version:1};
+  if(/peso corporal|banco/.test(e))return {mode:'not_applicable',unit:'kg',source:'curated_reference',confidence:'medium',notes:'Exercício de peso corporal ou apoio. A progressão é feita por repetições, duração, variação ou carga adicional apropriada, não por uma torre de pesos padronizada.',version:1};
+  if(/elastico/.test(e))return {mode:'not_applicable',unit:'kg',source:'curated_reference',confidence:'medium',notes:'A resistência elástica depende da faixa, do alongamento e da posição. Progrida pela faixa ou variação, sem presumir incremento linear em kg.',version:1};
   if(/polia|cabo/.test(e))return {mode:'fixed_increment',stepKg:2.5,startKg:0,unit:'kg',source:'library_reference',confidence:'medium',notes:'Incremento de referência. A torre e os microincrementos podem variar conforme fabricante e academia.',version:1};
   if(/maquina/.test(e)&&!/smith/.test(n))return {mode:'fixed_increment',stepKg:5,startKg:0,unit:'kg',source:'library_reference',confidence:'low',notes:'Incremento de referência para máquinas com torre de pesos; confirme a graduação do equipamento utilizado.',version:1};
   if(/halteres/.test(e))return {mode:'fixed_increment',stepKg:1,startKg:0,unit:'kg',source:'library_reference',confidence:'low',notes:'Incremento de referência; a sequência de halteres disponível varia entre academias.',version:1};
