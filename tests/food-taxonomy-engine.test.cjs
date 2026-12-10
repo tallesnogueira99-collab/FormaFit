@@ -166,3 +166,15 @@ test('taxonomy families remain stable and are created only from confident names'
   assert.equal(groups.families.reduce((sum, family) => sum + family.items.length, 0), 6);
   assert.equal(groups.byFoodKey['history_rice'], undefined);
 });
+
+test('manual overrides can target newly added family IDs', () => {
+  const engine = api();
+  const result = engine.validateOverrides({
+    rice: 'group:rice',
+    bread: { mode: 'assign', familyId: 'bread', subfamilyId: 'wholegrain' },
+    unknown: 'group:family-that-does-not-exist'
+  });
+  assert.equal(result.valid.rice, 'group:rice');
+  assert.equal(result.valid.bread.familyId, 'bread');
+  assert.deepEqual(JSON.parse(JSON.stringify(result.invalidKeys)), ['unknown']);
+});
