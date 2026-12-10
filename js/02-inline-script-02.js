@@ -443,6 +443,8 @@ function getProgressionAdvice(exercise,dayIndex,exerciseIndex){
  let records=sessions.map(session=>getExerciseSessionRecord(session,name,exerciseId,planExerciseId)).filter(Boolean);
  const equipment=String(item?.equipment||"").trim();
  if(equipment)records=records.filter(r=>!r.snapshot?.equipment||String(r.snapshot.equipment).trim()===equipment);
+ const currentRepTarget=String(exercise?.[2]||"").trim();if(currentRepTarget)records=records.filter(r=>!r.snapshot?.reps||String(r.snapshot.reps).trim()===currentRepTarget);
+ const currentSetCount=parseInt(String(exercise?.[1]||"").match(/\\d+/)?.[0]||"0",10);if(currentSetCount>0)records=records.filter(r=>{const prior=parseInt(String(r.snapshot?.sets||"").match(/\\d+/)?.[0]||"0",10);return !prior||prior===currentSetCount;});
  records=records.slice(-6);
  if(setting.mode==='monitoring')return {kind:'monitor',title:'Monitoramento ativo',reason:'Este exercício está configurado para registrar e analisar o desempenho sem sugerir aumentos automáticos.',records:records.length,confidence:'high'};
  const currentMethod=state.workoutMethods?.[String(dayIndex)]?.[norm(name)]?.type||"none";
