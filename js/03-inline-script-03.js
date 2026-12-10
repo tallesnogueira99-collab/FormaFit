@@ -185,9 +185,9 @@ function bindProgressionSettings(x){
    if(!Number.isFinite(jump)||jump<1||jump>50){alert('Informe um limite de aumento entre 1% e 50%.');return;}
    config.minReps=min;config.maxReps=max;config.maxLoadIncreasePercent=jump;
   }
-  state.exerciseProgressionSettings=state.exerciseProgressionSettings&&typeof state.exerciseProgressionSettings==='object'?state.exerciseProgressionSettings:{};
-  state.exerciseProgressionSettings[String(x.id)]=config;
-  if(!save())return;
+  const settingsBefore=state.exerciseProgressionSettings&&typeof state.exerciseProgressionSettings==='object'?{...state.exerciseProgressionSettings}:{};
+  state.exerciseProgressionSettings={...settingsBefore,[String(x.id)]:config};
+  if(!save()){state.exerciseProgressionSettings=settingsBefore;return;}
   if(typeof window.renderProgress==='function')window.renderProgress();
   openDetail(x.id);
  });
