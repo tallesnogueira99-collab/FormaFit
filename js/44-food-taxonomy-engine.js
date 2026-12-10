@@ -6,7 +6,7 @@
   'use strict';
   if (root.formaFoodTaxonomy) return;
 
-  var VERSION = 1;
+  var VERSION = 2;
   var HISTORY_PREFIX = 'history_';
   var own = function (obj, key) { return Object.prototype.hasOwnProperty.call(obj || {}, key); };
   var normalize = function (value) {
@@ -107,7 +107,8 @@
     var orderedFamilies = TAXONOMY.slice().sort(function (a, b) { return (b.priority || 0) - (a.priority || 0); });
     for (var i = 0; i < orderedFamilies.length; i++) {
       var family = orderedFamilies[i];
-      if (!matches(text, family.signals)) continue;
+      var aliasMatch = (family.aliases || []).some(function (alias) { return (' ' + text + ' ').indexOf(' ' + normalize(alias) + ' ') >= 0; });
+      if (!matches(text, family.signals) && !aliasMatch) continue;
       if (matches(text, family.excludes)) continue;
       if (family.requires && !matches(text, family.requires)) continue;
       return resultFor(family, text, family.requires ? 'supported' : 'high', null);

@@ -70,3 +70,10 @@ test('validates persisted override structures without dropping valid legacy valu
   assert.equal(result.valid.a, 'independent');
   assert.equal(result.valid.b, 'group:tofu');
 });
+
+test('recognizes common alternate word order for textured soy protein', () => {
+  const engine = api();
+  const item = engine.classifyFood('pts-alt', { name: 'Proteína de soja texturizada hidratada' }, {});
+  assert.equal(item.familyId, 'soy-textured-protein');
+  assert.equal(item.variantId, 'hydrated');
+});
