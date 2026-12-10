@@ -96,7 +96,7 @@ test('groups common rice preparations while excluding rice drinks, flour and des
 test('separates bread and cheese families and keeps cheese bread independent', () => {
   const engine = api();
   assert.equal(engine.classifyFood('bread', { name: 'Pão francês' }, {}).familyId, 'bread');
-  assert.equal(engine.classifyFood('whole-bread', { name: 'Pão integral de forma' }, {}).subfamilyId, 'sliced');
+  assert.equal(engine.classifyFood('whole-bread', { name: 'Pão integral de forma' }, {}).subfamilyId, 'wholegrain');
   assert.equal(engine.classifyFood('cheese', { name: 'Queijo muçarela' }, {}).familyId, 'cheese');
   assert.equal(engine.classifyFood('cottage', { name: 'Queijo cottage' }, {}).variantId, 'cottage');
   assert.equal(engine.classifyFood('cheese-bread', { name: 'Pão de queijo congelado' }, {}).familyId, 'cheese-bread');
@@ -143,6 +143,7 @@ test('adds meaningful variants for yogurt, plant drinks and tofu', () => {
   const engine = api();
   assert.equal(engine.classifyFood('yogurt', { name: 'Iogurte natural integral' }, {}).variantId, 'whole');
   assert.equal(engine.classifyFood('yogurt-skim', { name: 'Iogurte natural desnatado' }, {}).variantId, 'skimmed');
+  assert.equal(engine.classifyFood('yogurt-semi', { name: 'Iogurte natural semidesnatado' }, {}).variantId, 'semi-skimmed');
   assert.equal(engine.classifyFood('oat-drink', { name: 'Bebida de aveia' }, {}).variantId, 'oat');
   assert.equal(engine.classifyFood('soy-drink', { name: 'Leite de soja' }, {}).variantId, 'soy');
   assert.equal(engine.classifyFood('tofu-firm', { name: 'Tofu firme' }, {}).variantId, 'firm');
