@@ -465,8 +465,8 @@ window.FORMAProgressionData={
   }));
   return rows;
  },
- getFatigueSignals(){
-  const rows=this.getRecommendations().filter(x=>x.advice?.kind==="regression"),unique=new Map();
+ getFatigueSignals(inputRows){
+  const rows=(Array.isArray(inputRows)?inputRows:this.getRecommendations()).filter(x=>x.advice?.kind==="regression"),unique=new Map();
   rows.forEach(x=>unique.set(String(x.exerciseId)+"|"+String(x.muscle),x));
   const grouped={};[...unique.values()].forEach(x=>{(grouped[x.muscle]||(grouped[x.muscle]=new Set())).add(String(x.exerciseId));});
   const local=Object.entries(grouped).filter(([,ids])=>ids.size>=2).map(([muscle,ids])=>({type:"localized",muscle,exerciseCount:ids.size,message:"Queda de desempenho em mais de um exercício associado a este grupo muscular."}));
