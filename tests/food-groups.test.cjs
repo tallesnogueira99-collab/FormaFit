@@ -83,7 +83,7 @@ test('new catalog families are available to the same library grouping API', () =
     ['rice-b', { name: 'Arroz integral cozido', k: 124, p: 2.6 }],
     ['bread-a', { name: 'Pão francês', k: 300, p: 8 }],
     ['bread-b', { name: 'Pão integral', k: 250, p: 10 }],
-    ['history-rice', { name: 'Arroz parboilizado cozido' }]
+    ['history_rice', { name: 'Arroz parboilizado cozido' }]
   ], {});
   const ids = groups.map(group => group.id).sort();
   assert.deepEqual(JSON.parse(JSON.stringify(ids)), ['bread', 'rice']);
