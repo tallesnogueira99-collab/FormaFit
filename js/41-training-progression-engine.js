@@ -92,6 +92,7 @@
   if(!valid.length)return empty('none','Dados insuficientes','Não há séries concluídas com carga e repetições válidas.');
   const loads=valid.map(s=>Number(s.weight)),sameLoad=loads.every(v=>Math.abs(v-loads[0])<1e-6),currentLoad=Math.max(...loads),allAtTop=valid.length>=planned&&valid.every(s=>Number(s.reps)>=range.max);
   const priorValid=prevSets.filter(s=>finite(s.reps)&&Number(s.reps)>0&&finite(s.weight)&&Number(s.weight)>=0),priorAtTop=priorValid.length>=planned&&priorValid.every(s=>Number(s.reps)>=range.max)&&priorValid.every(s=>Math.abs(Number(s.weight)-Number(priorValid[0].weight))<1e-6);
+  const priorLoad=priorValid.length?Number(priorValid[0].weight):null,sameLoadAcross=sameLoad&&priorAtTop&&priorLoad!==null&&Math.abs(priorLoad-currentLoad)<1e-6;
   const confidence=records.length>=4?'high':records.length>=3?'medium':'low';
   if(records.length>=3){
    const recent=records.slice(-3).map(r=>r.sets.filter(s=>s&&finite(s.reps)&&finite(s.weight)&&s.completed!==false));
@@ -102,7 +103,7 @@
    if(comparableLoad&&repsRecent.every(v=>v!==null)&&repsRecent[2]<=repsRecent[1]&&repsRecent[1]<=repsRecent[0]&&Math.max(...recent[2].map(s=>Number(s.reps)))<range.max)
     return empty('plateau','Possível estagnação: investigue antes de mudar','Três exposições comparáveis não mostram avanço em repetições ou carga. Confira descanso, recuperação, técnica, volume e qualidade dos registros antes de alterar o plano.',{confidence});
   }
-  if(allAtTop&&priorAtTop&&sameLoad){
+  if(allAtTop&&sameLoadAcross){
    const progression=normalizeLoadProgression(x.loadProgression);
    if(progression?.mode==='not_applicable')return empty('hold','Topo da faixa atingido','Este exercício não utiliza um incremento externo padronizado. Considere uma variação mais difícil ou carga adicional apropriada, sem comprometer a técnica.',{confidence:'medium',currentLoad});
    if(!progression||progression.mode==='unknown')return empty('hold','Faixa atingida; incremento não confirmado','Você alcançou o topo da faixa em duas sessões, mas a Biblioteca ainda não confirma o próximo incremento para este exercício. Acompanhe a evolução sem presumir um peso disponível.',{confidence:'low',currentLoad});
