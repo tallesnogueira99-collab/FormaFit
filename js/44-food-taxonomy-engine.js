@@ -56,8 +56,8 @@
       excludes: [/bebida lactea/, /sobremesa lactea/, /sabor/, /morango/, /chocolate/, /frutas/],
       variants: [
         { id: 'whole', label: 'Integral', signals: [/integral/] },
-        { id: 'skimmed', label: 'Desnatado', signals: [/desnatado/] },
         { id: 'semi-skimmed', label: 'Semidesnatado', signals: [/semidesnatado/] },
+        { id: 'skimmed', label: 'Desnatado', signals: [/desnatado/] },
         { id: 'greek', label: 'Grego', signals: [/grego/] }
       ]
     },
@@ -113,8 +113,8 @@
       excludes: [/pao de queijo/, /farinha de pao/, /pao ralado/, /sanduiche/, /pizza/],
       subfamilies: [
         { id: 'french', label: 'Francês', signals: [/frances/] },
-        { id: 'sliced', label: 'De forma', signals: [/de forma/, /forma integral/] },
         { id: 'wholegrain', label: 'Integral / grãos', signals: [/integral/, /centeio/, /multigraos/, /graos/] },
+        { id: 'sliced', label: 'De forma', signals: [/de forma/] },
         { id: 'flatbread', label: 'Pão folha / sírio', signals: [/sirio/, /folha/, /wrap/] }
       ],
       variants: [
@@ -188,7 +188,7 @@
     {
       id: 'cake', label: 'Bolos',
       signals: [/\bbolo\b/, /\bbolos\b/],
-      excludes: [/bolo de carne/, /bolo fecal/, /bolo de sabao/],
+      excludes: [/bolo de carne/, /bolo fecal/, /bolo de sabao/, /massa de bolo/],
       variants: [
         { id: 'chocolate', label: 'Chocolate', signals: [/chocolate/, /cacau/] },
         { id: 'carrot', label: 'Cenoura', signals: [/cenoura/] },
