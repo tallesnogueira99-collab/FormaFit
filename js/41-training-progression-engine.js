@@ -101,7 +101,8 @@
   }
   if(allAtTop&&priorAtTop&&sameLoad){
    const progression=normalizeLoadProgression(x.loadProgression);
-   if(!progression||progression.mode==='unknown'||progression.mode==='not_applicable')return empty('hold','Faixa atingida; incremento não confirmado','Você alcançou o topo da faixa em duas sessões, mas a Biblioteca ainda não confirma o próximo incremento para este exercício. Acompanhe a evolução sem presumir um peso disponível.',{confidence:'low',currentLoad});
+   if(progression?.mode==='not_applicable')return empty('hold','Topo da faixa atingido','Este exercício não utiliza um incremento externo padronizado. Considere uma variação mais difícil ou carga adicional apropriada, sem comprometer a técnica.',{confidence:'medium',currentLoad});
+   if(!progression||progression.mode==='unknown')return empty('hold','Faixa atingida; incremento não confirmado','Você alcançou o topo da faixa em duas sessões, mas a Biblioteca ainda não confirma o próximo incremento para este exercício. Acompanhe a evolução sem presumir um peso disponível.',{confidence:'low',currentLoad});
    const next=nextAvailableLoad(currentLoad,progression);
    if(!next)return empty('hold','Não há próximo incremento cadastrado','A sequência cadastrada não informa uma carga superior à atual. Continue consolidando o desempenho ou revise a informação da Biblioteca.',{confidence:'low',currentLoad});
    const jump=currentLoad>0?(next-currentLoad)/currentLoad*100:null,maxJump=finite(x.maxLoadIncreasePercent)&&Number(x.maxLoadIncreasePercent)>0?Number(x.maxLoadIncreasePercent):15;
