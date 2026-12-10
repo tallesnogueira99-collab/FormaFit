@@ -10,3 +10,24 @@
 @media(max-width:520px){.forma-food-group-dialog{padding:16px;border-radius:17px}.forma-food-group-option{align-items:flex-start}.forma-food-group-independent{max-width:90px;white-space:normal}}
 
 .forma-food-group-pick em{font-style:normal;font-size:10px;color:var(--accent);font-weight:750}
+
+/* Etapa 2 — família compacta e seletor de variantes */
+.forma-food-group-card{padding:8px 10px}
+.forma-food-group-heading{min-height:54px;padding:9px 10px;cursor:pointer}
+.forma-food-group-heading>span:first-child{min-width:0}
+.forma-food-group-heading small{line-height:1.45}
+.forma-food-group-members[hidden]{display:none!important}
+.forma-food-group-subheading{padding:8px 3px 2px;color:var(--accent);font-size:10px;font-weight:800;letter-spacing:.035em;text-transform:uppercase}
+.forma-food-group-option{display:grid;gap:10px;align-items:stretch}
+.forma-food-group-option-main{display:grid;gap:4px;min-width:0}
+.forma-food-group-option-main strong{font-size:13px;line-height:1.35;color:var(--text)}
+.forma-food-group-option-main small{font-size:10px;line-height:1.45;color:var(--muted)}
+.forma-food-group-option-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.forma-food-group-option-actions button{min-height:32px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font-size:10px;font-weight:700}
+.forma-food-group-option-actions [data-food-group-choose]{margin-left:auto;border-color:var(--accent);background:var(--accent);color:#fff}
+.forma-food-group-option-actions [data-food-group-separate]{color:var(--muted)}
+.forma-food-search-group{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--panel2);color:var(--text);cursor:pointer}
+.forma-food-search-group strong{font-size:12px}
+.forma-food-search-group small{font-size:10px;color:var(--muted)}
+@media(min-width:560px){.forma-food-group-option{grid-template-columns:minmax(0,1fr) auto;align-items:center}.forma-food-group-option-actions{justify-content:flex-end}}
+@media(max-width:420px){.forma-food-group-option-actions button{font-size:9px;padding:7px}.forma-food-group-option-actions [data-food-group-choose]{margin-left:0}}
