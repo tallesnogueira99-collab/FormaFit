@@ -3,7 +3,7 @@
  'use strict';
  if(root.FORMATrainingProgressionUI)return;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const labels={load:'Progressão de carga',reps:'Progressão de repetições',duration:'Progressão de duração',duration_hold:'Consolidação',plateau:'Possível estagnação',regression:'Queda de desempenho',hold:'Manter e reavaliar',none:'Acompanhamento'};
+ const labels={load:'Progressão de carga',reps:'Progressão de repetições',duration:'Progressão de duração',duration_hold:'Consolidação',plateau:'Possível estagnação',regression:'Queda de desempenho',hold:'Manter e reavaliar',monitor:'Monitoramento',none:'Acompanhamento'};
  const classes={load:'positive',reps:'positive',duration:'positive',plateau:'attention',regression:'attention',hold:'neutral',duration_hold:'neutral',none:'neutral'};
  function render(){
   const host=document.getElementById('trainingProgressionInsights');if(!host)return;
