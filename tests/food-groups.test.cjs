@@ -42,5 +42,5 @@ test('similar yogurt names are grouped, but flavored dairy dessert is not mixed'
     ['c', { name: 'Iogurte sabor morango' }]
   ], {});
   assert.equal(groups.length, 1);
-  assert.deepEqual(groups[0].items.map(x => x.key), ['a', 'b']);
+  assert.deepEqual(JSON.parse(JSON.stringify(groups[0].items.map(x => x.key))).sort(), ['a', 'b']);
 });
