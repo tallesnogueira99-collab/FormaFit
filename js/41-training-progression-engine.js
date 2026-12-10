@@ -96,10 +96,10 @@
    const recent=records.slice(-3).map(r=>r.sets.filter(s=>s&&finite(s.reps)&&finite(s.weight)&&s.completed!==false));
    const loadsRecent=recent.map(a=>a.length?Math.max(...a.map(s=>Number(s.weight))):null);
    const repsRecent=recent.map(a=>a.length?a.reduce((sum,s)=>sum+Number(s.reps),0):null);
-   if(loadsRecent.every(v=>v!==null&&Math.abs(v-loadsRecent[0])<1e-6)&&repsRecent.every(v=>v!==null)&&repsRecent[2]<=repsRecent[1]&&repsRecent[1]<=repsRecent[0]&&Math.max(...recent[2].map(s=>Number(s.reps)))<range.max)
+   const comparableLoad=loadsRecent.every(v=>v!==null&&Math.abs(v-loadsRecent[0])<1e-6);
+   if(comparableLoad&&repsRecent.every(v=>v!==null)&&repsRecent[2]<repsRecent[1]&&repsRecent[1]<repsRecent[0])return empty('regression','Queda de desempenho em observação','O total de repetições caiu em exposições consecutivas com carga semelhante. Investigue recuperação, contexto e execução; não aumente a carga agora.',{confidence});
+   if(comparableLoad&&repsRecent.every(v=>v!==null)&&repsRecent[2]<=repsRecent[1]&&repsRecent[1]<=repsRecent[0]&&Math.max(...recent[2].map(s=>Number(s.reps)))<range.max)
     return empty('plateau','Possível estagnação: investigue antes de mudar','Três exposições comparáveis não mostram avanço em repetições ou carga. Confira descanso, recuperação, técnica, volume e qualidade dos registros antes de alterar o plano.',{confidence});
-   if(repsRecent[2]!==null&&repsRecent[1]!==null&&repsRecent[0]!==null&&repsRecent[2]<repsRecent[1]&&repsRecent[1]<repsRecent[0])
-    return empty('regression','Queda de desempenho em observação','O total de repetições caiu em exposições consecutivas. Investigue recuperação, contexto e execução; não aumente a carga agora.',{confidence});
   }
   if(allAtTop&&priorAtTop&&sameLoad){
    const progression=normalizeLoadProgression(x.loadProgression);
