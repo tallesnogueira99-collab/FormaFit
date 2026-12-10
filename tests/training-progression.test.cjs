@@ -50,3 +50,5 @@ test('classifies bodyweight, bench-supported and elastic exercises without fixed
 test('uses the first reference plate as the starting point for fixed machine increments',()=>{const a=api();assert.equal(a.nextAvailableLoad(0,a.defaultForEquipment('Polia','Tríceps na corda')),2.5);assert.equal(a.nextAvailableLoad(0,a.defaultForEquipment('Máquina','Cadeira extensora')),5);});
 
 test('timed recommendations can be explicitly applied as a new duration target',()=>{assert.ok(importer.includes("state.exerciseExecution[key]={type:'time',durationSeconds}"));assert.ok(importer.includes('Adotar nova meta de tempo'));});
+
+test('does not increase load again after only one successful session at a new load',()=>{const a=api(),previous=[{weight:20,reps:12,completed:true},{weight:20,reps:12,completed:true}],latest=[{weight:22.5,reps:12,completed:true},{weight:22.5,reps:12,completed:true}],out=a.analyze({prescription:'8–12',plannedSets:2,loadProgression:{mode:'fixed_increment',stepKg:2.5},records:[{sets:previous},{sets:latest}]});assert.notEqual(out.kind,'load');});
