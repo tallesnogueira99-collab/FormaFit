@@ -20,7 +20,7 @@
       rows.push({ type: 'family', family: family, items: items });
     });
     list.forEach(function (option) {
-      if (!option || !option.value || !grouped.has(String(option.value))) rows.push({ type: 'option', option: option });
+      if (option && option.value && !grouped.has(String(option.value))) rows.push({ type: 'option', option: option });
     });
     rows.sort(function (a, b) {
       var an = a.type === 'family' ? a.family.label : a.option.text;
