@@ -76,8 +76,8 @@
   if(isTimed){
    const duration=s=>Number(s.actualDurationSeconds??s.durationSeconds??s.reps)||0;
    const current=sets.map(duration),prior=prevSets.map(duration),target=range.max;
-   const enough=current.length>=planned,prevEnough=prior.length>=planned;
-   if(enough&&prevEnough&&current.every(v=>v>=target)&&prior.every(v=>v>=target)){
+   const enough=current.length>=planned,prevEnough=prior.length>=planned,targetDuration=Number(x.durationSeconds)>0?Number(x.durationSeconds):range.max;
+   if(enough&&prevEnough&&current.every(v=>v>=targetDuration)&&prior.every(v=>v>=targetDuration)){
     const maxDuration=Math.max(...current);
     if(maxDuration>=90)return empty('hold','Considere uma variação mais difícil','Você já sustenta a duração-alvo. Em vez de aumentar indefinidamente o tempo, avalie uma variação mais desafiadora.',{confidence:'medium'});
     return empty('duration','Próxima meta: aumentar a duração', 'Você atingiu a duração prescrita em duas sessões. Experimente acrescentar 5 segundos por série, mantendo controle e conforto.',{durationSeconds:Math.min(90,Math.max(...current)+5),confidence:'medium'});
