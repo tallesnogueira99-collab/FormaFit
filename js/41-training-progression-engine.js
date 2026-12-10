@@ -21,8 +21,9 @@
   }
   return base;
  };
+ const clean=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('pt-BR');
  const defaultForEquipment=(equipment,name)=>{
-  const e=String(equipment||'').toLocaleLowerCase('pt-BR'),n=String(name||'').toLocaleLowerCase('pt-BR');
+  const e=clean(equipment),n=clean(name);
   if(/peso corporal/.test(e)&&/prancha|crunch|abdominal|flexao/.test(n))return {mode:'not_applicable',unit:'kg',source:'curated_reference',confidence:'medium',notes:'Progressão principalmente por repetições, duração ou variação do exercício.',version:1};
   if(/polia|cabo/.test(e))return {mode:'fixed_increment',stepKg:2.5,startKg:0,unit:'kg',source:'library_reference',confidence:'medium',notes:'Incremento de referência. A torre e os microincrementos podem variar conforme fabricante e academia.',version:1};
   if(/maquina/.test(e)&&!/smith/.test(n))return {mode:'fixed_increment',stepKg:5,startKg:0,unit:'kg',source:'library_reference',confidence:'low',notes:'Incremento de referência para máquinas com torre de pesos; confirme a graduação do equipamento utilizado.',version:1};
@@ -51,7 +52,7 @@
   const s=String(value||'').toLocaleLowerCase('pt-BR');
   const nums=(s.match(/\d+(?:[.,]\d+)?/g)||[]).map(v=>Number(v.replace(',','.')));
   if(!nums.length)return {min:8,max:12};
-  if(/seg|segundo|tempo|s\b/.test(s))return {min:nums[0],max:nums[1]??nums[0],unit:'seconds'};
+  if(/seg(?:undo)?s?|tempo|\bs\b/.test(s))return {min:nums[0],max:nums[1]??nums[0],unit:'seconds'};
   return {min:Math.max(1,Math.round(nums[0])),max:Math.max(1,Math.round(nums[1]??nums[0])),unit:'reps'};
  };
  const maxOf=(sets,key)=>Math.max(0,...sets.map(s=>Number(s?.[key])||0));
