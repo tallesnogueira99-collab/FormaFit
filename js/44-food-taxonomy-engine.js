@@ -346,13 +346,14 @@
     if (!nameText) return null;
     var evidenceText = normalize([food.name, food.preparation, food.description, food.category, food.brand].filter(Boolean).join(' '));
     var role = detectFoodRole(nameText, evidenceText);
-    if (role === 'ambiguous-burger') return null;
 
+    // Uma escolha manual explícita continua prevalecendo sobre a inferência automática.
     if (override && override.familyId) {
       var manualFamily = TAXONOMY.find(function (family) { return family.id === override.familyId; });
       if (!manualFamily) return null;
       return resultFor(manualFamily, evidenceText, 'manual', override, role);
     }
+    if (role === 'ambiguous-burger') return null;
 
     for (var i = 0; i < ORDERED_TAXONOMY.length; i++) {
       var family = ORDERED_TAXONOMY[i];
