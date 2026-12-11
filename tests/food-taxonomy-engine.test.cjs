@@ -27,13 +27,14 @@ test('does not confuse soy beverages or soy sauce with textured soy protein', ()
     assert.notEqual(classification && classification.familyId, 'soy-textured-protein');
   }
 });
-test('separates vegetarian burger subfamilies and rejects meat or ambiguous burgers', () => {
+test('groups vegetarian burger patties by product type regardless of ingredients and rejects meat or ambiguous burgers', () => {
   const engine = api();
   const soy = engine.classifyFood('a', { name: 'Hambúrguer vegetariano de PTS' }, {});
   const gluten = engine.classifyFood('b', { name: 'Hambúrguer vegetal de farinha de glúten' }, {});
   assert.equal(soy.familyId, 'vegetarian-burger');
-  assert.equal(soy.subfamilyId, 'soy-based');
-  assert.equal(gluten.subfamilyId, 'gluten-based');
+  assert.equal(soy.subfamilyId, null);
+  assert.equal(gluten.familyId, 'vegetarian-burger');
+  assert.equal(gluten.subfamilyId, null);
   assert.equal(engine.classifyFood('c', { name: 'Hambúrguer bovino congelado' }, {}), null);
   assert.equal(engine.classifyFood('d', { name: 'Hambúrguer congelado' }, {}), null);
 });
@@ -127,7 +128,7 @@ test('classifies standalone seitan but keeps seitan burgers in the vegetarian bu
   assert.equal(engine.classifyFood('seitan', { name: 'Seitan temperado' }, {}).familyId, 'seitan');
   const burger = engine.classifyFood('seitan-burger', { name: 'Hambúrguer vegetariano de seitan' }, {});
   assert.equal(burger.familyId, 'vegetarian-burger');
-  assert.equal(burger.subfamilyId, 'gluten-based');
+  assert.equal(burger.subfamilyId, null);
 });
 
 test('does not mix fried potato products with boiled or sweet potatoes', () => {
