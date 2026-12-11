@@ -6,7 +6,7 @@
  */
 (() => {
   "use strict";
-  const APP_VERSION = "128.0";
+  const APP_VERSION = "128.1";
   const versionLabel = document.getElementById("appVersion");
   if (versionLabel) versionLabel.textContent = `v${APP_VERSION}`;
   document.documentElement.dataset.appVersion = APP_VERSION;
