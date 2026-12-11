@@ -258,3 +258,116 @@ test('classifies sauces before ingredients mentioned in their composition', () =
   assert.equal(engine.classifyFood('b', { name: 'Molho de tomate' }, {}).familyId, 'sauce');
   assert.equal(engine.classifyFood('c', { name: 'PTS refogada' }, {}).familyId, 'soy-textured-protein');
 });
+
+test('uses the food name as the identity anchor and metadata only as supporting evidence', () => {
+  const engine = api();
+  assert.equal(engine.classifyFood('x', {
+    name: 'Preparação caseira',
+    description: 'Pão integral de trigo e queijo muçarela'
+  }, {}), null);
+  const supportedBurger = engine.classifyFood('burger-supported', {
+    name: 'Hambúrguer',
+    description: 'Produto vegetal à base de soja'
+  }, {});
+  assert.equal(supportedBurger.familyId, 'vegetarian-burger');
+  assert.equal(supportedBurger.confidence, 'supported');
+});
+
+test('separates assembled burgers from individual vegetarian patties without relying on brioche', () => {
+  const engine = api();
+  const assembled = [
+    'Hambúrguer vegetal no pão brioche',
+    'Hambúrguer vegetal no pão francês',
+    'Hambúrguer vegetariano com queijo e salada',
+    'Sanduíche de hambúrguer de PTS',
+    'Lanche de hambúrguer de lentilha',
+    'X-salada vegetariano'
+  ];
+  for (const name of assembled) {
+    assert.equal(engine.classifyFood('assembled', { name }, {})?.familyId, 'sandwich', name);
+  }
+  const patties = [
+    'Disco de hambúrguer vegetal',
+    'Hambúrguer de lentilha',
+    'Hambúrguer artesanal de soja',
+    'Hambúrguer vegetariano congelado'
+  ];
+  for (const name of patties) {
+    assert.equal(engine.classifyFood('patty', { name }, {})?.familyId, 'vegetarian-burger', name);
+  }
+  assert.equal(engine.classifyFood('ambiguous', { name: 'Hambúrguer congelado' }, {}), null);
+  assert.equal(engine.classifyFood('meat', { name: 'Hambúrguer bovino' }, {}), null);
+});
+
+test('does not absorb complete mixed dishes into ingredient families', () => {
+  const engine = api();
+  for (const name of [
+    'Arroz com lentilha',
+    'Arroz à grega',
+    'Lasanha bolonhesa',
+    'Sopa de feijão',
+    'Feijoada',
+    'Macarrão com molho de tomate'
+  ]) {
+    assert.equal(engine.classifyFood('dish', { name }, {}), null, name);
+  }
+  assert.equal(engine.classifyFood('rice', { name: 'Arroz integral cozido' }, {}).familyId, 'rice');
+  assert.equal(engine.classifyFood('beans', { name: 'Feijão carioca cozido' }, {}).familyId, 'beans');
+  assert.equal(engine.classifyFood('pasta', { name: 'Macarrão integral cozido' }, {}).familyId, 'pasta');
+  assert.equal(engine.classifyFood('lasagna-sheets', { name: 'Massa para lasanha' }, {}).familyId, 'pasta');
+});
+
+test('classifies the main culinary role before incidental ingredient words', () => {
+  const engine = api();
+  assert.equal(engine.classifyFood('pizza', { name: 'Pizza de muçarela' }, {}).familyId, 'pizza');
+  assert.equal(engine.classifyFood('sauce', { name: 'Molho de queijo' }, {}).familyId, 'sauce');
+  assert.equal(engine.classifyFood('bread-snack', { name: 'Pão com queijo' }, {}).familyId, 'sandwich');
+  assert.equal(engine.classifyFood('bread', { name: 'Pão francês' }, {}).familyId, 'bread');
+  assert.equal(engine.classifyFood('cheese', { name: 'Queijo muçarela' }, {}).familyId, 'cheese');
+  assert.equal(engine.classifyFood('cheese-bread', { name: 'Pão de queijo' }, {}).familyId, 'cheese-bread');
+});
+
+test('splits cheese cohorts so dairy and plant-based products are not mixed in one group', () => {
+  const engine = api();
+  const index = engine.buildIndex([
+    ['dairy-a', { name: 'Queijo muçarela' }],
+    ['dairy-b', { name: 'Queijo cottage' }],
+    ['plant-a', { name: 'Queijo vegetal tipo cheddar' }],
+    ['plant-b', { name: 'Queijo vegano de castanha' }]
+  ], {});
+  const groups = index.families.filter(group => group.familyId === 'cheese');
+  assert.equal(groups.length, 2);
+  assert.deepEqual(JSON.parse(JSON.stringify(groups.map(group => group.cohortId).sort())), ['dairy', 'plant-based']);
+  assert.ok(groups.every(group => group.items.length === 2));
+  assert.notEqual(groups[0].id, groups[1].id);
+});
+
+test('splits vegetarian processed meats and fried potato products by product form', () => {
+  const engine = api();
+  const sausageGroups = engine.buildIndex([
+    ['linguica-a', { name: 'Linguiça vegetariana de soja' }],
+    ['linguica-b', { name: 'Linguiça vegetal' }],
+    ['sausage-a', { name: 'Salsicha de soja' }],
+    ['sausage-b', { name: 'Salsicha vegetal' }]
+  ], {}).families.filter(group => group.familyId === 'vegetarian-sausage');
+  assert.equal(sausageGroups.length, 2);
+  assert.ok(sausageGroups.every(group => group.items.length === 2));
+
+  const potatoGroups = engine.buildIndex([
+    ['fries-a', { name: 'Batata frita' }],
+    ['fries-b', { name: 'Batatas fritas congeladas' }],
+    ['straw', { name: 'Batata palha' }],
+    ['chips', { name: 'Batata chips' }]
+  ], {}).families.filter(group => group.familyId === 'fried-potato');
+  assert.equal(potatoGroups.length, 3);
+  assert.deepEqual(JSON.parse(JSON.stringify(potatoGroups.map(group => group.cohortId).sort())), ['chips', 'fries', 'shoestring']);
+});
+
+test('loads the classifier before its integrations and invalidates the PWA cache', () => {
+  const index = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  const serviceWorker = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
+  assert.ok(index.indexOf('./js/44-food-taxonomy-engine.js') < index.indexOf('./js/43-food-groups.js'));
+  assert.ok(index.indexOf('./js/43-food-groups.js') < index.indexOf('./js/45-food-taxonomy-usage.js'));
+  assert.match(serviceWorker, /forma-pwa-v200/);
+});
+
