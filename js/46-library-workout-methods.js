@@ -1,6 +1,6 @@
 /* FORMA — modelos reutilizáveis de métodos de execução na Biblioteca. */
 (()=>{'use strict';
-if(window.__FORMA_LIBRARY_METHODS_V2__)return;window.__FORMA_LIBRARY_METHODS_V1__=true;
+if(window.__FORMA_LIBRARY_METHODS_V2__)return;window.__FORMA_LIBRARY_METHODS_V2__=true;
 const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),G=new Set(['superset','triset','giant_set']),I=new Set(['dropset','pyramid_up','pyramid_down','rest_pause']);
 const T=[['superset','Bi-set'],['triset','Tri-set'],['giant_set','Super-set'],['dropset','Drop-set'],['pyramid_up','Pirâmide crescente'],['pyramid_down','Pirâmide decrescente'],['rest_pause','Rest-pause']],label=t=>T.find(x=>x[0]===t)?.[1]||'Método';
 const catalog=()=>window.FORMAExerciseLibrary?.getExerciseCatalog?.()||window.getExerciseCatalog?.()||[],list=()=>{if(!Array.isArray(state.libraryWorkoutMethods))state.libraryWorkoutMethods=[];return state.libraryWorkoutMethods;},clone=x=>JSON.parse(JSON.stringify(x));
