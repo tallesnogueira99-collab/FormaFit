@@ -36,8 +36,19 @@
       /\bpao.{0,35}\bcom\b.{0,30}\b(queijo|ovo|presunto|tomate|frango|hamburg)\b/
     ]);
     if (assembled) return 'complete-dish';
-    if (matches(nameText, [/\bmolho\b/, /\bmolhos\b/])) return 'sauce';
-    if (matches(nameText, [/(leite|bebida) de (soja|aveia|amendoa|amendoim|coco|arroz|castanha)/])) return 'beverage';
+
+    // Primeiro reconhece pratos mistos; "molho" pode ser apenas um componente deles.
+    if (matches(nameText, [
+      /\blasanha\b/, /\brisoto\b/, /\bfeijoada\b/,
+      /feijao.{0,35}\b(tropeiro|com arroz)\b/, /sopa de feijao/, /caldo de feijao/,
+      /arroz.{0,35}\b(com|a|ao)\b/,
+      /macarrao.{0,45}\b(com molho|a bolonhesa|com queijo|com legumes)\b/,
+      /salada de macarrao/
+    ]) {
+      if (!matches(nameText, [/massa (para|de) lasanha/])) return 'complete-dish';
+    }
+    if (matches(nameText, [/^molho\b/, /^molhos\b/])) return 'sauce';
+    if (matches(nameText, [/^(leite|bebida) de (soja|aveia|amendoa|amendoim|coco|arroz|castanha)/])) return 'beverage';
 
     if (matches(nameText, [/\bhamburg(?:uer|ueres)?\b/, /\bburger\b/])) {
       if (matches(evidenceText, [
@@ -247,6 +258,8 @@
         { id: 'chips', label: 'Chips', signals: [/chips de batata/, /batata chips/] }
       ],
       variants: [
+        { id: 'shoestring', label: 'Palha', signals: [/palha/] },
+        { id: 'chips', label: 'Chips', signals: [/chips/] },
         { id: 'air-fryer', label: 'Air fryer', signals: [/air fryer/, /airfryer/] },
         { id: 'frozen', label: 'Congelada', signals: [/congelada/, /congelado/] },
         { id: 'oven', label: 'Assada', signals: [/assada/, /assado/] }
