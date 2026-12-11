@@ -29,6 +29,8 @@
   function detectFoodRole(nameText, evidenceText) {
     var assembled = matches(nameText, [
       /\b(sanduiche|sanduiches)\b/,
+      /lanche.{0,35}hamburg/,
+      /hamburg.{0,35}lanche/,
       /\blanche.{0,35}(natural|vegetariano|vegetal|queijo|ricota|tofu)\b/,
       /\bx ?(salada|burger|burguer)\b/,
       /\bcheeseburger\b/,
