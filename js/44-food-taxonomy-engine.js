@@ -30,7 +30,7 @@
       id: 'soy-textured-protein', label: 'Proteína texturizada de soja',
       aliases: ['pts', 'proteina texturizada de soja', 'proteina de soja texturizada', 'soja texturizada'],
       signals: [/\bpts\b/, /proteina texturizada/, /soja texturizada/],
-      excludes: [/leite de soja/, /bebida de soja/, /molho de soja/, /shoyu/, /farinha de soja/, /oleo de soja/],
+      excludes: [/leite de soja/, /bebida de soja/, /molho de soja/, /shoyu/, /farinha de soja/, /oleo de soja/, /proteina texturizada de (ervilha|grao de bico|feijao|amendoim)/],
       variants: [
         { id: 'dry', label: 'Seca', signals: [/\bseca\b/, /\bseco\b/, /desidratada/, /desidratado/, /granulada seca/] },
         { id: 'hydrated', label: 'Hidratada', signals: [/hidratada/, /hidratado/, /rehidratada/, /rehidratado/] },
@@ -69,6 +69,7 @@
         { id: 'soy', label: 'Soja', signals: [/soja/] },
         { id: 'oat', label: 'Aveia', signals: [/aveia/] },
         { id: 'almond', label: 'Amêndoas', signals: [/amendoa/] },
+        { id: 'peanut', label: 'Amendoim', signals: [/amendoim/] },
         { id: 'coconut', label: 'Coco', signals: [/coco/] },
         { id: 'rice', label: 'Arroz', signals: [/arroz/] },
         { id: 'cashew', label: 'Castanhas', signals: [/castanha/] }
@@ -96,10 +97,10 @@
       signals: [/\barroz\b/],
       excludes: [/leite de arroz/, /bebida de arroz/, /farinha de arroz/, /arroz doce/, /pudim de arroz/, /bolo de arroz/],
       subfamilies: [
-        { id: 'white', label: 'Branco', signals: [/branco/, /agulhinha/, /tipo 1/, /tipo 2/] },
-        { id: 'brown', label: 'Integral', signals: [/integral/] },
+        { id: 'wild', label: 'Selvagem', signals: [/selvagem/] },
         { id: 'parboiled', label: 'Parboilizado', signals: [/parboilizado/] },
-        { id: 'wild', label: 'Selvagem', signals: [/selvagem/] }
+        { id: 'brown', label: 'Integral', signals: [/integral/] },
+        { id: 'white', label: 'Branco', signals: [/branco/, /agulhinha/, /tipo 1/, /tipo 2/] }
       ],
       variants: [
         { id: 'raw', label: 'Cru / seco', signals: [/\bcru\b/, /\bseco\b/] },
@@ -135,8 +136,8 @@
       signals: [/\bqueijo\b/, /\bqueijos\b/],
       excludes: [/pao de queijo/, /molho de queijo/, /sabor queijo/],
       subfamilies: [
-        { id: 'dairy', label: 'Lácteo', signals: [/mucarela/, /mussarela/, /minas/, /cottage/, /ricota/, /parmesao/, /cheddar/, /prato/] },
-        { id: 'plant-based', label: 'Vegetal', signals: [/vegetal/, /vegano/, /vegana/, /castanha/, /soja/] }
+        { id: 'plant-based', label: 'Vegetal', signals: [/vegetal/, /vegano/, /vegana/, /castanha/, /soja/] },
+        { id: 'dairy', label: 'Lácteo', signals: [/mucarela/, /mussarela/, /minas/, /cottage/, /ricota/, /parmesao/, /cheddar/, /prato/] }
       ],
       variants: [
         { id: 'mozzarella', label: 'Muçarela', signals: [/mucarela/, /mussarela/] },
