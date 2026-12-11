@@ -5,6 +5,7 @@ on:
     branches:
       - feature/metodos-treinamento-completo
       - feat/timed-execution-production
+      - feature/library-saved-workout-methods
   pull_request:
     branches:
       - main
@@ -16,11 +17,13 @@ on:
       - "js/18-workout-methods.js"
       - "js/20-exercise-timed-execution.js"
       - "js/22-workout-plan-builder.js"
+      - "js/46-library-workout-methods.js"
       - "styles/22-workout-plan-builder.css"
       - "tests/workout-plan-builder.test.cjs"
       - "styles/18-exercise-timed-execution.css"
       - "tests/exercise-timed-execution.test.cjs"
       - "tests/workout-methods.test.cjs"
+      - "tests/library-workout-methods.test.cjs"
       - ".github/workflows/forma-workout-methods.yml"
 
 permissions:
@@ -40,9 +43,10 @@ jobs:
           node --check js/18-workout-methods.js
           node --check js/20-exercise-timed-execution.js
           node --check js/22-workout-plan-builder.js
+          node --check js/46-library-workout-methods.js
           node --check sw.js
       - name: Run workout-method unit tests
-        run: node --test tests/workout-methods.test.cjs tests/exercise-timed-execution.test.cjs tests/workout-plan-builder.test.cjs
+        run: node --test tests/workout-methods.test.cjs tests/exercise-timed-execution.test.cjs tests/workout-plan-builder.test.cjs tests/library-workout-methods.test.cjs
       - name: Verify PWA loads the advanced methods module
         run: |
-          node -e "const fs=require('node:fs'); const html=fs.readFileSync('index.html','utf8'); const sw=fs.readFileSync('sw.js','utf8'); if(!html.includes('./js/18-workout-methods.js')) throw new Error('Métodos avançados não foram incluídos no HTML'); if(!sw.includes('./js/18-workout-methods.js')) throw new Error('Métodos avançados não foram incluídos no cache PWA'); if(!html.includes('./js/20-exercise-timed-execution.js')||!html.includes('./styles/18-exercise-timed-execution.css')) throw new Error('Execução por tempo não foi incluída no HTML'); if(!sw.includes('./js/20-exercise-timed-execution.js')||!sw.includes('./styles/18-exercise-timed-execution.css')) throw new Error('Execução por tempo não foi incluída no cache PWA'); if(!html.includes('./js/22-workout-plan-builder.js')||!html.includes('./styles/22-workout-plan-builder.css')) throw new Error('Construtor de treinos não foi incluído no HTML'); if(!sw.includes('./js/22-workout-plan-builder.js')||!sw.includes('./styles/22-workout-plan-builder.css')) throw new Error('Construtor de treinos não foi incluído no cache PWA');"
+          node -e "const fs=require('node:fs'); const html=fs.readFileSync('index.html','utf8'); const sw=fs.readFileSync('sw.js','utf8'); if(!html.includes('./js/46-library-workout-methods.js')) throw new Error('Biblioteca de métodos não foi incluída no HTML'); if(!sw.includes('./js/46-library-workout-methods.js')) throw new Error('Biblioteca de métodos não foi incluída no cache PWA'); if(!html.includes('./js/18-workout-methods.js')) throw new Error('Métodos avançados não foram incluídos no HTML'); if(!sw.includes('./js/18-workout-methods.js')) throw new Error('Métodos avançados não foram incluídos no cache PWA'); if(!html.includes('./js/20-exercise-timed-execution.js')||!html.includes('./styles/18-exercise-timed-execution.css')) throw new Error('Execução por tempo não foi incluída no HTML'); if(!sw.includes('./js/20-exercise-timed-execution.js')||!sw.includes('./styles/18-exercise-timed-execution.css')) throw new Error('Execução por tempo não foi incluída no cache PWA'); if(!html.includes('./js/22-workout-plan-builder.js')||!html.includes('./styles/22-workout-plan-builder.css')) throw new Error('Construtor de treinos não foi incluído no HTML'); if(!sw.includes('./js/22-workout-plan-builder.js')||!sw.includes('./styles/22-workout-plan-builder.css')) throw new Error('Construtor de treinos não foi incluído no cache PWA');"

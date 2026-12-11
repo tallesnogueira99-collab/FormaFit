@@ -368,6 +368,6 @@ test('loads the classifier before its integrations and invalidates the PWA cache
   const serviceWorker = fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8');
   assert.ok(index.indexOf('./js/44-food-taxonomy-engine.js') < index.indexOf('./js/43-food-groups.js'));
   assert.ok(index.indexOf('./js/43-food-groups.js') < index.indexOf('./js/45-food-taxonomy-usage.js'));
-  assert.match(serviceWorker, /forma-pwa-v200/);
+  assert.match(serviceWorker, /forma-pwa-v201/);
 });
 
