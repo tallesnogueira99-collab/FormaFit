@@ -5,6 +5,7 @@ on:
     branches:
       - feature/metodos-treinamento-completo
       - feat/timed-execution-production
+      - feature/library-saved-workout-methods
   pull_request:
     branches:
       - main
