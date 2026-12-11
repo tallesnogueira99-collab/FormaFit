@@ -6,7 +6,7 @@
   'use strict';
   if (root.formaFoodTaxonomy) return;
 
-  var VERSION = 2;
+  var VERSION = 3;
   var HISTORY_PREFIX = 'history_';
   var own = function (obj, key) { return Object.prototype.hasOwnProperty.call(obj || {}, key); };
   var normalize = function (value) {
@@ -53,20 +53,170 @@
     {
       id: 'natural-yogurt', label: 'Iogurte natural',
       signals: [/iogurte/], requires: [/natural/, /caseiro/, /integral/, /desnatado/, /semidesnatado/, /grego/],
-      excludes: [/bebida lactea/, /sobremesa lactea/, /sabor/, /morango/, /chocolate/, /frutas/]
+      excludes: [/bebida lactea/, /sobremesa lactea/, /sabor/, /morango/, /chocolate/, /frutas/],
+      variants: [
+        { id: 'whole', label: 'Integral', signals: [/integral/] },
+        { id: 'semi-skimmed', label: 'Semidesnatado', signals: [/semidesnatado/] },
+        { id: 'skimmed', label: 'Desnatado', signals: [/desnatado/] },
+        { id: 'greek', label: 'Grego', signals: [/grego/] }
+      ]
     },
     {
       id: 'plant-drink', label: 'Bebida vegetal',
       signals: [/(leite|bebida) de (soja|aveia|amendoa|amendoim|coco|arroz|castanha)/],
-      excludes: [/leite de vaca/, /leite bovino/]
+      excludes: [/leite de vaca/, /leite bovino/],
+      variants: [
+        { id: 'soy', label: 'Soja', signals: [/soja/] },
+        { id: 'oat', label: 'Aveia', signals: [/aveia/] },
+        { id: 'almond', label: 'Amêndoas', signals: [/amendoa/] },
+        { id: 'coconut', label: 'Coco', signals: [/coco/] },
+        { id: 'rice', label: 'Arroz', signals: [/arroz/] },
+        { id: 'cashew', label: 'Castanhas', signals: [/castanha/] }
+      ]
     },
-    { id: 'tofu', label: 'Tofu', signals: [/\btofu\b/] },
+    {
+      id: 'tofu', label: 'Tofu', signals: [/\btofu\b/],
+      variants: [
+        { id: 'firm', label: 'Firme', signals: [/firme/, /duro/] },
+        { id: 'soft', label: 'Macio', signals: [/macio/, /soft/] },
+        { id: 'silken', label: 'Sedoso', signals: [/sedoso/, /silken/] },
+        { id: 'smoked', label: 'Defumado', signals: [/defumado/] },
+        { id: 'fried', label: 'Frito', signals: [/frito/, /frita/] },
+        { id: 'baked', label: 'Assado', signals: [/assado/, /assada/] }
+      ]
+    },
     {
       id: 'vegetarian-sausage', label: 'Embutido vegetariano',
       signals: [/(linguica|salsicha|mortadela|presunto)/],
       requires: [/vegetarian/, /vegano/, /vegana/, /soja/, /pts/, /proteina texturizada/, /vegetal/, /seitan/],
       excludes: [/frango/, /suino/, /porco/, /bovino/, /carne/]
-    }
+    },
+    {
+      id: 'rice', label: 'Arroz',
+      signals: [/\barroz\b/],
+      excludes: [/leite de arroz/, /bebida de arroz/, /farinha de arroz/, /arroz doce/, /pudim de arroz/, /bolo de arroz/],
+      subfamilies: [
+        { id: 'white', label: 'Branco', signals: [/branco/, /agulhinha/, /tipo 1/, /tipo 2/] },
+        { id: 'brown', label: 'Integral', signals: [/integral/] },
+        { id: 'parboiled', label: 'Parboilizado', signals: [/parboilizado/] },
+        { id: 'wild', label: 'Selvagem', signals: [/selvagem/] }
+      ],
+      variants: [
+        { id: 'raw', label: 'Cru / seco', signals: [/\bcru\b/, /\bseco\b/] },
+        { id: 'cooked', label: 'Cozido', signals: [/cozido/, /cozida/] },
+        { id: 'sauteed', label: 'Refogado', signals: [/refogado/, /refogada/] }
+      ]
+    },
+    {
+      id: 'bread', label: 'Pães', priority: 2,
+      signals: [/\bpao\b/, /\bpaes\b/],
+      excludes: [/pao de queijo/, /farinha de pao/, /pao ralado/, /sanduiche/, /pizza/],
+      subfamilies: [
+        { id: 'french', label: 'Francês', signals: [/frances/] },
+        { id: 'wholegrain', label: 'Integral / grãos', signals: [/integral/, /centeio/, /multigraos/, /graos/] },
+        { id: 'sliced', label: 'De forma', signals: [/de forma/] },
+        { id: 'flatbread', label: 'Pão folha / sírio', signals: [/sirio/, /folha/, /wrap/] }
+      ],
+      variants: [
+        { id: 'toasted', label: 'Tostado', signals: [/tostado/, /torrado/] },
+        { id: 'garlic', label: 'Com alho', signals: [/alho/] }
+      ]
+    },
+    {
+      id: 'cheese-bread', label: 'Pão de queijo', priority: 9,
+      signals: [/pao de queijo/],
+      variants: [
+        { id: 'frozen', label: 'Congelado', signals: [/congelado/] },
+        { id: 'baked', label: 'Assado', signals: [/assado/] }
+      ]
+    },
+    {
+      id: 'cheese', label: 'Queijos',
+      signals: [/\bqueijo\b/, /\bqueijos\b/],
+      excludes: [/pao de queijo/, /molho de queijo/, /sabor queijo/],
+      subfamilies: [
+        { id: 'dairy', label: 'Lácteo', signals: [/mucarela/, /mussarela/, /minas/, /cottage/, /ricota/, /parmesao/, /cheddar/, /prato/] },
+        { id: 'plant-based', label: 'Vegetal', signals: [/vegetal/, /vegano/, /vegana/, /castanha/, /soja/] }
+      ],
+      variants: [
+        { id: 'mozzarella', label: 'Muçarela', signals: [/mucarela/, /mussarela/] },
+        { id: 'cottage', label: 'Cottage', signals: [/cottage/] },
+        { id: 'minas', label: 'Minas', signals: [/minas/] },
+        { id: 'ricotta', label: 'Ricota', signals: [/ricota/] },
+        { id: 'parmesan', label: 'Parmesão', signals: [/parmesao/] },
+        { id: 'cheddar', label: 'Cheddar', signals: [/cheddar/] }
+      ]
+    },
+    {
+      id: 'fried-potato', label: 'Batata frita',
+      signals: [/batata frita/, /batatas fritas/, /batata palha/, /chips de batata/],
+      excludes: [/batata doce/, /chips de batata doce/],
+      variants: [
+        { id: 'shoestring', label: 'Palha', signals: [/palha/] },
+        { id: 'chips', label: 'Chips', signals: [/chips/] },
+        { id: 'air-fryer', label: 'Air fryer', signals: [/air fryer/, /airfryer/] },
+        { id: 'frozen', label: 'Congelada', signals: [/congelada/, /congelado/] },
+        { id: 'oven', label: 'Assada', signals: [/assada/, /assado/] }
+      ]
+    },
+    {
+      id: 'pasta', label: 'Massas e macarrão', priority: 3,
+      signals: [/macarrao/, /espaguete/, /espaguetti/, /penne/, /fusilli/, /talharim/, /massa alimenticia/, /lasanha/],
+      excludes: [/massa muscular/, /massa de pizza/, /massa de bolo/, /massa de pastel/, /massa de pao/, /massa corrida/, /massa de modelar/],
+      subfamilies: [
+        { id: 'wholegrain', label: 'Integral', signals: [/integral/] },
+        { id: 'gluten-free', label: 'Sem glúten', signals: [/sem gluten/, /arroz/, /milho/] },
+        { id: 'wheat', label: 'Trigo', signals: [/trigo/, /semola/, /grano duro/] }
+      ],
+      variants: [
+        { id: 'dry', label: 'Seca', signals: [/seca/, /seco/] },
+        { id: 'cooked', label: 'Cozida', signals: [/cozida/, /cozido/] },
+        { id: 'fresh', label: 'Fresca', signals: [/fresca/, /fresco/] }
+      ]
+    },
+    {
+      id: 'pizza', label: 'Pizzas', priority: 9,
+      signals: [/\bpizza\b/],
+      excludes: [/sabor pizza/, /massa de pizza/, /aroma pizza/],
+      variants: [
+        { id: 'thin-crust', label: 'Massa fina', signals: [/massa fina/, /fina/] },
+        { id: 'thick-crust', label: 'Massa grossa', signals: [/massa grossa/, /grossa/] },
+        { id: 'wholegrain', label: 'Integral', signals: [/integral/] },
+        { id: 'frozen', label: 'Congelada', signals: [/congelada/, /congelado/] }
+      ]
+    },
+    {
+      id: 'cake', label: 'Bolos',
+      signals: [/\bbolo\b/, /\bbolos\b/],
+      excludes: [/bolo de carne/, /bolo fecal/, /bolo de sabao/, /massa de bolo/],
+      variants: [
+        { id: 'chocolate', label: 'Chocolate', signals: [/chocolate/, /cacau/] },
+        { id: 'carrot', label: 'Cenoura', signals: [/cenoura/] },
+        { id: 'corn', label: 'Milho / fubá', signals: [/milho/, /fuba/] },
+        { id: 'banana', label: 'Banana', signals: [/banana/] },
+        { id: 'plain', label: 'Simples', signals: [/simples/, /tradicional/, /caseiro/, /caseira/] }
+      ]
+    },
+    {
+      id: 'sandwich', label: 'Sanduíches', priority: 8,
+      signals: [/\bsanduiche\b/, /\bsanduiches\b/],
+      excludes: [/sanduicheira/],
+      variants: [
+        { id: 'natural', label: 'Natural', signals: [/natural/] },
+        { id: 'hot', label: 'Quente', signals: [/quente/, /tostado/, /grelhado/] },
+        { id: 'cold', label: 'Frio', signals: [/frio/, /fria/] }
+      ]
+    },
+    {
+      id: 'seitan', label: 'Seitan', priority: 4,
+      signals: [/\bseitan\b/],
+      excludes: [/hamburguer/, /salsicha/, /linguica/, /mortadela/, /presunto/],
+      variants: [
+        { id: 'plain', label: 'Natural', signals: [/natural/, /puro/] },
+        { id: 'seasoned', label: 'Temperado', signals: [/temperado/, /temperada/] },
+        { id: 'roasted', label: 'Assado', signals: [/assado/, /assada/] }
+      ]
+    },
   ];
 
   function catalogEntries(catalog) {

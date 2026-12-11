@@ -77,3 +77,104 @@ test('recognizes common alternate word order for textured soy protein', () => {
   assert.equal(item.familyId, 'soy-textured-protein');
   assert.equal(item.variantId, 'hydrated');
 });
+
+test('groups common rice preparations while excluding rice drinks, flour and desserts', () => {
+  const engine = api();
+  const cooked = engine.classifyFood('rice-cooked', { name: 'Arroz integral cozido' }, {});
+  const raw = engine.classifyFood('rice-raw', { name: 'Arroz branco cru' }, {});
+  assert.equal(cooked.familyId, 'rice');
+  assert.equal(cooked.subfamilyId, 'brown');
+  assert.equal(cooked.variantId, 'cooked');
+  assert.equal(raw.familyId, 'rice');
+  assert.equal(raw.subfamilyId, 'white');
+  assert.equal(raw.variantId, 'raw');
+  for (const name of ['Leite de arroz', 'Farinha de arroz', 'Arroz doce']) {
+    assert.notEqual(engine.classifyFood('x', { name }, {})?.familyId, 'rice');
+  }
+});
+
+test('separates bread and cheese families and keeps cheese bread independent', () => {
+  const engine = api();
+  assert.equal(engine.classifyFood('bread', { name: 'Pão francês' }, {}).familyId, 'bread');
+  assert.equal(engine.classifyFood('whole-bread', { name: 'Pão integral de forma' }, {}).subfamilyId, 'wholegrain');
+  assert.equal(engine.classifyFood('cheese', { name: 'Queijo muçarela' }, {}).familyId, 'cheese');
+  assert.equal(engine.classifyFood('cottage', { name: 'Queijo cottage' }, {}).variantId, 'cottage');
+  assert.equal(engine.classifyFood('cheese-bread', { name: 'Pão de queijo congelado' }, {}).familyId, 'cheese-bread');
+});
+
+test('classifies pasta types and rejects unrelated doughs', () => {
+  const engine = api();
+  const pasta = engine.classifyFood('pasta', { name: 'Macarrão integral cozido' }, {});
+  assert.equal(pasta.familyId, 'pasta');
+  assert.equal(pasta.subfamilyId, 'wholegrain');
+  assert.equal(pasta.variantId, 'cooked');
+  for (const name of ['Massa de pizza', 'Massa de bolo', 'Massa muscular']) {
+    assert.notEqual(engine.classifyFood('x', { name }, {})?.familyId, 'pasta');
+  }
+});
+
+test('classifies pizza, cake and explicit sandwiches without using generic snack terms', () => {
+  const engine = api();
+  assert.equal(engine.classifyFood('pizza', { name: 'Pizza vegetariana de muçarela' }, {}).familyId, 'pizza');
+  assert.equal(engine.classifyFood('cake', { name: 'Bolo de cenoura caseiro' }, {}).familyId, 'cake');
+  assert.equal(engine.classifyFood('sandwich', { name: 'Sanduíche natural de ricota' }, {}).familyId, 'sandwich');
+  assert.equal(engine.classifyFood('snack', { name: 'Lanche da tarde' }, {}), null);
+  assert.notEqual(engine.classifyFood('meat-cake', { name: 'Bolo de carne' }, {})?.familyId, 'cake');
+});
+
+test('classifies standalone seitan but keeps seitan burgers in the vegetarian burger family', () => {
+  const engine = api();
+  assert.equal(engine.classifyFood('seitan', { name: 'Seitan temperado' }, {}).familyId, 'seitan');
+  const burger = engine.classifyFood('seitan-burger', { name: 'Hambúrguer vegetariano de seitan' }, {});
+  assert.equal(burger.familyId, 'vegetarian-burger');
+  assert.equal(burger.subfamilyId, 'gluten-based');
+});
+
+test('does not mix fried potato products with boiled or sweet potatoes', () => {
+  const engine = api();
+  assert.equal(engine.classifyFood('fries', { name: 'Batata frita na air fryer' }, {}).familyId, 'fried-potato');
+  assert.equal(engine.classifyFood('chips', { name: 'Batata palha' }, {}).variantId, 'shoestring');
+  for (const name of ['Batata doce cozida', 'Batata inglesa cozida']) {
+    assert.notEqual(engine.classifyFood('x', { name }, {})?.familyId, 'fried-potato');
+  }
+});
+
+test('adds meaningful variants for yogurt, plant drinks and tofu', () => {
+  const engine = api();
+  assert.equal(engine.classifyFood('yogurt', { name: 'Iogurte natural integral' }, {}).variantId, 'whole');
+  assert.equal(engine.classifyFood('yogurt-skim', { name: 'Iogurte natural desnatado' }, {}).variantId, 'skimmed');
+  assert.equal(engine.classifyFood('yogurt-semi', { name: 'Iogurte natural semidesnatado' }, {}).variantId, 'semi-skimmed');
+  assert.equal(engine.classifyFood('oat-drink', { name: 'Bebida de aveia' }, {}).variantId, 'oat');
+  assert.equal(engine.classifyFood('soy-drink', { name: 'Leite de soja' }, {}).variantId, 'soy');
+  assert.equal(engine.classifyFood('tofu-firm', { name: 'Tofu firme' }, {}).variantId, 'firm');
+  assert.equal(engine.classifyFood('tofu-smoked', { name: 'Tofu defumado' }, {}).variantId, 'smoked');
+});
+
+test('taxonomy families remain stable and are created only from confident names', () => {
+  const engine = api();
+  const groups = engine.buildIndex([
+    ['rice-a', { name: 'Arroz branco cozido' }],
+    ['rice-b', { name: 'Arroz integral cozido' }],
+    ['bread-a', { name: 'Pão francês' }],
+    ['bread-b', { name: 'Pão integral' }],
+    ['cheese-a', { name: 'Queijo muçarela' }],
+    ['cheese-b', { name: 'Queijo cottage' }],
+    ['history_rice', { name: 'Arroz parboilizado' }]
+  ], {});
+  const ids = groups.families.map(family => family.id).sort();
+  assert.deepEqual(JSON.parse(JSON.stringify(ids)), ['bread', 'cheese', 'rice']);
+  assert.equal(groups.families.reduce((sum, family) => sum + family.items.length, 0), 6);
+  assert.equal(groups.byFoodKey['history_rice'], undefined);
+});
+
+test('manual overrides can target newly added family IDs', () => {
+  const engine = api();
+  const result = engine.validateOverrides({
+    rice: 'group:rice',
+    bread: { mode: 'assign', familyId: 'bread', subfamilyId: 'wholegrain' },
+    unknown: 'group:family-that-does-not-exist'
+  });
+  assert.equal(result.valid.rice, 'group:rice');
+  assert.equal(result.valid.bread.familyId, 'bread');
+  assert.deepEqual(JSON.parse(JSON.stringify(result.invalidKeys)), ['unknown']);
+});
