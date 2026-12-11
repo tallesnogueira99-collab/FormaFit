@@ -28,10 +28,13 @@
   // Isso evita que uma menção incidental a um ingrediente determine a família.
   function detectFoodRole(nameText, evidenceText) {
     var assembled = matches(nameText, [
-      /\b(sanduiche|sanduiches|lanche)\b/,
+      /\b(sanduiche|sanduiches)\b/,
+      /\blanche.{0,35}(natural|vegetariano|vegetal|queijo|ricota|tofu)\b/,
       /\bx ?(salada|burger|burguer)\b/,
       /\bcheeseburger\b/,
+      /hamburg(?:uer|ueres)?.{0,60}\b(completo|montado)\b/,
       /hamburg(?:uer|ueres)?.{0,60}\b(pao|brioche|australiano)\b/,
+      /burger.{0,60}\b(pao|brioche|queijo|salada)\b/,
       /hamburg(?:uer|ueres)?.{0,60}\b(com|e)\s+(queijo|salada|alface|tomate|molho)\b/,
       /\bpao.{0,35}\bcom\b.{0,30}\b(queijo|ovo|presunto|tomate|frango|hamburg)\b/
     ]);
@@ -44,17 +47,23 @@
       /arroz.{0,35}\b(com|a|ao)\b/,
       /macarrao.{0,45}\b(com molho|a bolonhesa|com queijo|com legumes)\b/,
       /salada de macarrao/
-    ]) {
+    ])) {
       if (!matches(nameText, [/massa (para|de) lasanha/])) return 'complete-dish';
     }
     if (matches(nameText, [/^molho\b/, /^molhos\b/])) return 'sauce';
-    if (matches(nameText, [/^(leite|bebida) de (soja|aveia|amendoa|amendoim|coco|arroz|castanha)/])) return 'beverage';
+    if (matches(nameText, [
+      /^(leite|bebida) de (soja|aveia|amendoa|amendoim|coco|arroz|castanha)/,
+      /^bebida vegetal de (soja|aveia|amendoa|amendoim|coco|arroz|castanha)/,
+      /^leite vegetal de (soja|aveia|amendoa|amendoim|coco|arroz|castanha)/
+    ])) return 'beverage';
 
     if (matches(nameText, [/\bhamburg(?:uer|ueres)?\b/, /\bburger\b/])) {
       if (matches(evidenceText, [
         /vegetarian/, /vegano/, /vegana/, /vegetal/, /plant based/,
         /pts/, /proteina texturizada/, /soja/, /seitan/, /gluten/,
-        /grao de bico/, /lentilha/, /ervilha/, /polvilho/, /feijao/, /amido/
+        /grao de bico/, /lentilha/, /ervilha/, /polvilho/, /feijao/, /amido/,
+        /cogumelo/, /champignon/, /quinoa/, /beterraba/, /aveia/, /legumes/, /vegetais/,
+        /abobora/, /cenoura/, /mandioca/
       ])) return 'patty';
       return 'ambiguous-burger';
     }
@@ -102,7 +111,7 @@
       id: 'vegetarian-burger', label: 'Hambúrgueres vegetais', role: 'patty', priority: 15,
       aliases: ['hamburguer vegetariano', 'hamburguer vegetal', 'hamburguer vegano'],
       signals: [/hamburg(?:uer|ueres)/, /\bburger\b/],
-      requires: [/vegetarian/, /vegano/, /vegana/, /vegetal/, /plant based/, /pts/, /proteina texturizada/, /soja/, /seitan/, /gluten/, /grao de bico/, /lentilha/, /ervilha/, /polvilho/, /feijao/, /amido/],
+      requires: [/vegetarian/, /vegano/, /vegana/, /vegetal/, /plant based/, /pts/, /proteina texturizada/, /soja/, /seitan/, /gluten/, /grao de bico/, /lentilha/, /ervilha/, /polvilho/, /feijao/, /amido/, /cogumelo/, /champignon/, /quinoa/, /beterraba/, /aveia/, /legumes/, /vegetais/, /abobora/, /cenoura/, /mandioca/],
       excludes: [/bovino/, /carne bovina/, /frango/, /suino/, /porco/, /peixe/, /atum/, /peru/, /carne moida/, /sanduiche/, /sanduiches/, /lanche/, /hamburguer completo/, /no pao/, /com pao/],
       classifySubfamily: false,
       // IDs antigos são mantidos para compatibilidade com personalizações já salvas.
@@ -147,7 +156,7 @@
     {
       id: 'natural-yogurt', label: 'Iogurte natural', role: 'dairy-product',
       signals: [/iogurte/], requires: [/natural/, /caseiro/, /integral/, /desnatado/, /semidesnatado/, /grego/],
-      excludes: [/bebida lactea/, /sobremesa lactea/, /sabor/, /morango/, /chocolate/, /frutas/],
+      excludes: [/bebida lactea/, /sobremesa lactea/, /sabor/, /morango/, /chocolate/, /frutas/, /vegetal/, /vegano/, /vegana/, /soja/, /coco/],
       variants: [
         { id: 'whole', label: 'Integral', signals: [/integral/] },
         { id: 'semi-skimmed', label: 'Semidesnatado', signals: [/semidesnatado/] },
@@ -157,7 +166,7 @@
     },
     {
       id: 'plant-drink', label: 'Bebida vegetal', role: 'beverage',
-      signals: [/(leite|bebida) de (soja|aveia|amendoa|amendoim|coco|arroz|castanha)/],
+      signals: [/(leite|bebida) de (soja|aveia|amendoa|amendoim|coco|arroz|castanha)/, /bebida vegetal de (soja|aveia|amendoa|amendoim|coco|arroz|castanha)/, /leite vegetal de (soja|aveia|amendoa|amendoim|coco|arroz|castanha)/],
       excludes: [/leite de vaca/, /leite bovino/],
       variants: [
         { id: 'soy', label: 'Soja', signals: [/soja/] },
@@ -165,7 +174,7 @@
         { id: 'almond', label: 'Amêndoas', signals: [/amendoa/] },
         { id: 'peanut', label: 'Amendoim', signals: [/amendoim/] },
         { id: 'coconut', label: 'Coco', signals: [/coco/] },
-        { id: 'rice', label: 'Arroz', role: 'ingredient', signals: [/arroz/] },
+        { id: 'rice', label: 'Arroz', signals: [/arroz/] },
         { id: 'cashew', label: 'Castanhas', signals: [/castanha/] }
       ]
     },
@@ -193,7 +202,7 @@
       ]
     },
     {
-      id: 'rice', label: 'Arroz',
+      id: 'rice', label: 'Arroz', role: 'ingredient',
       signals: [/\barroz\b/],
       excludes: [/leite de arroz/, /bebida de arroz/, /farinha de arroz/, /arroz doce/, /pudim de arroz/, /bolo de arroz/],
       subfamilies: [
@@ -305,7 +314,7 @@
     },
     {
       id: 'sandwich', label: 'Lanches e sanduíches', role: 'complete-dish', priority: 25,
-      signals: [/\bsanduiche\b/, /\bsanduiches\b/, /lanche.{0,35}hamburg/, /hamburg.{0,35}lanche/, /hamburg.{0,25}completo/, /hamburg.{0,60}(no|com) pao/, /hamburg.{0,60}(brioche|australiano|queijo|salada|alface|tomate)/, /\bcheeseburger\b/, /\bx[- ]?(salada|burguer|burger)\b/, /\bpao.{0,35}com.{0,30}(queijo|ovo|presunto|tomate|frango|hamburg)/],
+      signals: [/\bsanduiche\b/, /\bsanduiches\b/, /lanche.{0,35}hamburg/, /lanche.{0,35}(natural|vegetariano|vegetal|queijo|ricota|tofu)/, /hamburg.{0,35}lanche/, /hamburg.{0,60}(completo|montado)/, /hamburg.{0,60}(no|com) pao/, /hamburg.{0,60}(brioche|australiano|queijo|salada|alface|tomate)/, /burger.{0,60}(pao|brioche|queijo|salada)/, /\bcheeseburger\b/, /\bx[- ]?(salada|burguer|burger)\b/, /\bpao.{0,35}com.{0,30}(queijo|ovo|presunto|tomate|frango|hamburg)/],
       excludes: [/sanduicheira/],
       variants: [
         { id: 'natural', label: 'Natural', signals: [/natural/] },
