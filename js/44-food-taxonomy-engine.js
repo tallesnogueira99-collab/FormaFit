@@ -6,7 +6,7 @@
   'use strict';
   if (root.formaFoodTaxonomy) return;
 
-  var VERSION = 3;
+  var VERSION = 4;
   var HISTORY_PREFIX = 'history_';
   var own = function (obj, key) { return Object.prototype.hasOwnProperty.call(obj || {}, key); };
   var normalize = function (value) {
@@ -30,7 +30,7 @@
       id: 'soy-textured-protein', label: 'Proteína texturizada de soja',
       aliases: ['pts', 'proteina texturizada de soja', 'proteina de soja texturizada', 'soja texturizada'],
       signals: [/\bpts\b/, /proteina texturizada/, /soja texturizada/],
-      excludes: [/leite de soja/, /bebida de soja/, /molho de soja/, /shoyu/, /farinha de soja/, /oleo de soja/],
+      excludes: [/leite de soja/, /bebida de soja/, /molho de soja/, /shoyu/, /farinha de soja/, /oleo de soja/, /proteina texturizada de (ervilha|grao de bico|feijao|amendoim)/, /\bmolhos?\b/],
       variants: [
         { id: 'dry', label: 'Seca', signals: [/\bseca\b/, /\bseco\b/, /desidratada/, /desidratado/, /granulada seca/] },
         { id: 'hydrated', label: 'Hidratada', signals: [/hidratada/, /hidratado/, /rehidratada/, /rehidratado/] },
@@ -38,16 +38,49 @@
       ]
     },
     {
-      id: 'vegetarian-burger', label: 'Hambúrguer vegetariano', priority: 10,
+      id: 'vegetarian-burger', label: 'Hambúrgueres vegetais', priority: 15,
       aliases: ['hamburguer vegetariano', 'hamburguer vegetal', 'hamburguer vegano'],
       signals: [/hamburg(?:uer|ueres)/],
-      requires: [/vegetarian/, /vegano/, /vegana/, /vegetal/, /plant based/, /pts/, /proteina texturizada/, /soja/, /seitan/, /gluten/, /grao de bico/, /lentilha/, /ervilha/, /polvilho/],
-      excludes: [/bovino/, /carne bovina/, /frango/, /suino/, /porco/, /peixe/, /atum/, /peru/, /carne moida/],
+      requires: [/vegetarian/, /vegano/, /vegana/, /vegetal/, /plant based/, /pts/, /proteina texturizada/, /soja/, /seitan/, /gluten/, /grao de bico/, /lentilha/, /ervilha/, /polvilho/, /feijao/, /amido/],
+      excludes: [/bovino/, /carne bovina/, /frango/, /suino/, /porco/, /peixe/, /atum/, /peru/, /carne moida/, /sanduiche/, /sanduiches/, /lanche/, /hamburguer completo/, /no pao/, /com pao/],
+      classifySubfamily: false,
+      // IDs antigos são mantidos para compatibilidade com personalizações já salvas.
       subfamilies: [
         { id: 'soy-based', label: 'À base de soja', signals: [/soja/, /pts/, /proteina texturizada/] },
         { id: 'gluten-based', label: 'À base de glúten', signals: [/seitan/, /gluten/, /farinha de gluten/] },
         { id: 'legume-based', label: 'À base de leguminosas', signals: [/grao de bico/, /lentilha/, /ervilha/, /feijao/] },
         { id: 'starch-based', label: 'À base de amidos', signals: [/polvilho/, /mandioca/, /batata/] }
+      ]
+    },
+    {
+      id: 'beans', label: 'Feijões', priority: 12,
+      signals: [/\bfeijao\b/, /\bfeijoes\b/],
+      excludes: [/feijoada/, /farinha de feijao/, /proteina texturizada/, /broto de feijao/, /molho de feijao/],
+      subfamilies: [
+        { id: 'carioca', label: 'Carioca', signals: [/carioca/] },
+        { id: 'black', label: 'Preto', signals: [/preto/] },
+        { id: 'white', label: 'Branco', signals: [/branco/] },
+        { id: 'fradinho', label: 'Fradinho', signals: [/fradinho/] },
+        { id: 'red', label: 'Vermelho', signals: [/vermelho/] },
+        { id: 'azuki', label: 'Azuki', signals: [/azuki/] },
+        { id: 'cowpea', label: 'De corda', signals: [/de corda/, /macassar/] }
+      ],
+      variants: [
+        { id: 'dry', label: 'Seco', signals: [/\bseco\b/, /\bseca\b/, /cru/] },
+        { id: 'cooked', label: 'Cozido', signals: [/cozido/, /cozida/] },
+        { id: 'prepared', label: 'Preparado', signals: [/refogado/, /refogada/, /temperado/, /temperada/] }
+      ]
+    },
+    {
+      id: 'sauce', label: 'Molhos', priority: 30,
+      signals: [/\bmolho\b/, /\bmolhos\b/],
+      subfamilies: [
+        { id: 'bolognese', label: 'Bolonhesa', signals: [/bolonhesa/] },
+        { id: 'tomato', label: 'Tomate', signals: [/tomate/, /pomodoro/] },
+        { id: 'white', label: 'Branco', signals: [/branco/, /bechamel/] },
+        { id: 'cheese', label: 'Queijo', signals: [/queijo/, /cheddar/] },
+        { id: 'pesto', label: 'Pesto', signals: [/pesto/] },
+        { id: 'soy', label: 'Shoyu / soja', signals: [/shoyu/, /soja/] }
       ]
     },
     {
@@ -69,6 +102,7 @@
         { id: 'soy', label: 'Soja', signals: [/soja/] },
         { id: 'oat', label: 'Aveia', signals: [/aveia/] },
         { id: 'almond', label: 'Amêndoas', signals: [/amendoa/] },
+        { id: 'peanut', label: 'Amendoim', signals: [/amendoim/] },
         { id: 'coconut', label: 'Coco', signals: [/coco/] },
         { id: 'rice', label: 'Arroz', signals: [/arroz/] },
         { id: 'cashew', label: 'Castanhas', signals: [/castanha/] }
@@ -96,10 +130,10 @@
       signals: [/\barroz\b/],
       excludes: [/leite de arroz/, /bebida de arroz/, /farinha de arroz/, /arroz doce/, /pudim de arroz/, /bolo de arroz/],
       subfamilies: [
-        { id: 'white', label: 'Branco', signals: [/branco/, /agulhinha/, /tipo 1/, /tipo 2/] },
-        { id: 'brown', label: 'Integral', signals: [/integral/] },
+        { id: 'wild', label: 'Selvagem', signals: [/selvagem/] },
         { id: 'parboiled', label: 'Parboilizado', signals: [/parboilizado/] },
-        { id: 'wild', label: 'Selvagem', signals: [/selvagem/] }
+        { id: 'brown', label: 'Integral', signals: [/integral/] },
+        { id: 'white', label: 'Branco', signals: [/branco/, /agulhinha/, /tipo 1/, /tipo 2/] }
       ],
       variants: [
         { id: 'raw', label: 'Cru / seco', signals: [/\bcru\b/, /\bseco\b/] },
@@ -135,8 +169,8 @@
       signals: [/\bqueijo\b/, /\bqueijos\b/],
       excludes: [/pao de queijo/, /molho de queijo/, /sabor queijo/],
       subfamilies: [
-        { id: 'dairy', label: 'Lácteo', signals: [/mucarela/, /mussarela/, /minas/, /cottage/, /ricota/, /parmesao/, /cheddar/, /prato/] },
-        { id: 'plant-based', label: 'Vegetal', signals: [/vegetal/, /vegano/, /vegana/, /castanha/, /soja/] }
+        { id: 'plant-based', label: 'Vegetal', signals: [/vegetal/, /vegano/, /vegana/, /castanha/, /soja/] },
+        { id: 'dairy', label: 'Lácteo', signals: [/mucarela/, /mussarela/, /minas/, /cottage/, /ricota/, /parmesao/, /cheddar/, /prato/] }
       ],
       variants: [
         { id: 'mozzarella', label: 'Muçarela', signals: [/mucarela/, /mussarela/] },
@@ -198,8 +232,8 @@
       ]
     },
     {
-      id: 'sandwich', label: 'Sanduíches', priority: 8,
-      signals: [/\bsanduiche\b/, /\bsanduiches\b/],
+      id: 'sandwich', label: 'Lanches e sanduíches', priority: 25,
+      signals: [/\bsanduiche\b/, /\bsanduiches\b/, /lanche.{0,35}hamburg/, /hamburg.{0,35}lanche/, /hamburg.{0,25}completo/, /hamburg.{0,25}(no|com) pao/, /x[- ]?(salada|burguer|burger)/],
       excludes: [/sanduicheira/],
       variants: [
         { id: 'natural', label: 'Natural', signals: [/natural/] },
@@ -274,7 +308,7 @@
       return true;
     });
     var subfamily = null;
-    (family.subfamilies || []).some(function (candidate) {
+    (family.classifySubfamily === false ? [] : (family.subfamilies || [])).some(function (candidate) {
       if (!matches(text, candidate.signals)) return false;
       subfamily = { id: candidate.id, label: candidate.label };
       return true;

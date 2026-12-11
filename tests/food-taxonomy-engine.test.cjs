@@ -27,13 +27,14 @@ test('does not confuse soy beverages or soy sauce with textured soy protein', ()
     assert.notEqual(classification && classification.familyId, 'soy-textured-protein');
   }
 });
-test('separates vegetarian burger subfamilies and rejects meat or ambiguous burgers', () => {
+test('groups vegetarian burger patties by product type regardless of ingredients and rejects meat or ambiguous burgers', () => {
   const engine = api();
   const soy = engine.classifyFood('a', { name: 'Hambúrguer vegetariano de PTS' }, {});
   const gluten = engine.classifyFood('b', { name: 'Hambúrguer vegetal de farinha de glúten' }, {});
   assert.equal(soy.familyId, 'vegetarian-burger');
-  assert.equal(soy.subfamilyId, 'soy-based');
-  assert.equal(gluten.subfamilyId, 'gluten-based');
+  assert.equal(soy.subfamilyId, null);
+  assert.equal(gluten.familyId, 'vegetarian-burger');
+  assert.equal(gluten.subfamilyId, null);
   assert.equal(engine.classifyFood('c', { name: 'Hambúrguer bovino congelado' }, {}), null);
   assert.equal(engine.classifyFood('d', { name: 'Hambúrguer congelado' }, {}), null);
 });
@@ -127,7 +128,7 @@ test('classifies standalone seitan but keeps seitan burgers in the vegetarian bu
   assert.equal(engine.classifyFood('seitan', { name: 'Seitan temperado' }, {}).familyId, 'seitan');
   const burger = engine.classifyFood('seitan-burger', { name: 'Hambúrguer vegetariano de seitan' }, {});
   assert.equal(burger.familyId, 'vegetarian-burger');
-  assert.equal(burger.subfamilyId, 'gluten-based');
+  assert.equal(burger.subfamilyId, null);
 });
 
 test('does not mix fried potato products with boiled or sweet potatoes', () => {
@@ -177,4 +178,83 @@ test('manual overrides can target newly added family IDs', () => {
   assert.equal(result.valid.rice, 'group:rice');
   assert.equal(result.valid.bread.familyId, 'bread');
   assert.deepEqual(JSON.parse(JSON.stringify(result.invalidKeys)), ['unknown']);
+});
+
+test('does not classify texturized proteins from other legumes as soy PTS', () => {
+  const engine = api();
+  for (const name of [
+    'Proteína texturizada de ervilha',
+    'Proteína texturizada de grão de bico',
+    'Proteína texturizada de feijão'
+  ]) {
+    assert.notEqual(engine.classifyFood('x', { name }, {})?.familyId, 'soy-textured-protein');
+  }
+});
+
+test('resolves overlapping rice and plant-cheese signals conservatively', () => {
+  const engine = api();
+  const brown = engine.classifyFood('rice-brown-type1', { name: 'Arroz integral tipo 1 cozido' }, {});
+  assert.equal(brown.familyId, 'rice');
+  assert.equal(brown.subfamilyId, 'brown');
+  const plant = engine.classifyFood('plant-cheddar', { name: 'Queijo vegetal tipo cheddar' }, {});
+  assert.equal(plant.familyId, 'cheese');
+  assert.equal(plant.subfamilyId, 'plant-based');
+  assert.equal(plant.variantId, 'cheddar');
+});
+
+test('recognizes peanut-based plant drinks as a distinct variant', () => {
+  const engine = api();
+  const item = engine.classifyFood('peanut-drink', { name: 'Bebida de amendoim' }, {});
+  assert.equal(item.familyId, 'plant-drink');
+  assert.equal(item.variantId, 'peanut');
+});
+
+test('classifies complete burger sandwiches as sandwiches, not burger patties', () => {
+  const engine = api();
+  for (const name of [
+    'Sanduíche de hambúrguer vegetal com pão',
+    'Lanche de hambúrguer de PTS',
+    'Hambúrguer completo com pão e salada',
+    'X-salada vegetariano'
+  ]) {
+    assert.equal(engine.classifyFood('x', { name }, {})?.familyId, 'sandwich', name);
+  }
+  for (const name of [
+    'Hambúrguer vegetal de soja',
+    'Hambúrguer de ervilha',
+    'Hambúrguer de lentilha',
+    'Hambúrguer de grão de bico',
+    'Hambúrguer de seitan'
+  ]) {
+    const result = engine.classifyFood('x', { name }, {});
+    assert.equal(result?.familyId, 'vegetarian-burger', name);
+    assert.equal(result?.subfamilyId, null, name);
+  }
+  assert.equal(engine.classifyFood('x', { name: 'Hambúrguer bovino' }, {}), null);
+});
+test('groups bean varieties while distinguishing their preparation state', () => {
+  const engine = api();
+  const carioca = engine.classifyFood('a', { name: 'Feijão carioca seco' }, {});
+  const black = engine.classifyFood('b', { name: 'Feijão preto cozido' }, {});
+  const white = engine.classifyFood('c', { name: 'Feijão branco refogado' }, {});
+  assert.equal(carioca.familyId, 'beans');
+  assert.equal(carioca.subfamilyId, 'carioca');
+  assert.equal(carioca.variantId, 'dry');
+  assert.equal(black.familyId, 'beans');
+  assert.equal(black.subfamilyId, 'black');
+  assert.equal(black.variantId, 'cooked');
+  assert.equal(white.subfamilyId, 'white');
+  assert.equal(white.variantId, 'prepared');
+  for (const name of ['Feijoada', 'Farinha de feijão', 'Proteína texturizada de feijão']) {
+    assert.notEqual(engine.classifyFood('x', { name }, {})?.familyId, 'beans');
+  }
+});
+test('classifies sauces before ingredients mentioned in their composition', () => {
+  const engine = api();
+  const sauce = engine.classifyFood('a', { name: 'Molho à bolonhesa de PTS' }, {});
+  assert.equal(sauce.familyId, 'sauce');
+  assert.equal(sauce.subfamilyId, 'bolognese');
+  assert.notEqual(sauce.familyId, 'soy-textured-protein');
+  assert.equal(engine.classifyFood('b', { name: 'Molho de tomate' }, {}).familyId, 'sauce');
+  assert.equal(engine.classifyFood('c', { name: 'PTS refogada' }, {}).familyId, 'soy-textured-protein');
 });
