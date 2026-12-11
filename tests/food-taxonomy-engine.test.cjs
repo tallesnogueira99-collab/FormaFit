@@ -178,3 +178,32 @@ test('manual overrides can target newly added family IDs', () => {
   assert.equal(result.valid.bread.familyId, 'bread');
   assert.deepEqual(JSON.parse(JSON.stringify(result.invalidKeys)), ['unknown']);
 });
+
+test('does not classify texturized proteins from other legumes as soy PTS', () => {
+  const engine = api();
+  for (const name of [
+    'Proteína texturizada de ervilha',
+    'Proteína texturizada de grão de bico',
+    'Proteína texturizada de feijão'
+  ]) {
+    assert.notEqual(engine.classifyFood('x', { name }, {})?.familyId, 'soy-textured-protein');
+  }
+});
+
+test('resolves overlapping rice and plant-cheese signals conservatively', () => {
+  const engine = api();
+  const brown = engine.classifyFood('rice-brown-type1', { name: 'Arroz integral tipo 1 cozido' }, {});
+  assert.equal(brown.familyId, 'rice');
+  assert.equal(brown.subfamilyId, 'brown');
+  const plant = engine.classifyFood('plant-cheddar', { name: 'Queijo vegetal tipo cheddar' }, {});
+  assert.equal(plant.familyId, 'cheese');
+  assert.equal(plant.subfamilyId, 'plant-based');
+  assert.equal(plant.variantId, 'cheddar');
+});
+
+test('recognizes peanut-based plant drinks as a distinct variant', () => {
+  const engine = api();
+  const item = engine.classifyFood('peanut-drink', { name: 'Bebida de amendoim' }, {});
+  assert.equal(item.familyId, 'plant-drink');
+  assert.equal(item.variantId, 'peanut');
+});
