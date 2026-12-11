@@ -45,7 +45,7 @@
     var index = engine.buildIndex(catalog || [], overrides || {});
     return index.families.filter(function (family) { return family.items.length >= 2; }).map(function (family) {
       return {
-        id: family.id, label: family.label,
+        id: family.id, familyId: family.familyId || family.id, label: family.label,
         items: family.items.map(function (item) {
           return { key: item.key, food: item.food, classification: item.classification };
         })
@@ -60,7 +60,7 @@
   function familyMatchesQuery(group, query) {
     if (!query) return false;
     if (normalize(group.label).indexOf(query) >= 0) return true;
-    var definition = engine.families.find(function (family) { return family.id === group.id; });
+    var definition = engine.families.find(function (family) { return family.id === (group.familyId || group.id); });
     return !!(definition && (definition.aliases || []).some(function (alias) {
       return normalize(alias).indexOf(query) >= 0;
     }));
