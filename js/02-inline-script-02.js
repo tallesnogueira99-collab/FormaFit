@@ -89,13 +89,15 @@ function save(){
   // existente já foi validado acima; se a gravação seguinte falhar, ele continua intacto.
   const legacyCompacted=compactLegacyStateCopy();
 
-  // Marque a alteração antes de persistir o novo perfil para que a sincronização
-  // nunca prefira uma cópia remota antiga enquanto há dados locais pendentes.
-  if(formaAuthUser?.id&&localStorage.getItem("formaAccountOwnerV1")===formaAuthUser.id){
-   localStorage.setItem("formaLocalDirtyV1","1");
-  }
-
+  // A gravação da chave é atômica: em caso de quota, a versão anterior do
+  // perfil continua intacta e os marcadores de sincronização ainda não mudaram.
   localStorage.setItem(PROFILE_STORE,JSON.stringify(profiles));
+
+  // Marque como pendente somente depois de confirmar a gravação local.
+  if(formaAuthUser?.id&&localStorage.getItem("formaAccountOwnerV1")===formaAuthUser.id){
+   try{localStorage.setItem("formaLocalDirtyV1","1");}
+   catch(dirtyError){console.warn("FORMA: perfil salvo, mas não foi possível atualizar o marcador de sincronização",dirtyError);}
+  }
 
   // A chave antiga permanece presente para compatibilidade com sincronização e
   // restauração, mas não replica mais todo o estado do perfil.
