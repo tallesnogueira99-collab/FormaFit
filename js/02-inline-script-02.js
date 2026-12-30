@@ -1848,7 +1848,7 @@ function validFormaPayload(payload){
   return !!app&&typeof app==="object"&&!Array.isArray(app)&&!!profiles&&typeof profiles==="object"&&!Array.isArray(profiles)&&Object.keys(profiles).length>0&&typeof active==="string"&&!!active.trim()&&!!profiles[active]&&typeof profiles[active]==="object"&&!!profiles[active].data&&typeof profiles[active].data==="object"&&!Array.isArray(profiles[active].data);
  }catch(_){return false;}
 }
-function freshFormaPayload(){const fresh=freshState();const freshProfiles={default:{id:"default",name:"Meu perfil",data:JSON.parse(JSON.stringify(fresh))}};return {formaAppV1:JSON.stringify(fresh),formaProfilesV1:JSON.stringify(freshProfiles),formaActiveProfileV1:"default"};}
+function freshFormaPayload(){const fresh=freshState();const freshProfiles={default:{id:"default",name:"Meu perfil",data:JSON.parse(JSON.stringify(fresh))}};return {formaAppV1:"{}",formaProfilesV1:JSON.stringify(freshProfiles),formaActiveProfileV1:"default"};}
 function storeUserLocalCache(userId,payload){if(userId&&validFormaPayload(payload)){try{localStorage.setItem(FORMA_USER_CACHE_PREFIX+userId,JSON.stringify({savedAt:new Date().toISOString(),payload}));}catch(e){console.warn("FORMA: não foi possível guardar o cache local da conta",e);}}}
 function resetLocalForSignedOut(reason="signed-out"){
  try{
