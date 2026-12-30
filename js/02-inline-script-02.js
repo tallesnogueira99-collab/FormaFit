@@ -60,27 +60,68 @@ state.selected=Math.max(0,Math.min(workouts.length-1,Number(state.selected)||0))
 const $=id=>document.getElementById(id);
 let saveWarningShown=false;
 let formaAuthUser=null,autoSyncTimer=null,autoSyncBusy=false,autoSyncPending=false,autoSyncReloading=false;
-function save(){
- const storageKeys=[STORE,PROFILE_STORE,ACTIVE_PROFILE_STORE,"formaLastLocalSaveV1","formaLocalDirtyV1"],before={};
- let previousProfileData=null,profileWasPresent=!!profiles[activeProfileId];
+function compactLegacyStateCopy(){
+ // formaProfilesV1 is the canonical store. formaAppV1 is retained only as a
+ // compatibility payload for older builds and cloud validation.
  try{
-  storageKeys.forEach(k=>before[k]=localStorage.getItem(k));
-  if(profileWasPresent)previousProfileData=profiles[activeProfileId].data;
+  const raw=localStorage.getItem(PROFILE_STORE);
+  const storedProfiles=raw?JSON.parse(raw):null;
+  const storedActive=localStorage.getItem(ACTIVE_PROFILE_STORE)||activeProfileId;
+  const storedProfile=storedProfiles&&storedProfiles[storedActive];
+  if(!storedProfile||!storedProfile.data||typeof storedProfile.data!=="object"||Array.isArray(storedProfile.data))return false;
+  if(localStorage.getItem(STORE)!=="{}")localStorage.setItem(STORE,"{}");
+  return true;
+ }catch(error){
+  console.warn("FORMA: não foi possível compactar a cópia legada do estado",error);
+  return false;
+ }
+}
+function save(){
+ const profileWasPresent=!!profiles[activeProfileId];
+ const previousProfileData=profileWasPresent?profiles[activeProfileId].data:undefined;
+ try{
+  if(!profileWasPresent)throw new Error("Perfil ativo indisponível para salvamento.");
   const snapshot=JSON.stringify(state);
-  if(profileWasPresent)profiles[activeProfileId].data=JSON.parse(snapshot);
-  localStorage.setItem(STORE,snapshot);
+  const nextProfileData=JSON.parse(snapshot);
+  profiles[activeProfileId].data=nextProfileData;
+
+  // Libera a cópia redundante antes de gravar o perfil atualizado. O perfil
+  // existente já foi validado acima; se a gravação seguinte falhar, ele continua intacto.
+  const legacyCompacted=compactLegacyStateCopy();
+
+  // A gravação da chave é atômica: em caso de quota, a versão anterior do
+  // perfil continua intacta e os marcadores de sincronização ainda não mudaram.
   localStorage.setItem(PROFILE_STORE,JSON.stringify(profiles));
-  localStorage.setItem(ACTIVE_PROFILE_STORE,activeProfileId);
-  // Persist a durable dirty marker until the cloud confirms this exact snapshot.
-  if(formaAuthUser?.id&&localStorage.getItem("formaAccountOwnerV1")===formaAuthUser.id)localStorage.setItem("formaLocalDirtyV1","1");
-  localStorage.setItem("formaLastLocalSaveV1",String(Date.now()));
-  saveWarningShown=false;scheduleAutoSync();return true;
+
+  // Marque como pendente somente depois de confirmar a gravação local.
+  if(formaAuthUser?.id&&localStorage.getItem("formaAccountOwnerV1")===formaAuthUser.id){
+   try{localStorage.setItem("formaLocalDirtyV1","1");}
+   catch(dirtyError){console.warn("FORMA: perfil salvo, mas não foi possível atualizar o marcador de sincronização",dirtyError);}
+  }
+
+  // A chave antiga permanece presente para compatibilidade com sincronização e
+  // restauração, mas não replica mais todo o estado do perfil.
+  if(!legacyCompacted&&localStorage.getItem(STORE)!=="{}"){
+   try{localStorage.setItem(STORE,"{}");}
+   catch(compactError){console.warn("FORMA: perfil salvo, mas a cópia legada não pôde ser compactada",compactError);}
+  }
+  try{localStorage.setItem("formaLastLocalSaveV1",String(Date.now()));}
+  catch(timestampError){console.warn("FORMA: não foi possível atualizar o marcador de horário do salvamento",timestampError);}
+  saveWarningShown=false;
+  scheduleAutoSync();
+  return true;
  }catch(e){
   console.error("Falha ao salvar dados do FORMA",e);
   if(profileWasPresent)profiles[activeProfileId].data=previousProfileData;
-  // Best-effort rollback: avoid leaving the app's three core keys from different save attempts.
-  try{storageKeys.forEach(k=>localStorage.removeItem(k));storageKeys.forEach(k=>{if(before[k]!==null&&before[k]!==undefined)localStorage.setItem(k,before[k]);});}catch(rollbackError){console.error("Falha ao restaurar armazenamento anterior",rollbackError);}
-  if(!saveWarningShown){saveWarningShown=true;alert("Não foi possível salvar os dados neste dispositivo. Os dados anteriores foram preservados quando possível. Exporte um backup e verifique o espaço disponível no navegador.");}
+  // localStorage.setItem é atômico por chave. Não remover nem regravar as chaves
+  // antigas: isso poderia transformar uma falha de quota em perda de dados.
+  if(!saveWarningShown){
+   saveWarningShown=true;
+   const reason=e?.name==="QuotaExceededError"||e?.name==="NS_ERROR_DOM_QUOTA_REACHED"
+    ?"O armazenamento do navegador atingiu o limite disponível."
+    :"O navegador recusou a gravação dos dados.";
+   alert("Não foi possível salvar os dados neste dispositivo. "+reason+" Os registros já salvos foram preservados. Exporte um backup e libere espaço no armazenamento do navegador antes de continuar.");
+  }
   return false;
  }
 }
@@ -1807,7 +1848,7 @@ function validFormaPayload(payload){
   return !!app&&typeof app==="object"&&!Array.isArray(app)&&!!profiles&&typeof profiles==="object"&&!Array.isArray(profiles)&&Object.keys(profiles).length>0&&typeof active==="string"&&!!active.trim()&&!!profiles[active]&&typeof profiles[active]==="object"&&!!profiles[active].data&&typeof profiles[active].data==="object"&&!Array.isArray(profiles[active].data);
  }catch(_){return false;}
 }
-function freshFormaPayload(){const fresh=freshState();const freshProfiles={default:{id:"default",name:"Meu perfil",data:JSON.parse(JSON.stringify(fresh))}};return {formaAppV1:JSON.stringify(fresh),formaProfilesV1:JSON.stringify(freshProfiles),formaActiveProfileV1:"default"};}
+function freshFormaPayload(){const fresh=freshState();const freshProfiles={default:{id:"default",name:"Meu perfil",data:JSON.parse(JSON.stringify(fresh))}};return {formaAppV1:"{}",formaProfilesV1:JSON.stringify(freshProfiles),formaActiveProfileV1:"default"};}
 function storeUserLocalCache(userId,payload){if(userId&&validFormaPayload(payload)){try{localStorage.setItem(FORMA_USER_CACHE_PREFIX+userId,JSON.stringify({savedAt:new Date().toISOString(),payload}));}catch(e){console.warn("FORMA: não foi possível guardar o cache local da conta",e);}}}
 function resetLocalForSignedOut(reason="signed-out"){
  try{
